@@ -70,3 +70,21 @@ This slice is inactive. It does not modify:
 
 Terrain sampling and active packet integration remain deferred to a later
 mission with explicit runtime and serialization review.
+
+## Desired Representation Mapping
+
+`MinecraftDesiredBlockStateMapper` converts an already-approved
+`ReplacementResult` into a concrete Minecraft block state. It preserves the
+authoritative state for `KEEP_VISIBLE` and maps the exact selected
+representation for `REPLACE`. It does not evaluate any policy.
+
+`MinecraftBlockRepresentationResolver` is the inactive, non-delivering read
+boundary for a later position-specific representation. It verifies that the
+current authoritative state still has the identity for which the approved
+result was prepared before mapping that result. `Optional.empty()` means only
+that the prepared operation is stale and requires reevaluation. Mapping,
+configuration, and programming failures propagate to a future reviewed outer
+output boundary.
+
+Neither component sends packets, retains lifecycle or disclosure state, or has
+a production runtime caller.

@@ -88,3 +88,24 @@ output boundary.
 
 Neither component sends packets, retains lifecycle or disclosure state, or has
 a production runtime caller.
+
+## Inactive Complete-Section Output
+
+`MinecraftSectionRepresentationWriter` consumes operation-scoped, section-local
+representations that have already passed application policy and future
+lifecycle adjustment. It verifies each prepared authoritative identity, maps
+only approved replacements, and mutates one temporary section copy. It never
+modifies the authoritative section or reevaluates protection, observation,
+reveal, replacement, or lifecycle policy.
+
+Candidate serialization occurs in isolated staging. A transformed section is
+accepted only when its complete serialized length equals the authoritative
+section size predicted by Minecraft's current chunk-payload boundary. Stale
+identity, transformation failure, or length mismatch discards the candidate
+and stages the complete authoritative section afresh. Only one complete chosen
+representation is appended to the destination. Authoritative serialization or
+destination append failure propagates because no further valid AntiXray
+fallback exists.
+
+The writer is inactive. It has no packet, Mixin, Fabric, player, residency,
+disclosure-state, or production runtime integration.

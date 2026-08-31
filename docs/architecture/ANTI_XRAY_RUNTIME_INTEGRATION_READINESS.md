@@ -89,6 +89,23 @@ The v2 policy accepts only the five documented terrain representations. It does
 not preserve v1's arbitrary solid fallback. This is safer because absence of an
 accepted representation keeps the original block visible.
 
+### Representation lifecycle
+
+`AuthoritativeInformationSubject` and
+`RepresentationDisclosureLifecycle` provide an inactive, Minecraft-independent
+boundary between desired and lifecycle-approved `ReplacementResult` values.
+One lifecycle instance represents one client chunk residency and retains only
+opaque subjects whose authoritative visibility has been committed. Position
+plus block identity is not treated as an occurrence identity.
+
+Approval does not mutate lifecycle state. Runtime code must commit visibility
+before beginning output that exposes authoritative information. A later output
+failure leaves that subject conservatively committed and therefore
+`KEEP_VISIBLE` for the residency. No runtime owns or calls this model yet.
+Future Minecraft infrastructure must detect authoritative occurrence
+continuity, associate and destroy residency instances, and serialize lifecycle
+mutation with output on the server execution context.
+
 ### Reveal
 
 `MinecraftRevealCandidateScanner` preserves the radius-four read boundary and

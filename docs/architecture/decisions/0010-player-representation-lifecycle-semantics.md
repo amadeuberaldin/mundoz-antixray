@@ -294,6 +294,51 @@ This ADR does not define:
 - V2 runtime activation;
 - cleanup of the older `VisibilityDecision` documentation conflict.
 
+## Implemented Pure Lifecycle Model
+
+The inactive pure lifecycle model uses an opaque
+`AuthoritativeInformationSubject` for one authoritative information
+occurrence. Subject identity is instance identity. Position and
+`BlockIdentity` are deliberately absent because the same block identity can
+be removed and recreated at the same coordinate as new authoritative
+information. Minecraft infrastructure must decide occurrence continuity,
+reuse the subject while information continues, and create a distinct subject
+when a new occurrence begins.
+
+One `RepresentationDisclosureLifecycle` instance models exactly one
+representation residency. It retains only the set of subjects whose visibility
+has been committed. It does not retain position, block identity, observation,
+desired or issued results, replacement, player, dimension, or chunk keys.
+Runtime infrastructure owns each instance's residency association and
+destruction.
+
+Approval is pure with respect to lifecycle state. An undisclosed subject keeps
+its desired `ReplacementResult`; a committed subject is approved as
+`KEEP_VISIBLE`. `commitVisibility` is a separate, idempotent transition. It
+means that, from that point onward, the subject must be treated as disclosed
+for the residency whether the immediately following output succeeds or fails.
+
+Future output ordering is:
+
+```text
+desired ReplacementResult
+-> lifecycle approval
+-> commit visibility when authoritative information will be exposed
+-> Minecraft output attempt
+```
+
+Commitment must succeed before visible output begins. If later output fails,
+the retained commitment conservatively keeps future approval visible. This
+does not claim successful client receipt or rendering and requires no client
+acknowledgement.
+
+Destroying the residency-scoped lifecycle instance discards operational
+representation state. Chunk unload, reconnect, or another residency boundary
+does not imply that a modified client forgot information learned previously.
+Future Minecraft infrastructure remains responsible for residency boundaries,
+authoritative-occurrence detection, cleanup, and serialized server-thread
+ownership.
+
 ## Follow-Up Work
 
 - Reconcile runtime-readiness roadmap wording now that reveal coordination is

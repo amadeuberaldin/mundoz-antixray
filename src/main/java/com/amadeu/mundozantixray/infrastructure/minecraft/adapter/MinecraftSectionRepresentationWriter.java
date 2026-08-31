@@ -27,21 +27,19 @@ public final class MinecraftSectionRepresentationWriter {
         );
     }
 
-    public void write(
+    public PreparedMinecraftSectionRepresentation prepare(
             LevelChunkSection authoritativeSection,
-            List<MinecraftSectionBlockRepresentation> representations,
-            FriendlyByteBuf destination
+            List<MinecraftSectionBlockRepresentation> representations
     ) {
         Objects.requireNonNull(authoritativeSection, "authoritativeSection");
         Objects.requireNonNull(representations, "representations");
-        Objects.requireNonNull(destination, "destination");
 
         List<MinecraftSectionBlockRepresentation> prepared = List.copyOf(
                 representations
         );
         validatePreparedRepresentations(prepared);
 
-        Optional<byte[]> transformedRepresentation;
+        Optional<PreparedMinecraftSectionRepresentation> transformedRepresentation;
         try {
             transformedRepresentation = transformedRepresentation(
                     authoritativeSection,
@@ -51,13 +49,26 @@ public final class MinecraftSectionRepresentationWriter {
             transformedRepresentation = Optional.empty();
         }
 
-        byte[] completeRepresentation = transformedRepresentation.orElseGet(
-                () -> serializeAuthoritative(authoritativeSection)
+        return transformedRepresentation.orElseGet(
+                () -> new PreparedMinecraftSectionRepresentation(
+                        serializeAuthoritative(authoritativeSection),
+                        PreparedMinecraftSectionRepresentation.Outcome.AUTHORITATIVE,
+                        Set.of()
+                )
         );
-        destination.writeBytes(completeRepresentation);
     }
 
-    private Optional<byte[]> transformedRepresentation(
+    public void append(
+            PreparedMinecraftSectionRepresentation preparedRepresentation,
+            FriendlyByteBuf destination
+    ) {
+        Objects.requireNonNull(preparedRepresentation, "preparedRepresentation");
+        Objects.requireNonNull(destination, "destination");
+
+        destination.writeBytes(preparedRepresentation.bytesForAppend());
+    }
+
+    private Optional<PreparedMinecraftSectionRepresentation> transformedRepresentation(
             LevelChunkSection authoritativeSection,
             List<MinecraftSectionBlockRepresentation> representations
     ) {
@@ -85,6 +96,7 @@ public final class MinecraftSectionRepresentationWriter {
         }
 
         LevelChunkSection transformed = authoritativeSection.copy();
+        Set<MinecraftSectionBlockPosition> replacedPositions = new HashSet<>();
         for (MinecraftSectionBlockRepresentation representation : representations) {
             if (representation.approvedRepresentation().decision()
                     == ReplacementDecision.KEEP_VISIBLE) {
@@ -100,6 +112,10 @@ public final class MinecraftSectionRepresentationWriter {
                     authoritativeState,
                     representation.approvedRepresentation()
             );
+            if (desiredState == authoritativeState) {
+                continue;
+            }
+
             transformed.setBlockState(
                     representation.x(),
                     representation.y(),
@@ -107,12 +123,25 @@ public final class MinecraftSectionRepresentationWriter {
                     desiredState,
                     false
             );
+            replacedPositions.add(new MinecraftSectionBlockPosition(
+                    representation.x(),
+                    representation.y(),
+                    representation.z()
+            ));
+        }
+
+        if (replacedPositions.isEmpty()) {
+            return Optional.empty();
         }
 
         transformed.recalcBlockCounts();
-        return Optional.of(serializeExact(
-                transformed,
-                authoritativeSection.getSerializedSize()
+        return Optional.of(new PreparedMinecraftSectionRepresentation(
+                serializeExact(
+                        transformed,
+                        authoritativeSection.getSerializedSize()
+                ),
+                PreparedMinecraftSectionRepresentation.Outcome.TRANSFORMED,
+                replacedPositions
         ));
     }
 

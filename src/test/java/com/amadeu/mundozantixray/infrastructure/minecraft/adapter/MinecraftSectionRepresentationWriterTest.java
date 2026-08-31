@@ -266,17 +266,91 @@ class MinecraftSectionRepresentationWriterTest {
                 independentlyTransformed.getSerializedSize()
         );
 
-        byte[] output = write(
-                writer(new MinecraftDesiredBlockStateMapper()),
-                authoritative,
-                List.of(replace(X, Y, Z))
-        );
+        PreparedMinecraftSectionRepresentation prepared =
+                writer(new MinecraftDesiredBlockStateMapper()).prepare(
+                        authoritative,
+                        List.of(replace(X, Y, Z))
+                );
 
-        assertArrayEquals(serialize(authoritative), output);
+        assertEquals(
+                PreparedMinecraftSectionRepresentation.Outcome.AUTHORITATIVE,
+                prepared.outcome()
+        );
+        assertEquals(java.util.Set.of(), prepared.replacedPositions());
+        assertArrayEquals(serialize(authoritative), prepared.serializedBytes());
         assertEquals(
                 Blocks.DIAMOND_ORE.defaultBlockState(),
-                decode(output, authoritative).getBlockState(X, Y, Z)
+                decode(prepared.serializedBytes(), authoritative).getBlockState(X, Y, Z)
         );
+    }
+
+    @Test
+    void transformedOutcomeReportsOnlyConcreteReplacementPositions() {
+        int keepX = 5;
+        int keepY = 6;
+        int keepZ = 7;
+        LevelChunkSection authoritative = section(Blocks.STONE.defaultBlockState());
+        authoritative.setBlockState(
+                X,
+                Y,
+                Z,
+                Blocks.DIAMOND_ORE.defaultBlockState(),
+                false
+        );
+        authoritative.setBlockState(
+                keepX,
+                keepY,
+                keepZ,
+                Blocks.DIAMOND_ORE.defaultBlockState(),
+                false
+        );
+        authoritative.recalcBlockCounts();
+
+        PreparedMinecraftSectionRepresentation prepared =
+                writer(new MinecraftDesiredBlockStateMapper()).prepare(
+                        authoritative,
+                        List.of(
+                                replace(X, Y, Z),
+                                keepVisible(keepX, keepY, keepZ)
+                        )
+                );
+
+        assertEquals(
+                PreparedMinecraftSectionRepresentation.Outcome.TRANSFORMED,
+                prepared.outcome()
+        );
+        assertEquals(
+                java.util.Set.of(new MinecraftSectionBlockPosition(X, Y, Z)),
+                prepared.replacedPositions()
+        );
+        LevelChunkSection decoded = decode(prepared.serializedBytes(), authoritative);
+        assertEquals(Blocks.STONE.defaultBlockState(), decoded.getBlockState(X, Y, Z));
+        assertEquals(
+                Blocks.DIAMOND_ORE.defaultBlockState(),
+                decoded.getBlockState(keepX, keepY, keepZ)
+        );
+    }
+
+    @Test
+    void replaceMappedToAuthoritativeConcreteStateIsNotReportedReplaced() {
+        LevelChunkSection authoritative = section(Blocks.STONE.defaultBlockState());
+        BlockState diamond = Blocks.DIAMOND_ORE.defaultBlockState();
+        authoritative.setBlockState(X, Y, Z, diamond, false);
+        authoritative.recalcBlockCounts();
+        MinecraftDesiredBlockStateMapper mapper = mock(
+                MinecraftDesiredBlockStateMapper.class
+        );
+        when(mapper.map(diamond, replaceResult())).thenReturn(diamond);
+
+        PreparedMinecraftSectionRepresentation prepared =
+                writer(mapper).prepare(authoritative, List.of(replace(X, Y, Z)));
+
+        assertEquals(
+                PreparedMinecraftSectionRepresentation.Outcome.AUTHORITATIVE,
+                prepared.outcome()
+        );
+        assertEquals(java.util.Set.of(), prepared.replacedPositions());
+        assertArrayEquals(serialize(authoritative), prepared.serializedBytes());
     }
 
     @Test
@@ -284,11 +358,14 @@ class MinecraftSectionRepresentationWriterTest {
         LevelChunkSection authoritative = section(Blocks.STONE.defaultBlockState());
         FriendlyByteBuf destination = mock(FriendlyByteBuf.class);
 
-        writer(new MinecraftDesiredBlockStateMapper()).write(
-                authoritative,
-                List.of(),
-                destination
+        MinecraftSectionRepresentationWriter writer = writer(
+                new MinecraftDesiredBlockStateMapper()
         );
+        PreparedMinecraftSectionRepresentation prepared = writer.prepare(
+                authoritative,
+                List.of()
+        );
+        writer.append(prepared, destination);
 
         ArgumentCaptor<byte[]> bytes = ArgumentCaptor.forClass(byte[].class);
         verify(destination, times(1)).writeBytes(bytes.capture());
@@ -305,11 +382,15 @@ class MinecraftSectionRepresentationWriterTest {
 
             assertThrows(
                     IndexOutOfBoundsException.class,
-                    () -> writer(new MinecraftDesiredBlockStateMapper()).write(
-                            authoritative,
-                            List.of(),
-                            destination
-                    )
+                    () -> {
+                        MinecraftSectionRepresentationWriter writer = writer(
+                                new MinecraftDesiredBlockStateMapper()
+                        );
+                        writer.append(
+                                writer.prepare(authoritative, List.of()),
+                                destination
+                        );
+                    }
             );
 
             assertEquals(1, destination.writerIndex());
@@ -360,15 +441,15 @@ class MinecraftSectionRepresentationWriterTest {
             );
             assertThrows(
                     NullPointerException.class,
-                    () -> writer.write(null, List.of(), destination)
+                    () -> writer.prepare(null, List.of())
             );
             assertThrows(
                     NullPointerException.class,
-                    () -> writer.write(authoritative, null, destination)
+                    () -> writer.prepare(authoritative, null)
             );
             assertThrows(
                     NullPointerException.class,
-                    () -> writer.write(authoritative, List.of(), null)
+                    () -> writer.append(writer.prepare(authoritative, List.of()), null)
             );
 
             List<MinecraftSectionBlockRepresentation> withNull =
@@ -376,7 +457,7 @@ class MinecraftSectionRepresentationWriterTest {
             withNull.add(null);
             assertThrows(
                     NullPointerException.class,
-                    () -> writer.write(authoritative, withNull, destination)
+                    () -> writer.prepare(authoritative, withNull)
             );
             assertThrows(
                     NullPointerException.class,
@@ -410,10 +491,9 @@ class MinecraftSectionRepresentationWriterTest {
                 failure,
                 assertThrows(
                         IllegalStateException.class,
-                        () -> writer(new MinecraftDesiredBlockStateMapper()).write(
+                        () -> writer(new MinecraftDesiredBlockStateMapper()).prepare(
                                 authoritative,
-                                List.of(),
-                                destination
+                                List.of()
                         )
                 )
         );
@@ -435,10 +515,9 @@ class MinecraftSectionRepresentationWriterTest {
                 failure,
                 assertThrows(
                         AssertionError.class,
-                        () -> writer(new MinecraftDesiredBlockStateMapper()).write(
+                        () -> writer(new MinecraftDesiredBlockStateMapper()).prepare(
                                 authoritative,
-                                List.of(),
-                                destination
+                                List.of()
                         )
                 )
         );
@@ -491,7 +570,11 @@ class MinecraftSectionRepresentationWriterTest {
     ) {
         FriendlyByteBuf destination = new FriendlyByteBuf(Unpooled.buffer());
         try {
-            writer.write(authoritative, representations, destination);
+            PreparedMinecraftSectionRepresentation prepared = writer.prepare(
+                    authoritative,
+                    representations
+            );
+            writer.append(prepared, destination);
             return ByteBufUtil.getBytes(destination);
         } finally {
             destination.release();

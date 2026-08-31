@@ -89,6 +89,17 @@ The v2 policy accepts only the five documented terrain representations. It does
 not preserve v1's arbitrary solid fallback. This is safer because absence of an
 accepted representation keeps the original block visible.
 
+### Prepared section output
+
+The inactive `MinecraftSectionRepresentationWriter` separates complete section
+preparation from destination append. Preparation selects transformed output or
+fresh authoritative fallback and exposes the actual concrete replacement
+positions before output begins. Positions outside that set are authoritative;
+an authoritative outcome exposes the whole section. Future runtime lifecycle
+coordination must commit affected residency-local subjects before append. The
+writer owns neither those subjects nor residency state, and append performs no
+fallback selection. No production caller exists.
+
 ### Representation lifecycle
 
 `AuthoritativeInformationSubject` and

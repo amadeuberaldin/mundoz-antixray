@@ -102,10 +102,21 @@ Candidate serialization occurs in isolated staging. A transformed section is
 accepted only when its complete serialized length equals the authoritative
 section size predicted by Minecraft's current chunk-payload boundary. Stale
 identity, transformation failure, or length mismatch discards the candidate
-and stages the complete authoritative section afresh. Only one complete chosen
-representation is appended to the destination. Authoritative serialization or
-destination append failure propagates because no further valid AntiXray
-fallback exists.
+and stages the complete authoritative section afresh. Preparation returns an
+owned ordinary-byte representation before any destination mutation. Its outcome
+is either `TRANSFORMED` or `AUTHORITATIVE`. Its `replacedPositions` are exactly
+the section-local positions whose selected concrete state differs from the
+authoritative state because an AntiXray replacement was applied; every other
+position is authoritative at this representation boundary. An authoritative
+outcome therefore exposes the whole section and has no replaced positions.
+
+A separate append operation writes only those already selected bytes. It does
+not validate identities, select fallback, reevaluate policy, or mutate lifecycle
+state. Authoritative serialization or destination append failure propagates
+because no further valid AntiXray fallback exists. A future outer lifecycle
+coordinator must inspect the outcome, map authoritative positions to its own
+residency-local subjects, and commit visibility before calling append. The
+encoder does not own subjects or residency state.
 
 The writer is inactive. It has no packet, Mixin, Fabric, player, residency,
 disclosure-state, or production runtime integration.

@@ -1,7 +1,9 @@
 Mission — Real Client Representation Performance Experiment
 Status
 
-Planned
+Suspended before any valid Phase 2 repetition. The scientific status,
+preserved evidence, resume point, and V2 handoff are recorded in
+`docs/architecture/ANTI_XRAY_REAL_CLIENT_PERFORMANCE_EXPERIMENT.md`.
 
 Context
 

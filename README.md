@@ -13,7 +13,6 @@ The goal is to make x-ray resource hunting ineffective while keeping normal surv
 - Ancient Debris protection
 - Diamond and ore protection
 - No client-side installation required
-- Performance benefits while flying long distances with Elytra
 
 ## How it works
 
@@ -63,13 +62,15 @@ For example:
 - Ancient Debris is extremely protected because it is usually fully surrounded by netherrack.
 - Ancient Debris touching lava is still hard to exploit because lava blocks vision from above.
 
-## Performance side effect
+## Reported performance side effect
 
-During testing on MundoZ, this approach significantly reduced client-side lag while flying long distances with Elytra.
-
-By replacing large amounts of hidden underground resource information before transmission, the client has less underground detail to process while rapidly loading chunks.
-
-This was not the original purpose of the mod, but it became a useful side benefit.
+Historical MundoZ use suggested smoother client behavior while flying long
+distances with Elytra. Controlled repository characterization established that
+V1 reduces represented block-state diversity and can produce small protocol
+compression savings, but it did not establish a client-performance improvement
+or its cause. The real-client experiment was suspended before obtaining a valid
+measurement repetition. See
+`docs/architecture/ANTI_XRAY_REAL_CLIENT_PERFORMANCE_EXPERIMENT.md`.
 
 ## Structure obfuscation limitation
 

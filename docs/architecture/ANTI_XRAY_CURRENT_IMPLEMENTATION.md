@@ -76,5 +76,9 @@ Known limitations:
 The current implementation provides:
 
 - xray protection;
-- reduced client chunk processing;
 - no world modification.
+
+Historical production use suggested smoother rapid terrain loading with V1,
+but reduced client chunk processing has not been demonstrated. The established
+representation findings and suspended real-client investigation are recorded
+in `ANTI_XRAY_REAL_CLIENT_PERFORMANCE_EXPERIMENT.md`.

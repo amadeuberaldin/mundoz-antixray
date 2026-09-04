@@ -392,3 +392,24 @@ also migrating reveal.
 This mission must not begin automatically from readiness work. Its prerequisites
 include decisions and active-runtime changes that require explicit human
 approval under `AGENTS.md`.
+
+### Inactive residency-local subject binding
+
+`MinecraftResidencySubjectBinder` is an inactive state machine for one
+already-established player/chunk representation residency. It owns at most one
+occurrence-tracker interest per encountered absolute position and associates
+the current tracker-local occurrence token with one residency-local
+`AuthoritativeInformationSubject`.
+
+Binding consumes one complete protected-section candidate inventory and is
+all-or-nothing. New tracker acquisitions are batch-local until every candidate
+is verified; failure releases those acquisitions without changing previously
+committed bindings. Repeated binding reuses the existing interest and subject
+when the occurrence token is unchanged. A new token receives a new subject
+without release and reacquisition.
+
+Candidates absent from later inventories remain owned until binder cleanup so
+mutation history is preserved across disappearance and reappearance. Tracker
+invalidation or a missing owned watch makes the binder unusable and requires a
+future coordinated residency binding-epoch recovery. The binder performs no
+disclosure approval or commitment and does not authorize output.

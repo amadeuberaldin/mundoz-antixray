@@ -98,3 +98,12 @@ The accepted future mutation source is loaded-world
 `ServerLevel` owner, player residency, subject binding, output path, or runtime
 activation has been added. Calls have a server-thread precondition, and direct
 `LevelChunkSection` mutation is outside the future initial hook's guarantee.
+
+`MinecraftResidencySubjectBinder` provides the adjacent inactive
+residency-local binding state. It translates complete section-local candidate
+inventories to absolute positions, owns one tracker interest per encountered
+position, and binds each current occurrence token to an opaque residency-local
+subject. Batch failures expose no partial association and roll back new
+interests. Candidate disappearance retains ownership until idempotent residency
+cleanup. The binder has no disclosure, player, tracking, packet, Mixin, Fabric,
+or runtime caller and cannot authorize representation output.

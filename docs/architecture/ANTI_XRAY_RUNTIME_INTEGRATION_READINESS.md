@@ -441,3 +441,34 @@ This slice installs no Mixin, Fabric event, bootstrap lookup, or chunk
 lifecycle hook and has no output authority. Direct section or paletted-container
 mutation by third-party code remains outside the initial guarantee and must be
 treated as a compatibility failure or explicit invalidation if detected.
+
+### Inactive server and residency ownership
+
+`MinecraftServerRepresentationRuntime` is an ordinarily constructible,
+inactive root for one exact `MinecraftServer`. It owns an identity map from
+exact `ServerLevel` instances to level runtimes. Each level runtime owns one
+occurrence tracker, its bound mutation observer, and identity-keyed
+`ServerPlayer` ownership. A player/chunk residency uses ordinary `ChunkPos`
+value identity only inside that exact server/level/player scope.
+
+A new residency is `OPEN_PROTECTED` and owns exactly one
+`MinecraftResidencySubjectBinder` plus one separate
+`RepresentationDisclosureLifecycle`. Future tracking integration must begin it
+at the tracking-view entry difference before vanilla marks the chunk pending,
+and end it at the exit difference before vanilla drops the chunk. Lookup never
+creates a missing residency, and a real exit followed by re-entry creates fresh
+protected state.
+
+Chunk invalidation changes every affected continuing residency to
+`VISIBLE_ONLY`. It first prevents protected access, closes binders, releases
+their tracker interests, and discards disclosure lifecycles. Visible-only is a
+permanent authorization fact for that actual residency; only tracking exit and
+a later entry can create another protected residency. It does not claim or
+perform authoritative output.
+
+Level failure similarly removes protected capability and retains visible-only
+tombstones for later exact exits. Root and level shutdown are child-first:
+residencies and binders, then mutation observer, then level/root ownership.
+Public lifecycle mutations require `MinecraftServer.isSameThread()`. No static
+registry, server attachment, Fabric callback, tracking or mutation Mixin,
+packet integration, output behavior, or V2 activation exists yet.

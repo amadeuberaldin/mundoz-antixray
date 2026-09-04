@@ -1,0 +1,111 @@
+package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership;
+
+import com.amadeu.mundozantixray.application.representation.RepresentationDisclosureLifecycle;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker;
+import net.minecraft.world.level.ChunkPos;
+
+import java.util.Objects;
+import java.util.Optional;
+
+/** Owns protected state for one actual player/chunk tracking residency. */
+public final class MinecraftRepresentationResidency {
+    private final ChunkPos chunkPosition;
+    private MinecraftResidencySubjectBinder subjectBinder;
+    private RepresentationDisclosureLifecycle disclosureLifecycle;
+    private State state = State.OPEN_PROTECTED;
+
+    MinecraftRepresentationResidency(
+            ChunkPos chunkPosition,
+            MinecraftAuthoritativeOccurrenceTracker occurrenceTracker
+    ) {
+        ChunkPos requiredChunk = Objects.requireNonNull(
+                chunkPosition,
+                "chunkPosition"
+        );
+        if (!requiredChunk.isValid()) {
+            throw new IllegalArgumentException("Invalid residency chunk: " + requiredChunk);
+        }
+        this.chunkPosition = new ChunkPos(requiredChunk.x(), requiredChunk.z());
+        this.subjectBinder = new MinecraftResidencySubjectBinder(
+                this.chunkPosition,
+                Objects.requireNonNull(occurrenceTracker, "occurrenceTracker")
+        );
+        this.disclosureLifecycle = new RepresentationDisclosureLifecycle();
+    }
+
+    public ChunkPos chunkPosition() {
+        return chunkPosition;
+    }
+
+    public State state() {
+        return state;
+    }
+
+    /**
+     * Returns protected state only while this residency is protected-capable.
+     * Callers must not retain the returned component beyond one server-thread
+     * operation.
+     */
+    public Optional<ProtectedState> protectedState() {
+        return state == State.OPEN_PROTECTED
+                ? Optional.of(new ProtectedState(subjectBinder, disclosureLifecycle))
+                : Optional.empty();
+    }
+
+    CleanupResult makeVisibleOnly() {
+        if (state == State.VISIBLE_ONLY) {
+            return CleanupResult.COMPLETE;
+        }
+        if (state == State.CLOSED) {
+            throw new IllegalStateException("Closed residency cannot become visible-only");
+        }
+
+        state = State.VISIBLE_ONLY;
+        return discardProtectedState();
+    }
+
+    CleanupResult close() {
+        if (state == State.CLOSED) {
+            return CleanupResult.COMPLETE;
+        }
+
+        state = State.CLOSED;
+        return discardProtectedState();
+    }
+
+    private CleanupResult discardProtectedState() {
+        MinecraftResidencySubjectBinder binder = subjectBinder;
+        subjectBinder = null;
+        disclosureLifecycle = null;
+        if (binder == null) {
+            return CleanupResult.COMPLETE;
+        }
+
+        binder.close();
+        return binder.state() == MinecraftResidencySubjectBinder.State.CLOSED
+                ? CleanupResult.COMPLETE
+                : CleanupResult.FAILED;
+    }
+
+    public enum State {
+        OPEN_PROTECTED,
+        VISIBLE_ONLY,
+        CLOSED
+    }
+
+    enum CleanupResult {
+        COMPLETE,
+        FAILED
+    }
+
+    public record ProtectedState(
+            MinecraftResidencySubjectBinder subjectBinder,
+            RepresentationDisclosureLifecycle disclosureLifecycle
+    ) {
+        public ProtectedState {
+            Objects.requireNonNull(subjectBinder, "subjectBinder");
+            Objects.requireNonNull(disclosureLifecycle, "disclosureLifecycle");
+        }
+    }
+}

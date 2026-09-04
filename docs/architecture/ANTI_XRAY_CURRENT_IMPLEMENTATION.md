@@ -121,3 +121,17 @@ subject. Batch failures expose no partial association and roll back new
 interests. Candidate disappearance retains ownership until idempotent residency
 cleanup. The binder has no disclosure, player, tracking, packet, Mixin, Fabric,
 or runtime caller and cannot authorize representation output.
+
+`MinecraftServerRepresentationRuntime` and its per-level runtime now provide
+inactive, hook-free ownership for those pieces. Ownership is scoped by exact
+`MinecraftServer`, `ServerLevel`, and `ServerPlayer` object identity, then by
+`ChunkPos`. Each tracking residency starts `OPEN_PROTECTED` with one binder and
+one separate disclosure lifecycle. Invalidation permanently changes a
+continuing residency to `VISIBLE_ONLY`, releasing its binder interests and
+discarding protected disclosure state without claiming that output occurred.
+
+Future tracking adapters must call begin at the tracking-view entry difference
+before pending-send registration and end at the exit difference before chunk
+drop. Cleanup is child-first and server-thread-owned. The ownership runtime has
+no attachment, Fabric registration, Mixin, packet behavior, output authority,
+or production caller.

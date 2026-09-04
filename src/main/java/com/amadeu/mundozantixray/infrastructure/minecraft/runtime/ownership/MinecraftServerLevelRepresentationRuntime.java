@@ -8,8 +8,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,6 +25,8 @@ public final class MinecraftServerLevelRepresentationRuntime
     private final MinecraftServerLevelAuthoritativeMutationObserver mutationObserver;
     private final Map<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>>
             playerResidencies = new IdentityHashMap<>();
+    private final List<FailedResidencyCleanup> failedResidencyCleanups =
+            new ArrayList<>();
     private State state = State.ACTIVE;
 
     MinecraftServerLevelRepresentationRuntime(
@@ -112,6 +116,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         }
 
         if (residency.close() == MinecraftRepresentationResidency.CleanupResult.FAILED) {
+            recordCleanupFailure(requiredPlayer, chunk, residency);
             failInternal();
         }
     }
@@ -122,7 +127,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         ServerPlayer requiredPlayer = Objects.requireNonNull(player, "player");
         Map<ChunkPos, MinecraftRepresentationResidency> residencies =
                 playerResidencies.remove(requiredPlayer);
-        if (residencies != null && !closeResidencies(residencies)) {
+        if (residencies != null && !closeResidencies(requiredPlayer, residencies)) {
             failInternal();
         }
     }
@@ -146,20 +151,26 @@ public final class MinecraftServerLevelRepresentationRuntime
         requireServerThread();
         ChunkPos chunk = immutableValidChunk(chunkPosition);
         boolean cleanupComplete = true;
-        for (Map<ChunkPos, MinecraftRepresentationResidency> residencies
-                : playerResidencies.values()) {
-            MinecraftRepresentationResidency residency = residencies.get(chunk);
+        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+                : playerResidencies.entrySet()) {
+            MinecraftRepresentationResidency residency = entry.getValue().get(chunk);
             if (residency != null
                     && residency.state()
                     == MinecraftRepresentationResidency.State.OPEN_PROTECTED
                     && residency.makeVisibleOnly()
                     == MinecraftRepresentationResidency.CleanupResult.FAILED) {
+                recordCleanupFailure(entry.getKey(), chunk, residency);
                 cleanupComplete = false;
             }
         }
         if (!cleanupComplete) {
             failInternal();
         }
+    }
+
+    public List<FailedResidencyCleanup> failedResidencyCleanups() {
+        requireServerThread();
+        return List.copyOf(failedResidencyCleanups);
     }
 
     /** Permanently disables protected work for this level runtime. */
@@ -175,7 +186,7 @@ public final class MinecraftServerLevelRepresentationRuntime
             return;
         }
         if (state == State.FAILED) {
-            playerResidencies.clear();
+            closeAllResidencies();
             mutationObserver.close();
             return;
         }
@@ -193,12 +204,19 @@ public final class MinecraftServerLevelRepresentationRuntime
             return;
         }
         state = State.FAILED;
-        for (Map<ChunkPos, MinecraftRepresentationResidency> residencies
-                : playerResidencies.values()) {
-            for (MinecraftRepresentationResidency residency : residencies.values()) {
+        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+                : playerResidencies.entrySet()) {
+            for (MinecraftRepresentationResidency residency : entry.getValue().values()) {
                 if (residency.state()
                         == MinecraftRepresentationResidency.State.OPEN_PROTECTED) {
-                    residency.makeVisibleOnly();
+                    if (residency.makeVisibleOnly()
+                            == MinecraftRepresentationResidency.CleanupResult.FAILED) {
+                        recordCleanupFailure(
+                                entry.getKey(),
+                                residency.chunkPosition(),
+                                residency
+                        );
+                    }
                 }
             }
         }
@@ -207,24 +225,47 @@ public final class MinecraftServerLevelRepresentationRuntime
 
     private boolean closeAllResidencies() {
         boolean complete = true;
-        for (Map<ChunkPos, MinecraftRepresentationResidency> residencies
-                : playerResidencies.values()) {
-            complete &= closeResidencies(residencies);
+        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+                : playerResidencies.entrySet()) {
+            complete &= closeResidencies(entry.getKey(), entry.getValue());
         }
         playerResidencies.clear();
         return complete;
     }
 
-    private static boolean closeResidencies(
+    private boolean closeResidencies(
+            ServerPlayer player,
             Map<ChunkPos, MinecraftRepresentationResidency> residencies
     ) {
         boolean complete = true;
-        for (MinecraftRepresentationResidency residency : residencies.values()) {
-            complete &= residency.close()
-                    == MinecraftRepresentationResidency.CleanupResult.COMPLETE;
+        for (Map.Entry<ChunkPos, MinecraftRepresentationResidency> entry
+                : residencies.entrySet()) {
+            MinecraftRepresentationResidency residency = entry.getValue();
+            if (residency.close()
+                    == MinecraftRepresentationResidency.CleanupResult.FAILED) {
+                recordCleanupFailure(player, entry.getKey(), residency);
+                complete = false;
+            }
         }
         residencies.clear();
         return complete;
+    }
+
+    private void recordCleanupFailure(
+            ServerPlayer player,
+            ChunkPos chunkPosition,
+            MinecraftRepresentationResidency residency
+    ) {
+        for (FailedResidencyCleanup failure : failedResidencyCleanups) {
+            if (failure.residency() == residency) {
+                return;
+            }
+        }
+        failedResidencyCleanups.add(new FailedResidencyCleanup(
+                player,
+                new ChunkPos(chunkPosition.x(), chunkPosition.z()),
+                residency
+        ));
     }
 
     private ServerPlayer requirePlayerInLevel(ServerPlayer player) {
@@ -252,6 +293,21 @@ public final class MinecraftServerLevelRepresentationRuntime
     private void requireServerThread() {
         if (!server.isSameThread()) {
             throw new IllegalStateException("Runtime must run on the server thread");
+        }
+    }
+
+    public record FailedResidencyCleanup(
+            ServerPlayer player,
+            ChunkPos chunkPosition,
+            MinecraftRepresentationResidency residency
+    ) {
+        public FailedResidencyCleanup {
+            Objects.requireNonNull(player, "player");
+            Objects.requireNonNull(chunkPosition, "chunkPosition");
+            Objects.requireNonNull(residency, "residency");
+            if (residency.state() != MinecraftRepresentationResidency.State.CLEANUP_FAILED) {
+                throw new IllegalArgumentException("Residency cleanup did not fail");
+            }
         }
     }
 

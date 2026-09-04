@@ -12,7 +12,9 @@ import java.util.Optional;
 public final class MinecraftRepresentationResidency {
     private final ChunkPos chunkPosition;
     private MinecraftResidencySubjectBinder subjectBinder;
+    private MinecraftResidencySubjectBinder failedCleanupBinder;
     private RepresentationDisclosureLifecycle disclosureLifecycle;
+    private int cleanupAttempts;
     private State state = State.OPEN_PROTECTED;
 
     MinecraftRepresentationResidency(
@@ -60,6 +62,9 @@ public final class MinecraftRepresentationResidency {
         if (state == State.CLOSED) {
             throw new IllegalStateException("Closed residency cannot become visible-only");
         }
+        if (state == State.CLEANUP_FAILED) {
+            return CleanupResult.FAILED;
+        }
 
         state = State.VISIBLE_ONLY;
         return discardProtectedState();
@@ -69,9 +74,22 @@ public final class MinecraftRepresentationResidency {
         if (state == State.CLOSED) {
             return CleanupResult.COMPLETE;
         }
+        if (state == State.CLEANUP_FAILED) {
+            return CleanupResult.FAILED;
+        }
 
         state = State.CLOSED;
         return discardProtectedState();
+    }
+
+    public Optional<CleanupFailureDiagnostic> cleanupFailure() {
+        return state == State.CLEANUP_FAILED
+                ? Optional.of(new CleanupFailureDiagnostic(
+                        chunkPosition,
+                        failedCleanupBinder.state(),
+                        cleanupAttempts
+                ))
+                : Optional.empty();
     }
 
     private CleanupResult discardProtectedState() {
@@ -82,15 +100,21 @@ public final class MinecraftRepresentationResidency {
             return CleanupResult.COMPLETE;
         }
 
+        cleanupAttempts++;
         binder.close();
-        return binder.state() == MinecraftResidencySubjectBinder.State.CLOSED
-                ? CleanupResult.COMPLETE
-                : CleanupResult.FAILED;
+        if (binder.state() == MinecraftResidencySubjectBinder.State.CLOSED) {
+            return CleanupResult.COMPLETE;
+        }
+
+        failedCleanupBinder = binder;
+        state = State.CLEANUP_FAILED;
+        return CleanupResult.FAILED;
     }
 
     public enum State {
         OPEN_PROTECTED,
         VISIBLE_ONLY,
+        CLEANUP_FAILED,
         CLOSED
     }
 
@@ -106,6 +130,20 @@ public final class MinecraftRepresentationResidency {
         public ProtectedState {
             Objects.requireNonNull(subjectBinder, "subjectBinder");
             Objects.requireNonNull(disclosureLifecycle, "disclosureLifecycle");
+        }
+    }
+
+    public record CleanupFailureDiagnostic(
+            ChunkPos chunkPosition,
+            MinecraftResidencySubjectBinder.State binderState,
+            int cleanupAttempts
+    ) {
+        public CleanupFailureDiagnostic {
+            Objects.requireNonNull(chunkPosition, "chunkPosition");
+            Objects.requireNonNull(binderState, "binderState");
+            if (cleanupAttempts < 1) {
+                throw new IllegalArgumentException("cleanupAttempts must be positive");
+            }
         }
     }
 }

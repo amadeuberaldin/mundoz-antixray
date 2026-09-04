@@ -4,7 +4,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,6 +16,8 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
     private final MinecraftServer server;
     private final Map<ServerLevel, MinecraftServerLevelRepresentationRuntime>
             levelRuntimes = new IdentityHashMap<>();
+    private final List<MinecraftServerLevelRepresentationRuntime> failedLevelRuntimes =
+            new ArrayList<>();
     private State state = State.ACTIVE;
 
     public MinecraftServerRepresentationRuntime(MinecraftServer server) {
@@ -68,6 +72,7 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
             throw new IllegalStateException("ServerLevel is not registered");
         }
         runtime.close();
+        retainFailedLevel(runtime);
     }
 
     /** Defensive cleanup across exact levels for one player object. */
@@ -80,6 +85,11 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         }
     }
 
+    public List<MinecraftServerLevelRepresentationRuntime> failedLevelRuntimes() {
+        requireServerThread();
+        return List.copyOf(failedLevelRuntimes);
+    }
+
     public State state() {
         return state;
     }
@@ -90,7 +100,10 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
             return;
         }
         state = State.FAILED;
-        levelRuntimes.values().forEach(MinecraftServerLevelRepresentationRuntime::fail);
+        for (MinecraftServerLevelRepresentationRuntime runtime : levelRuntimes.values()) {
+            runtime.fail();
+            retainFailedLevel(runtime);
+        }
     }
 
     @Override
@@ -100,15 +113,28 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
             return;
         }
 
-        boolean cleanupComplete = true;
+        boolean cleanupComplete = failedLevelRuntimes.isEmpty();
         for (MinecraftServerLevelRepresentationRuntime runtime
                 : levelRuntimes.values()) {
             runtime.close();
+            retainFailedLevel(runtime);
             cleanupComplete &= runtime.state()
                     == MinecraftServerLevelRepresentationRuntime.State.CLOSED;
         }
         levelRuntimes.clear();
         state = cleanupComplete ? State.CLOSED : State.FAILED;
+    }
+
+    private void retainFailedLevel(MinecraftServerLevelRepresentationRuntime runtime) {
+        if (runtime.state() != MinecraftServerLevelRepresentationRuntime.State.FAILED) {
+            return;
+        }
+        for (MinecraftServerLevelRepresentationRuntime retained : failedLevelRuntimes) {
+            if (retained == runtime) {
+                return;
+            }
+        }
+        failedLevelRuntimes.add(runtime);
     }
 
     private void requireActive() {

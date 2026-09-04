@@ -467,7 +467,12 @@ a later entry can create another protected residency. It does not claim or
 perform authoritative output.
 
 Level failure similarly removes protected capability and retains visible-only
-tombstones for later exact exits. Root and level shutdown are child-first:
+tombstones for later exact exits. Binder cleanup failure is distinct:
+`CLEANUP_FAILED` retains a non-usable diagnostic reference and the single cleanup
+attempt count. Exact exit still removes the tracking residency from normal
+lookup, while the level retains the failure diagnostic. Failed-level and root
+shutdown never retry an uncertain binder release and retain failed-child
+diagnostics. Root and level shutdown are child-first:
 residencies and binders, then mutation observer, then level/root ownership.
 Public lifecycle mutations require `MinecraftServer.isSameThread()`. No static
 registry, server attachment, Fabric callback, tracking or mutation Mixin,

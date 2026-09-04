@@ -315,6 +315,60 @@ class MinecraftServerRepresentationRuntimeTest {
     }
 
     @Test
+    void cleanupFailureIsDistinctFromSuccessfulVisibleOnlyCleanup() {
+        Fixture fixture = fixture();
+        ServerPlayer visiblePlayer = player(fixture.level, UUID.randomUUID());
+        ServerPlayer failedPlayer = player(fixture.level, UUID.randomUUID());
+        MinecraftRepresentationResidency visible = fixture.levelRuntime.beginResidency(visiblePlayer, OTHER_CHUNK);
+        MinecraftRepresentationResidency failed = fixture.levelRuntime.beginResidency(failedPlayer, CHUNK);
+        fixture.levelRuntime.invalidateAndPoisonChunk(OTHER_CHUNK);
+        failBinder(failed, fixture);
+        fixture.levelRuntime.poisonAlreadyInvalidatedChunk(CHUNK);
+        assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY, visible.state());
+        assertTrue(visible.cleanupFailure().isEmpty());
+        assertEquals(MinecraftRepresentationResidency.State.CLEANUP_FAILED, failed.state());
+        assertTrue(failed.protectedState().isEmpty());
+        assertEquals(1, failed.cleanupFailure().orElseThrow().cleanupAttempts());
+        assertEquals(MinecraftServerLevelRepresentationRuntime.State.FAILED, fixture.levelRuntime.state());
+        assertEquals(1, fixture.levelRuntime.failedResidencyCleanups().size());
+    }
+
+    @Test
+    void exactExitFailureLeavesNormalLookupButRetainsDiagnosticWithoutRetry() {
+        Fixture fixture = fixture();
+        ServerPlayer player = player(fixture.level, UUID.randomUUID());
+        MinecraftRepresentationResidency residency = fixture.levelRuntime.beginResidency(player, CHUNK);
+        failBinder(residency, fixture);
+        fixture.levelRuntime.endResidency(player, CHUNK);
+        assertTrue(fixture.levelRuntime.findResidency(player, CHUNK).isEmpty());
+        assertEquals(MinecraftRepresentationResidency.State.CLEANUP_FAILED, residency.state());
+        assertEquals(1, residency.cleanupFailure().orElseThrow().cleanupAttempts());
+        assertSame(residency, fixture.levelRuntime.failedResidencyCleanups().getFirst().residency());
+        fixture.levelRuntime.fail();
+        fixture.levelRuntime.closeAllForPlayerIncarnation(player);
+        fixture.levelRuntime.close();
+        fixture.levelRuntime.close();
+        assertEquals(1, residency.cleanupFailure().orElseThrow().cleanupAttempts());
+        assertEquals(1, fixture.levelRuntime.failedResidencyCleanups().size());
+    }
+
+    @Test
+    void rootShutdownRetainsFailedChildAndCleanupDiagnostic() {
+        Fixture fixture = fixture();
+        ServerPlayer player = player(fixture.level, UUID.randomUUID());
+        MinecraftRepresentationResidency residency = fixture.levelRuntime.beginResidency(player, CHUNK);
+        failBinder(residency, fixture);
+        fixture.levelRuntime.endResidency(player, CHUNK);
+        fixture.root.close();
+        fixture.root.close();
+        assertEquals(MinecraftServerRepresentationRuntime.State.FAILED, fixture.root.state());
+        assertEquals(1, fixture.root.failedLevelRuntimes().size());
+        assertSame(fixture.levelRuntime, fixture.root.failedLevelRuntimes().getFirst());
+        assertEquals(1, fixture.levelRuntime.failedResidencyCleanups().size());
+        assertEquals(1, residency.cleanupFailure().orElseThrow().cleanupAttempts());
+    }
+
+    @Test
     void levelAndRootShutdownCloseChildrenBeforeObserver() {
         Fixture fixture = fixture();
         ServerPlayer player = player(fixture.level, UUID.randomUUID());
@@ -415,6 +469,20 @@ class MinecraftServerRepresentationRuntimeTest {
 
     private static void bindDiamond(MinecraftRepresentationResidency residency) {
         binder(residency).bindCompleteInventory(SECTION_Y, List.of(DIAMOND));
+    }
+
+    private static void failBinder(
+            MinecraftRepresentationResidency residency,
+            Fixture fixture
+    ) {
+        MinecraftResidencySubjectBinder binder = binder(residency);
+        bindDiamond(residency);
+        observer(fixture).invalidateChunk(CHUNK);
+        BindingFailure failure = (BindingFailure) binder.bindCompleteInventory(
+                SECTION_Y,
+                List.of(DIAMOND)
+        );
+        assertEquals(BindingFailureReason.TRACKER_INVALIDATED, failure.reason());
     }
 
     private static BlockPos absolutePosition() {

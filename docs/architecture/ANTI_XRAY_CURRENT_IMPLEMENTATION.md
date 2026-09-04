@@ -129,6 +129,9 @@ inactive, hook-free ownership for those pieces. Ownership is scoped by exact
 one separate disclosure lifecycle. Invalidation permanently changes a
 continuing residency to `VISIBLE_ONLY`, releasing its binder interests and
 discarding protected disclosure state without claiming that output occurred.
+A binder cleanup failure instead produces explicit `CLEANUP_FAILED` residency
+state, permanently fails the level, and retains non-usable diagnostics without
+retrying uncertain releases or presenting the residency as successfully cleaned.
 
 Future tracking adapters must call begin at the tracking-view entry difference
 before pending-send registration and end at the exit difference before chunk

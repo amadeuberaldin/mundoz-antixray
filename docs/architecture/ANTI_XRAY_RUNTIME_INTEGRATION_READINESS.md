@@ -474,6 +474,20 @@ lookup, while the level retains the failure diagnostic. Failed-level and root
 shutdown never retry an uncertain binder release and retain failed-child
 diagnostics. Root and level shutdown are child-first:
 residencies and binders, then mutation observer, then level/root ownership.
-Public lifecycle mutations require `MinecraftServer.isSameThread()`. No static
-registry, server attachment, Fabric callback, tracking or mutation Mixin,
+Public lifecycle mutations require `MinecraftServer.isSameThread()`.
+
+### Inactive MinecraftServer runtime attachment
+
+A storage-only `MinecraftServerMixin` implements
+`MinecraftRepresentationRuntimeAccess`. Each exact server instance owns one
+private final `MinecraftRepresentationRuntimeAttachment`; the Mixin injects no
+Minecraft method hooks and performs no lifecycle work. A fresh holder is
+`INACTIVE` with no root, so loading the Mixin does not activate V2.
+
+The holder has one-way `INACTIVE`, `STARTING`, `ACTIVE`, `STOPPING`, `FAILED`,
+and `STOPPED` states. An attached root is validated by exact server identity.
+Only `ACTIVE` snapshots expose an operational root. Other live-root states are
+diagnostic only, and `STOPPED` removes the live root without closing it. Root
+cleanup remains a future lifecycle coordinator responsibility. No static
+registry, Fabric callback, level registration, tracking or mutation hook,
 packet integration, output behavior, or V2 activation exists yet.

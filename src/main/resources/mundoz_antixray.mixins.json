@@ -3,6 +3,7 @@
   "package": "com.amadeu.mundozantixray.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "MinecraftServerMixin",
     "PlayerChunkSenderMixin",
     "ClientboundLevelChunkPacketDataMixin"
   ],

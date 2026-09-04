@@ -24,6 +24,10 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         this.server = Objects.requireNonNull(server, "server");
     }
 
+    public MinecraftServer server() {
+        return server;
+    }
+
     public MinecraftServerLevelRepresentationRuntime registerLevel(ServerLevel level) {
         requireActive();
         requireServerThread();

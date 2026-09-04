@@ -135,6 +135,11 @@ retrying uncertain releases or presenting the residency as successfully cleaned.
 
 Future tracking adapters must call begin at the tracking-view entry difference
 before pending-send registration and end at the exit difference before chunk
-drop. Cleanup is child-first and server-thread-owned. The ownership runtime has
-no attachment, Fabric registration, Mixin, packet behavior, output authority,
-or production caller.
+drop. Cleanup is child-first and server-thread-owned. A storage-only
+`MinecraftServer` accessor Mixin now gives every exact server
+instance one attachment holder. The holder begins `INACTIVE` with no root and
+permits operational root lookup only in `ACTIVE`; retained roots in `STARTING`,
+`STOPPING`, or `FAILED` are diagnostic only, and `STOPPED` removes the live
+reference. No production code transitions the holder or constructs a root.
+There is still no Fabric lifecycle registration, packet behavior, output
+authority, or production caller.

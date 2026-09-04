@@ -94,10 +94,24 @@ token, watch validity, and interest count. A valid watch without a current
 protected occurrence is distinct from invalid continuity knowledge.
 
 The accepted future mutation source is loaded-world
-`LevelChunk.setBlockState`, but no interception, Mixin, Fabric integration,
-`ServerLevel` owner, player residency, subject binding, output path, or runtime
-activation has been added. Calls have a server-thread precondition, and direct
-`LevelChunkSection` mutation is outside the future initial hook's guarantee.
+`LevelChunk.setBlockState`. Observation must occur immediately after its
+internal `LevelChunkSection.setBlockState` invocation returns and before
+removal, placement, or neighbor callbacks. A method-return hook is unsafe
+because those callbacks can perform nested mutations before the outer method
+returns.
+
+`MinecraftServerLevelAuthoritativeMutationObserver` is the inactive service
+for that future hook. One externally owned instance binds one `ServerLevel` to
+one occurrence tracker, filters canonical same-state writes by reference,
+avoids mapping unwatched positions, and maps proven concrete transitions into
+tracker facts. Failure at a watched position invalidates chunk continuity and
+never rolls back the already-completed Minecraft mutation. The service has a
+server-thread precondition and no authority over representation output.
+
+No interception, Mixin, Fabric integration, bootstrap registry, player
+residency, output path, or runtime activation has been added. Direct
+`LevelChunkSection` mutation by third-party code remains outside the future
+initial hook guarantee.
 
 `MinecraftResidencySubjectBinder` provides the adjacent inactive
 residency-local binding state. It translates complete section-local candidate

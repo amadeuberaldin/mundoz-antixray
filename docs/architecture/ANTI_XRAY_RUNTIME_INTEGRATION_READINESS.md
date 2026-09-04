@@ -413,3 +413,31 @@ mutation history is preserved across disappearance and reappearance. Tracker
 invalidation or a missing owned watch makes the binder unusable and requires a
 future coordinated residency binding-epoch recovery. The binder performs no
 disclosure approval or commitment and does not authorize output.
+
+### Inactive authoritative mutation observation
+
+`MinecraftServerLevelAuthoritativeMutationObserver` accepts only a concrete
+authoritative transition already proven by the Minecraft section write. The
+future hook point is inside `LevelChunk.setBlockState`, immediately after its
+`LevelChunkSection.setBlockState` call returns. Observing at method return is
+unsafe because removal, placement, and neighbor callbacks can recursively
+mutate blocks before that return.
+
+Each observer is externally owned and binds exactly one `ServerLevel` object
+to one tracker namespace. It uses canonical `BlockState` reference identity to
+filter same-state writes, queries the tracker before mapping, and ignores
+unwatched positions without acquiring an interest. A watched CURRENT position
+maps the exact previous and requested states through `BlockIdentityMapper` and
+delegates occurrence classification to the tracker.
+
+The Minecraft write has already happened when observation begins. Mapping or
+notification failure therefore invalidates affected chunk continuity; it
+never attempts world rollback. Tracker invalidation remains awaiting
+coordinated residency recovery. Observer calls have an authoritative
+server-thread precondition, and closing the observer does not release interests
+owned by residency binders.
+
+This slice installs no Mixin, Fabric event, bootstrap lookup, or chunk
+lifecycle hook and has no output authority. Direct section or paletted-container
+mutation by third-party code remains outside the initial guarantee and must be
+treated as a compatibility failure or explicit invalidation if detected.

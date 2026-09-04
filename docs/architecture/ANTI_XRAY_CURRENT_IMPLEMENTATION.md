@@ -82,3 +82,19 @@ Historical production use suggested smoother rapid terrain loading with V1,
 but reduced client chunk processing has not been demonstrated. The established
 representation findings and suspended real-client investigation are recorded
 in `ANTI_XRAY_REAL_CLIENT_PERFORMANCE_EXPERIMENT.md`.
+
+---
+
+# Inactive V2 Infrastructure
+
+`MinecraftAuthoritativeOccurrenceTracker` models lazy, reference-counted
+authoritative occurrence continuity at absolute Minecraft positions. It is
+externally owned and retains only mapped identity, an opaque tracker-local
+token, watch validity, and interest count. A valid watch without a current
+protected occurrence is distinct from invalid continuity knowledge.
+
+The accepted future mutation source is loaded-world
+`LevelChunk.setBlockState`, but no interception, Mixin, Fabric integration,
+`ServerLevel` owner, player residency, subject binding, output path, or runtime
+activation has been added. Calls have a server-thread precondition, and direct
+`LevelChunkSection` mutation is outside the future initial hook's guarantee.

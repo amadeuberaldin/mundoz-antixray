@@ -117,6 +117,30 @@ Future Minecraft infrastructure must detect authoritative occurrence
 continuity, associate and destroy residency instances, and serialize lifecycle
 mutation with output on the server execution context.
 
+### Inactive authoritative occurrence tracking
+
+`MinecraftAuthoritativeOccurrenceTracker` is an inactive Minecraft
+infrastructure state machine. A future runtime owner is expected to maintain
+one instance per authoritative `ServerLevel`; the tracker does not discover or
+retain a level itself. Calls have an authoritative server-thread precondition.
+
+Tracking is lazy and reference counted by immutable absolute `BlockPos` keys.
+A current watch may contain a mapped protected `BlockIdentity` and an opaque
+tracker-local occurrence token, or it may remain current with neither while no
+supported protected occurrence occupies the position. A token exists if and
+only if a mapped protected identity is current. An uninterrupted transition
+between states mapping to the same protected identity preserves that token;
+departure removes it, and a later protected identity receives a new token.
+
+Normal last-interest release removes a watch. Chunk replacement instead leaves
+active watches observably invalidated and exposes no stale occurrence facts.
+The intended future loaded-world observation boundary is
+`LevelChunk.setBlockState(BlockPos, BlockState, int)`, but this slice installs
+no Mixin, Fabric hook, bootstrap owner, or production caller. A future adapter
+must map already-proven actual transitions and establish authoritative
+baselines immediately around acquisition. Direct mutation through
+`LevelChunkSection.setBlockState` remains outside that initial guarantee.
+
 ### Reveal
 
 `MinecraftRevealCandidateScanner` preserves the radius-four read boundary and

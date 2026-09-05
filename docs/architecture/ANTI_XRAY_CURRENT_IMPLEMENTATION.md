@@ -140,6 +140,10 @@ drop. Cleanup is child-first and server-thread-owned. A storage-only
 instance one attachment holder. The holder begins `INACTIVE` with no root and
 permits operational root lookup only in `ACTIVE`; retained roots in `STARTING`,
 `STOPPING`, or `FAILED` are diagnostic only, and `STOPPED` removes the live
-reference. No production code transitions the holder or constructs a root.
-There is still no Fabric lifecycle registration, packet behavior, output
-authority, or production caller.
+reference. A Fabric lifecycle coordinator now constructs this root at
+`SERVER_STARTING`, registers exact levels on LOAD, validates ownership before
+marking the attachment `ACTIVE`, and performs child-first cleanup from
+`SERVER_STOPPING` through terminal `SERVER_STOPPED` detachment. Attachment
+`ACTIVE` means only that ownership infrastructure is structurally available.
+No production path creates a player/chunk residency, observes mutations,
+serializes V2 sections, sends V2 updates, or changes V1 output authority.

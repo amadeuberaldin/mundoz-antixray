@@ -1,5 +1,6 @@
 package com.amadeu.mundozantixray;
 
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftServerRepresentationLifecycleCoordinator;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ public class MundoZAntiXrayMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        MinecraftServerRepresentationLifecycleCoordinator.register();
         AntiXrayRevealer.register();
         registerShadowValidationReporter();
         System.out.println("[MundoZ AntiXray] Inicializado.");

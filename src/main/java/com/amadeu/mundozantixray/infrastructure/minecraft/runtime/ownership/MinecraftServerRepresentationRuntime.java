@@ -45,6 +45,11 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         return runtime;
     }
 
+    public List<ServerLevel> registeredLevels() {
+        requireServerThread();
+        return List.copyOf(levelRuntimes.keySet());
+    }
+
     public Optional<MinecraftServerLevelRepresentationRuntime> findLevel(
             ServerLevel level
     ) {

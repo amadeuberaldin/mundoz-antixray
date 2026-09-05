@@ -488,6 +488,24 @@ The holder has one-way `INACTIVE`, `STARTING`, `ACTIVE`, `STOPPING`, `FAILED`,
 and `STOPPED` states. An attached root is validated by exact server identity.
 Only `ACTIVE` snapshots expose an operational root. Other live-root states are
 diagnostic only, and `STOPPED` removes the live root without closing it. Root
-cleanup remains a future lifecycle coordinator responsibility. No static
-registry, Fabric callback, level registration, tracking or mutation hook,
-packet integration, output behavior, or V2 activation exists yet.
+cleanup is driven by `MinecraftServerRepresentationLifecycleCoordinator`.
+
+The coordinator attaches one root at `SERVER_STARTING`, registers exact
+`ServerLevel` references from Fabric LOAD callbacks, and compares an
+identity-preserving registered-level snapshot with `MinecraftServer.getAllLevels()`
+before the `STARTING` to `ACTIVE` gate. Missing or duplicate ownership fails the
+attachment permanently without replacing its diagnostic root. ACTIVE dynamic
+LOAD and UNLOAD use the same root ownership; shutdown UNLOAD never repeats
+root-level cleanup.
+
+`SERVER_STOPPING` moves healthy ownership to `STOPPING` before invoking
+child-first root cleanup. Failed ownership is never reactivated, and remaining
+registered levels prove whether safe cleanup is still outstanding. The live
+diagnostic root remains attached until `SERVER_STOPPED`, which logs terminal
+failures and transitions to `STOPPED`, removing that live reference.
+
+Attachment `ACTIVE` means only that representation ownership infrastructure is
+structurally available. There is still no player/chunk tracking integration,
+production residency or watch acquisition, authoritative mutation hook, V2
+serialization, block-update output, packet integration, or client-visible V2
+behavior. V1 remains the sole client-visible authority.

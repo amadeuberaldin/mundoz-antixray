@@ -108,3 +108,20 @@ processResources {
         expand "version": modVersion
     }
 }
+
+// Runs Fabric's actual transformer without starting a server/world. Negative
+// fixtures alter only isolated Minecraft jars under build/, never dependencies.
+tasks.register("trackingMixinAudit", JavaExec) {
+    description = "Audits tracking and V1 Mixins against Minecraft, including required target counts."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.TrackingMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("tracking-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

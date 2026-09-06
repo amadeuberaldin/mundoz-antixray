@@ -15,7 +15,7 @@ import java.util.Objects;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
 /**
- * Stateless membership adapter with no production caller or Minecraft interception.
+ * Stateless lifecycle policy for exact Minecraft tracking-view membership changes.
  *
  * <p>Call additions/removals only for actual tracking-view membership changes,
  * before the corresponding Minecraft consumer. Readiness and resends are not
@@ -35,31 +35,39 @@ public final class MinecraftRepresentationTrackingAdapter {
         return track(level, player, chunk, false);
     }
 
+    /**
+     * Reports a vanilla consumer failure after a membership operation returned
+     * normally. The whole difference may be partially applied, so revoke the
+     * server's trustworthy ownership rather than compensating one residency.
+     * No player/chunk lookup or current player-level relationship is needed.
+     *
+     * <p>The caller must preserve the original exception if reporting itself
+     * fails. Contract failures still propagate; fatal errors are not caught.</p>
+     */
+    public void onMinecraftTrackingConsumerFailure(
+            ServerLevel level,
+            RuntimeException originalFailure
+    ) {
+        MinecraftServer server = trackingServer(level);
+        Objects.requireNonNull(originalFailure, "originalFailure");
+        MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
+        MinecraftServerRepresentationRuntime root = diagnosticRoot(attachment.snapshot(), server);
+        failOwnership(attachment, root, "Minecraft tracking consumer failed; ownership revoked",
+                originalFailure);
+    }
+
     private static Result track(
             ServerLevel level,
             ServerPlayer player,
             ChunkPos chunk,
             boolean added
     ) {
-        Objects.requireNonNull(level, "level");
-        MinecraftServer server = Objects.requireNonNull(level.getServer(), "level.server");
-        if (!server.isSameThread()) {
-            throw new IllegalStateException("Tracking callback must run on the server thread");
-        }
+        MinecraftServer server = trackingServer(level);
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(chunk, "chunk");
-        if (!(server instanceof MinecraftRepresentationRuntimeAccess access)) {
-            throw new IllegalStateException("MinecraftServer runtime accessor is unavailable");
-        }
-        MinecraftRepresentationRuntimeAttachment attachment = Objects.requireNonNull(
-                access.mundozAntiXray$representationRuntimeAttachment(), "attachment"
-        );
+        MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
         AttachmentSnapshot snapshot = attachment.snapshot();
-        MinecraftServerRepresentationRuntime root = snapshot.diagnosticRoot().orElse(null);
-        // Never fail or traverse a foreign server's ownership supplied by a broken accessor.
-        if (root != null && root.server() != server) {
-            throw new IllegalStateException("Tracking accessor supplied another server's ownership");
-        }
+        MinecraftServerRepresentationRuntime root = diagnosticRoot(snapshot, server);
 
         try {
             if (snapshot.state() == State.INACTIVE) {
@@ -127,6 +135,36 @@ public final class MinecraftRepresentationTrackingAdapter {
             failOwnership(attachment, root, "Representation tracking ownership failed", failure);
             return Result.OWNERSHIP_REVOKED;
         }
+    }
+
+    private static MinecraftServer trackingServer(ServerLevel level) {
+        Objects.requireNonNull(level, "level");
+        MinecraftServer server = Objects.requireNonNull(level.getServer(), "level.server");
+        if (!server.isSameThread()) {
+            throw new IllegalStateException("Tracking callback must run on the server thread");
+        }
+        return server;
+    }
+
+    private static MinecraftRepresentationRuntimeAttachment attachment(MinecraftServer server) {
+        if (!(server instanceof MinecraftRepresentationRuntimeAccess access)) {
+            throw new IllegalStateException("MinecraftServer runtime accessor is unavailable");
+        }
+        return Objects.requireNonNull(
+                access.mundozAntiXray$representationRuntimeAttachment(), "attachment"
+        );
+    }
+
+    private static MinecraftServerRepresentationRuntime diagnosticRoot(
+            AttachmentSnapshot snapshot,
+            MinecraftServer server
+    ) {
+        MinecraftServerRepresentationRuntime root = snapshot.diagnosticRoot().orElse(null);
+        // Never fail or traverse a foreign server's ownership supplied by a broken accessor.
+        if (root != null && root.server() != server) {
+            throw new IllegalStateException("Tracking accessor supplied another server's ownership");
+        }
+        return root;
     }
 
     private static boolean removeDuringTeardown(

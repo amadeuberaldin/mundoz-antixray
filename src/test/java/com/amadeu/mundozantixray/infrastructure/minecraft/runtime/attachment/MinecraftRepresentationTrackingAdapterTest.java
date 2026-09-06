@@ -32,6 +32,7 @@ import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachm
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.INACTIVE;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.OWNERSHIP_REVOKED;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftServerLevelAuthoritativeMutationObserver.ObservationResult.UNWATCHED;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -47,6 +48,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -647,6 +649,223 @@ class MinecraftRepresentationTrackingAdapterTest {
         assertThrows(NullPointerException.class, () -> add(fixture));
         assertThrows(NullPointerException.class, () -> remove(fixture));
         assertHealthy(fixture);
+    }
+
+    @Test
+    void addedConsumerFailureRevokesAllExactOwnershipWithoutCompensatingRemoval() {
+        Fixture fixture = activeFixture();
+        assertEquals(ACCEPTED, add(fixture));
+        MinecraftRepresentationResidency added = residency(fixture);
+        MinecraftResidencySubjectBinder addedBinder = binder(added);
+        MinecraftRepresentationResidency earlier = fixture.runtime.beginResidency(
+                fixture.player, OTHER_CHUNK);
+        ServerLevel otherLevel = level(fixture.server);
+        MinecraftServerLevelRepresentationRuntime otherRuntime = fixture.root.registerLevel(otherLevel);
+        MinecraftRepresentationResidency otherPlayer = otherRuntime.beginResidency(
+                player(otherLevel), CHUNK);
+        clearInvocations(fixture.root);
+        RuntimeException original = new IllegalStateException("vanilla add failed");
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, original);
+
+        assertFailed(fixture);
+        assertSame(added, residency(fixture));
+        assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY, added.state());
+        assertTrue(added.protectedState().isEmpty());
+        assertTrue(earlier.protectedState().isEmpty());
+        assertTrue(otherPlayer.protectedState().isEmpty());
+        assertEquals(MinecraftServerLevelRepresentationRuntime.State.FAILED, otherRuntime.state());
+        assertEquals(MinecraftResidencySubjectBinder.State.CLOSED, addedBinder.state());
+        assertEquals(0, original.getSuppressed().length);
+    }
+
+    @Test
+    void removedConsumerFailureNeverRecreatesResidencyOrAdmitsFutureProtectedEntry() {
+        Fixture fixture = activeFixture();
+        add(fixture);
+        MinecraftRepresentationResidency removed = residency(fixture);
+        MinecraftRepresentationResidency continuing = fixture.runtime.beginResidency(
+                fixture.player, OTHER_CHUNK);
+        assertEquals(ACCEPTED, remove(fixture));
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level,
+                new IllegalStateException("vanilla removal failed"));
+
+        assertFailed(fixture);
+        assertTrue(fixture.runtime.findResidency(fixture.player, CHUNK).isEmpty());
+        assertEquals(MinecraftRepresentationResidency.State.CLOSED, removed.state());
+        assertTrue(continuing.protectedState().isEmpty());
+        assertEquals(OWNERSHIP_REVOKED, add(fixture));
+        assertTrue(fixture.runtime.findResidency(fixture.player, CHUNK).isEmpty());
+    }
+
+    @Test
+    void repeatedConsumerFailureDoesNotRetryRootOrFailedBinderCleanup() {
+        Fixture fixture = activeFixture();
+        add(fixture);
+        MinecraftRepresentationResidency failed = residency(fixture);
+        failBinder(fixture, failed);
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("first"));
+        var diagnostic = fixture.runtime.failedResidencyCleanups().getFirst();
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("again"));
+
+        assertFailed(fixture);
+        verify(fixture.root, times(1)).fail();
+        assertSame(failed, residency(fixture));
+        assertSame(diagnostic, fixture.runtime.failedResidencyCleanups().getFirst());
+        assertEquals(1, failed.cleanupFailure().orElseThrow().cleanupAttempts());
+        assertEquals(1, fixture.runtime.failedResidencyCleanups().size());
+    }
+
+    @Test
+    void consumerFailureCanRevokeDiagnosticOwnershipWithoutLevelOrOperationalLookup() {
+        Fixture fixture = activeFixture();
+        add(fixture);
+        fixture.root.removeLevel(fixture.level);
+        fixture.attachment.fail();
+        clearInvocations(fixture.root);
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level,
+                new IllegalStateException("consumer failed after child removal"));
+
+        assertEquals(State.FAILED, fixture.attachment.snapshot().state());
+        assertSame(fixture.root, fixture.attachment.snapshot().diagnosticRoot().orElseThrow());
+        assertEquals(MinecraftServerRepresentationRuntime.State.FAILED, fixture.root.state());
+        verify(fixture.root, never()).findLevel(any());
+        verify(fixture.root, never()).registerLevel(any());
+    }
+
+    @Test
+    void consumerFailurePreservesClosedRootDiagnostics() {
+        Fixture fixture = activeFixture();
+        fixture.root.close();
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("late"));
+
+        assertEquals(State.FAILED, fixture.attachment.snapshot().state());
+        assertTrue(fixture.attachment.snapshot().operationalRoot().isEmpty());
+        assertSame(fixture.root, fixture.attachment.snapshot().diagnosticRoot().orElseThrow());
+        assertEquals(MinecraftServerRepresentationRuntime.State.CLOSED, fixture.root.state());
+        verify(fixture.root, never()).fail();
+        verify(fixture.root, never()).registerLevel(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void consumerFailureDuringStoppingNeverReactivatesOrRetriesClosedRoot(boolean alreadyClosed) {
+        Fixture fixture = activeFixture();
+        fixture.attachment.beginStopping();
+        if (alreadyClosed) fixture.root.close();
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("stopping"));
+
+        assertEquals(State.FAILED, fixture.attachment.snapshot().state());
+        assertTrue(fixture.attachment.snapshot().operationalRoot().isEmpty());
+        assertSame(fixture.root, fixture.attachment.snapshot().diagnosticRoot().orElseThrow());
+        assertEquals(alreadyClosed ? MinecraftServerRepresentationRuntime.State.CLOSED
+                : MinecraftServerRepresentationRuntime.State.FAILED, fixture.root.state());
+        verify(fixture.root, times(alreadyClosed ? 0 : 1)).fail();
+    }
+
+    @Test
+    void consumerFailureAfterStoppedCannotReattachOwnership() {
+        Fixture fixture = activeFixture();
+        MinecraftServerRepresentationLifecycleCoordinator coordinator =
+                new MinecraftServerRepresentationLifecycleCoordinator();
+        coordinator.onServerStopping(fixture.server);
+        coordinator.onServerStopped(fixture.server);
+        clearInvocations(fixture.root);
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("stopped"));
+
+        assertEquals(State.STOPPED, fixture.attachment.snapshot().state());
+        assertTrue(fixture.attachment.snapshot().diagnosticRoot().isEmpty());
+        verifyNoInteractions(fixture.root);
+    }
+
+    @Test
+    void consumerFailureWhileInactiveDoesNotConstructOwnership() {
+        Fixture fixture = fixture(State.INACTIVE);
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, new IllegalStateException("inactive"));
+
+        assertEquals(State.INACTIVE, fixture.attachment.snapshot().state());
+        assertTrue(fixture.attachment.snapshot().diagnosticRoot().isEmpty());
+        verifyNoInteractions(fixture.root);
+    }
+
+    @Test
+    void consumerFailureRejectsForeignAccessorWithoutMutatingEitherServer() {
+        Fixture fixture = activeFixture();
+        Fixture foreign = activeFixture();
+        when(((MinecraftRepresentationRuntimeAccess) fixture.server)
+                .mundozAntiXray$representationRuntimeAttachment()).thenReturn(foreign.attachment);
+
+        assertThrows(IllegalStateException.class, () -> adapter.onMinecraftTrackingConsumerFailure(
+                fixture.level, new IllegalStateException("vanilla")));
+
+        verify(foreign.attachment, never()).fail();
+        verify(foreign.root, never()).fail();
+        verify(foreign.root, never()).findLevel(any());
+        assertHealthy(foreign);
+        assertHealthy(fixture);
+    }
+
+    @Test
+    void consumerFailureWrongThreadIsAContractFailureBeforeAttachmentAccess() {
+        Fixture fixture = activeFixture();
+        clearInvocations(fixture.server, fixture.attachment, fixture.root);
+        when(fixture.server.isSameThread()).thenReturn(false);
+
+        assertThrows(IllegalStateException.class, () -> adapter.onMinecraftTrackingConsumerFailure(
+                fixture.level, new IllegalStateException("vanilla")));
+
+        verify((MinecraftRepresentationRuntimeAccess) fixture.server, never())
+                .mundozAntiXray$representationRuntimeAttachment();
+        verifyNoInteractions(fixture.attachment, fixture.root);
+        when(fixture.server.isSameThread()).thenReturn(true);
+        assertHealthy(fixture);
+    }
+
+    @Test
+    void consumerFailureNullInputsAndBrokenAccessorStillPropagateContractFailures() {
+        Fixture fixture = activeFixture();
+        RuntimeException original = new IllegalStateException("vanilla");
+        assertThrows(NullPointerException.class,
+                () -> adapter.onMinecraftTrackingConsumerFailure(null, original));
+        assertThrows(NullPointerException.class,
+                () -> adapter.onMinecraftTrackingConsumerFailure(fixture.level, null));
+        MinecraftServer uninstrumented = mock(MinecraftServer.class);
+        when(uninstrumented.isSameThread()).thenReturn(true);
+        assertThrows(IllegalStateException.class,
+                () -> adapter.onMinecraftTrackingConsumerFailure(level(uninstrumented), original));
+        when(((MinecraftRepresentationRuntimeAccess) fixture.server)
+                .mundozAntiXray$representationRuntimeAttachment()).thenReturn(null);
+        assertThrows(NullPointerException.class,
+                () -> adapter.onMinecraftTrackingConsumerFailure(fixture.level, original));
+        assertHealthy(fixture);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void consumerFailureRevokesAttachmentFirstAndSuppressesCleanupSafely(boolean sameException) {
+        Fixture fixture = activeFixture();
+        add(fixture);
+        RuntimeException original = new IllegalStateException("vanilla");
+        RuntimeException cleanup = sameException ? original : new IllegalStateException("cleanup");
+        doAnswer(invocation -> {
+            assertTrue(fixture.attachment.snapshot().operationalRoot().isEmpty());
+            assertEquals(State.FAILED, fixture.attachment.snapshot().state());
+            invocation.callRealMethod();
+            throw cleanup;
+        }).when(fixture.root).fail();
+
+        adapter.onMinecraftTrackingConsumerFailure(fixture.level, original);
+
+        assertFailed(fixture);
+        assertArrayEquals(sameException ? new Throwable[0] : new Throwable[]{cleanup},
+                original.getSuppressed());
     }
 
     private MinecraftRepresentationTrackingAdapter.Result add(Fixture fixture) {

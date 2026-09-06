@@ -103,7 +103,7 @@ fallback selection. No production caller exists.
 ### Representation lifecycle
 
 `AuthoritativeInformationSubject` and
-`RepresentationDisclosureLifecycle` provide an inactive, Minecraft-independent
+`RepresentationDisclosureLifecycle` provide a Minecraft-independent
 boundary between desired and lifecycle-approved `ReplacementResult` values.
 One lifecycle instance represents one client chunk residency and retains only
 opaque subjects whose authoritative visibility has been committed. Position
@@ -112,10 +112,10 @@ plus block identity is not treated as an occurrence identity.
 Approval does not mutate lifecycle state. Runtime code must commit visibility
 before beginning output that exposes authoritative information. A later output
 failure leaves that subject conservatively committed and therefore
-`KEEP_VISIBLE` for the residency. No runtime owns or calls this model yet.
-Future Minecraft infrastructure must detect authoritative occurrence
-continuity, associate and destroy residency instances, and serialize lifecycle
-mutation with output on the server execution context.
+`KEEP_VISIBLE` for the residency. Production residencies now own this model,
+but no V2 output path calls it. Future output infrastructure must coordinate
+authoritative occurrence continuity and lifecycle mutation with output on the
+server execution context.
 
 ### Inactive authoritative occurrence tracking
 
@@ -442,10 +442,10 @@ lifecycle hook and has no output authority. Direct section or paletted-container
 mutation by third-party code remains outside the initial guarantee and must be
 treated as a compatibility failure or explicit invalidation if detected.
 
-### Inactive server and residency ownership
+### Server and residency ownership
 
 `MinecraftServerRepresentationRuntime` is an ordinarily constructible,
-inactive root for one exact `MinecraftServer`. It owns an identity map from
+root for one exact `MinecraftServer`. It owns an identity map from
 exact `ServerLevel` instances to level runtimes. Each level runtime owns one
 occurrence tracker, its bound mutation observer, and identity-keyed
 `ServerPlayer` ownership. A player/chunk residency uses ordinary `ChunkPos`
@@ -453,9 +453,9 @@ value identity only inside that exact server/level/player scope.
 
 A new residency is `OPEN_PROTECTED` and owns exactly one
 `MinecraftResidencySubjectBinder` plus one separate
-`RepresentationDisclosureLifecycle`. Future tracking integration must begin it
+`RepresentationDisclosureLifecycle`. Production tracking integration begins it
 at the tracking-view entry difference before vanilla marks the chunk pending,
-and end it at the exit difference before vanilla drops the chunk. Lookup never
+and ends it at the exit difference before vanilla drops the chunk. Lookup never
 creates a missing residency, and a real exit followed by re-entry creates fresh
 protected state.
 
@@ -505,18 +505,36 @@ diagnostic root remains attached until `SERVER_STOPPED`, which logs terminal
 failures and transitions to `STOPPED`, removing that live reference.
 
 Attachment `ACTIVE` means only that representation ownership infrastructure is
-structurally available. There is still no player/chunk tracking integration,
-production residency or watch acquisition, authoritative mutation hook, V2
-serialization, block-update output, packet integration, or client-visible V2
-behavior. V1 remains the sole client-visible authority.
+structurally available. The tracking hook described below now creates and ends
+production residencies. There is still no production watch acquisition,
+authoritative mutation hook, V2 serialization, block-update output, packet
+integration, or client-visible V2 behavior. V1 remains the sole client-visible
+authority.
 
-## Inactive Tracking Adapter
+## Production Tracking Membership
 
-`MinecraftRepresentationTrackingAdapter` has no production caller yet. It
-accepts only an exact `ServerLevel`, exact `ServerPlayer` object, and `ChunkPos`
-for a future tracking-view addition or removal. It retains no state and never
-invokes Minecraft consumers. Readiness/requeue and same-residency full resend
-are not additions. No tracking Mixin or player-removal hook is installed.
+`ChunkMapTrackingMixin` is the sole production caller of
+`MinecraftRepresentationTrackingAdapter`. Its one MixinExtras `@WrapOperation`
+targets the static `ChunkTrackingView.difference(ChunkTrackingView,
+ChunkTrackingView, Consumer, Consumer)` invocation inside
+`ChunkMap.applyChunkTrackingView(ServerPlayer, ChunkTrackingView)`. It uses the
+exact descriptor, `require = 1`, and `allow = 1`, without ordinal, local capture,
+synthetic method selectors, or `expect`. The installed MixinExtras 0.5.4 uses
+Mixin's minimum/maximum injection checks; `expect` instead depends on debug
+injector validation and is not used as a production guarantee.
+
+The wrapper calls the supplied `Operation` once with the original views and
+two wrapped original consumers. Each callback passes the exact `ChunkMap.level`,
+exact enclosing `ServerPlayer`, and exact supplied `ChunkPos` to the adapter
+before invoking the corresponding original consumer once. Vanilla difference
+processing retains its own callback sequence, including interleaved additions
+and removals. Every normal adapter result continues vanilla tracking.
+
+The adapter retains no state and never invokes Minecraft consumers. There is
+no tracking hook in `PlayerChunkSender`, readiness/requeue paths, or
+`updateChunkTracking`. A later ready chunk or a full resend during continuing
+membership therefore preserves its existing residency and disclosure lifecycle.
+Defensive exact-player removal cleanup remains absent until Commit 3.
 
 Its lifecycle-only result is `ACCEPTED`, `INACTIVE`, or `OWNERSHIP_REVOKED`.
 None authorizes output. Only attachment `INACTIVE` means deliberately inactive;
@@ -554,6 +572,53 @@ without mutating that foreign ownership. There is no scheduling, locking, or
 asynchronous recovery. Recoverable ownership failures return OWNERSHIP_REVOKED
 after capability revocation.
 
-Production residency creation, mutation observation, V2 packet/output
-integration, and player-removal cleanup remain absent. V1 remains the sole
-client-visible authority.
+### Original Minecraft consumer failure
+
+`Consumer.accept` declares no checked exceptions. Only the original consumer
+call is caught for `RuntimeException`, after the adapter membership operation
+has returned normally. Adapter contract exceptions are never reported as
+consumer failures and prevent that original consumer from running.
+
+`onMinecraftTrackingConsumerFailure(ServerLevel, RuntimeException)` reports
+uncertain vanilla membership to the adapter. The failure concerns the entire
+trustworthy server ownership scope, so it requires neither transition kind nor
+player/chunk lookup. It uses the supplied level's server, diagnostic attachment
+snapshot, and existing shared `MinecraftRepresentationRuntimeFailure` policy.
+Operational attachment access is revoked before an existing trustworthy ACTIVE
+root is failed. FAILED/CLOSED diagnostics are retained, and no ownership is
+replaced or reactivated.
+
+A successful residency entry can precede a failed vanilla addition. A completed
+residency exit can precede a failed vanilla removal. Earlier callbacks in the
+same difference may also have completed; vanilla assigns its tracking view only
+after the whole difference returns. Capability is therefore permanently revoked
+rather than rolling back any residency or reconstructing vanilla membership.
+Retained diagnostic residencies cannot remain trustworthy protected state.
+
+The original Minecraft exception is rethrown unchanged and the consumer is
+never retried. Runtime exceptions during reporting/cleanup are diagnostic only,
+suppressed under the original exception when safe, with self-suppression
+avoided. No Error or Throwable catch contains fatal failures.
+
+### Transformation validation
+
+Run `./gradlew trackingMixinAudit` after the tests/build. The focused audit uses
+Fabric Loader's actual Knot/Mixin/MixinExtras transformer with the installed
+Minecraft 26.2 jar and the production common Mixin configuration. It loads the
+transformed ChunkMap, MinecraftServer, PlayerChunkSender, and chunk packet-data
+classes without starting a world or network listener, then checks exported
+bytecode for one wrapper call, one supplied Operation call, the retained exact
+static difference invocation, the server attachment, and both existing V1 hooks.
+
+Fresh JVMs also transform isolated Minecraft jar copies whose exact difference
+invocation is absent or duplicated. They must fail the production injector's
+`require = 1` and `allow = 1` checks with debug injector counting disabled.
+Only build-directory fixtures are altered; dependency jars and production
+selectors are unchanged. Logs and exported classes remain under
+`build/tracking-mixin-audit`. This proves transformation and bytecode wiring;
+it is not an end-to-end gameplay or packet-delivery test.
+
+Production membership now creates and ends residencies, but those residencies
+still have no V2 output caller. Mutation observation, V2 serialization, V2 block
+updates, and Commit 3 defensive player-removal cleanup remain unwired. V1
+remains the sole client-visible authority.

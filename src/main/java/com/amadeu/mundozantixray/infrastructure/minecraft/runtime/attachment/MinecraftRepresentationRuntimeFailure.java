@@ -30,7 +30,7 @@ final class MinecraftRepresentationRuntimeFailure {
             try {
                 root.fail();
             } catch (RuntimeException cleanupFailure) {
-                if (failure != null) {
+                if (failure != null && failure != cleanupFailure) {
                     failure.addSuppressed(cleanupFailure);
                 }
                 LOGGER.error("Representation failure cleanup also failed", cleanupFailure);

@@ -85,7 +85,7 @@ in `ANTI_XRAY_REAL_CLIENT_PERFORMANCE_EXPERIMENT.md`.
 
 ---
 
-# Inactive V2 Infrastructure
+# V2 Infrastructure Without Output Authority
 
 `MinecraftAuthoritativeOccurrenceTracker` models lazy, reference-counted
 authoritative occurrence continuity at absolute Minecraft positions. It is
@@ -108,10 +108,9 @@ tracker facts. Failure at a watched position invalidates chunk continuity and
 never rolls back the already-completed Minecraft mutation. The service has a
 server-thread precondition and no authority over representation output.
 
-No interception, Mixin, Fabric integration, bootstrap registry, player
-residency, output path, or runtime activation has been added. Direct
-`LevelChunkSection` mutation by third-party code remains outside the future
-initial hook guarantee.
+The mutation observer has no interception or production mutation caller.
+Direct `LevelChunkSection` mutation by third-party code remains outside the
+future initial hook guarantee.
 
 `MinecraftResidencySubjectBinder` provides the adjacent inactive
 residency-local binding state. It translates complete section-local candidate
@@ -119,12 +118,12 @@ inventories to absolute positions, owns one tracker interest per encountered
 position, and binds each current occurrence token to an opaque residency-local
 subject. Batch failures expose no partial association and roll back new
 interests. Candidate disappearance retains ownership until idempotent residency
-cleanup. The binder has no disclosure, player, tracking, packet, Mixin, Fabric,
-or runtime caller and cannot authorize representation output.
+cleanup. The binder has no disclosure or output authority. Production residency
+ownership constructs and closes it; inventory binding remains unwired.
 
 `MinecraftServerRepresentationRuntime` and its per-level runtime now provide
-inactive, hook-free ownership for those pieces. Ownership is scoped by exact
-`MinecraftServer`, `ServerLevel`, and `ServerPlayer` object identity, then by
+ownership for those pieces without any V2 output caller. Ownership is scoped
+by exact `MinecraftServer`, `ServerLevel`, and `ServerPlayer` object identity, then by
 `ChunkPos`. Each tracking residency starts `OPEN_PROTECTED` with one binder and
 one separate disclosure lifecycle. Invalidation permanently changes a
 continuing residency to `VISIBLE_ONLY`, releasing its binder interests and
@@ -133,9 +132,13 @@ A binder cleanup failure instead produces explicit `CLEANUP_FAILED` residency
 state, permanently fails the level, and retains non-usable diagnostics without
 retrying uncertain releases or presenting the residency as successfully cleaned.
 
-Future tracking adapters must call begin at the tracking-view entry difference
-before pending-send registration and end at the exit difference before chunk
-drop. Cleanup is child-first and server-thread-owned. A storage-only
+`ChunkMapTrackingMixin` now calls the tracking adapter at the exact
+`ChunkTrackingView.difference` invocation in `ChunkMap.applyChunkTrackingView`.
+Entry creates residency before the original added consumer; exit ends residency
+before the original removed consumer. The exact `ChunkMap.level`, enclosing
+player argument, and callback chunk position are passed unchanged. Readiness,
+requeue, and full resend within continuing membership do not create residency.
+Cleanup is child-first and server-thread-owned. A storage-only
 `MinecraftServer` accessor Mixin now gives every exact server
 instance one attachment holder. The holder begins `INACTIVE` with no root and
 permits operational root lookup only in `ACTIVE`; retained roots in `STARTING`,
@@ -145,5 +148,17 @@ reference. A Fabric lifecycle coordinator now constructs this root at
 marking the attachment `ACTIVE`, and performs child-first cleanup from
 `SERVER_STOPPING` through terminal `SERVER_STOPPED` detachment. Attachment
 `ACTIVE` means only that ownership infrastructure is structurally available.
-No production path creates a player/chunk residency, observes mutations,
-serializes V2 sections, sends V2 updates, or changes V1 output authority.
+Production tracking membership now creates and ends V2 representation
+residencies. These residencies still have no V2 output caller. No mutation
+observation, V2 section serialization, or V2 block-update output is wired.
+V1 remains the sole client-visible authority. Defensive exact-player removal
+cleanup at `ServerLevel.removePlayerImmediately` remains absent until Commit 3.
+
+If an original Minecraft tracking consumer throws `RuntimeException` after the
+adapter returned normally, the adapter revokes the entire trustworthy server
+representation ownership scope. Attachment operational access is revoked before
+root failure. Earlier callbacks may already have completed while vanilla's
+tracking-view assignment has not, so residency transitions are never rolled
+back. The original Minecraft exception is rethrown unchanged; a reporting or
+cleanup exception is suppressed beneath it when safe. Adapter contract failures
+remain outside the consumer catch, and fatal errors are not contained.

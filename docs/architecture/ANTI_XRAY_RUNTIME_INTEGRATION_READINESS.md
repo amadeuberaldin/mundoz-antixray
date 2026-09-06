@@ -509,3 +509,51 @@ structurally available. There is still no player/chunk tracking integration,
 production residency or watch acquisition, authoritative mutation hook, V2
 serialization, block-update output, packet integration, or client-visible V2
 behavior. V1 remains the sole client-visible authority.
+
+## Inactive Tracking Adapter
+
+`MinecraftRepresentationTrackingAdapter` has no production caller yet. It
+accepts only an exact `ServerLevel`, exact `ServerPlayer` object, and `ChunkPos`
+for a future tracking-view addition or removal. It retains no state and never
+invokes Minecraft consumers. Readiness/requeue and same-residency full resend
+are not additions. No tracking Mixin or player-removal hook is installed.
+
+Its lifecycle-only result is `ACCEPTED`, `INACTIVE`, or `OWNERSHIP_REVOKED`.
+None authorizes output. Only attachment `INACTIVE` means deliberately inactive;
+`STARTING` tracking is an ordering failure. `STOPPING`, `FAILED`, and `STOPPED`
+never admit entries. ACTIVE operations independently validate the exact root,
+registered level runtime, player/level relationship, and resulting health.
+An ACTIVE missing residency or duplicate entry is a failure, not an idempotent
+success or an opportunity to construct replacement history.
+
+Lifecycle uncertainty revokes the attachment first, then fails its existing
+trustworthy root only if that root is still ACTIVE. The package-private failure
+transition is shared with the lifecycle coordinator. Root failure propagates
+to its levels through existing APIs; existing FAILED/CLOSED states and failed
+cleanup diagnostics are preserved. Attachment ACTIVE alone does not establish
+root or level health. No root/residency APIs or attachment mutation visibility
+are expanded.
+
+Removal during STOPPING/FAILED uses retained ownership for teardown only:
+lookup the supplied exact old level and exact player/chunk, end it once if
+present, and tolerate absence after prior cleanup. It may clean the supplied
+old level after the player has moved; it never follows the player to another
+level. FAILED ownership remains failed, and cleanup failure during STOPPING
+escalates to FAILED. STOPPED has no live root and performs no work.
+
+The adapter never manufactures VISIBLE_ONLY residency history for a missing
+lookup. Existing root/level failure may make real continuing residencies
+VISIBLE_ONLY, or retain CLEANUP_FAILED diagnostics, through their established
+state machines. Those residencies cannot recover protected state.
+
+Both operations derive the server from the supplied level and require its
+server thread before attachment or ownership-map access. Null inputs, missing
+server/accessor/attachment, and wrong-thread execution propagate as contract
+failures; a broken accessor supplying another server's root also propagates
+without mutating that foreign ownership. There is no scheduling, locking, or
+asynchronous recovery. Recoverable ownership failures return OWNERSHIP_REVOKED
+after capability revocation.
+
+Production residency creation, mutation observation, V2 packet/output
+integration, and player-removal cleanup remain absent. V1 remains the sole
+client-visible authority.

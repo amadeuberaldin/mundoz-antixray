@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
+
 /** Owns Fabric callbacks for representation-runtime structure, not representation output. */
 public final class MinecraftServerRepresentationLifecycleCoordinator {
     private static final Logger LOGGER = LoggerFactory.getLogger("mundoz_antixray");
@@ -254,35 +256,6 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
         if (root.state() == MinecraftServerRepresentationRuntime.State.ACTIVE
                 || !root.registeredLevels().isEmpty()) {
             root.close();
-        }
-    }
-
-    private static void failOwnership(
-            MinecraftRepresentationRuntimeAttachment attachment,
-            MinecraftServerRepresentationRuntime root,
-            String message,
-            RuntimeException failure
-    ) {
-        AttachmentSnapshot snapshot = attachment.snapshot();
-        if (snapshot.state() == State.STARTING
-                || snapshot.state() == State.ACTIVE
-                || snapshot.state() == State.STOPPING) {
-            attachment.fail();
-        }
-        if (root.state() == MinecraftServerRepresentationRuntime.State.ACTIVE) {
-            try {
-                root.fail();
-            } catch (RuntimeException cleanupFailure) {
-                if (failure != null) {
-                    failure.addSuppressed(cleanupFailure);
-                }
-                LOGGER.error("Representation failure cleanup also failed", cleanupFailure);
-            }
-        }
-        if (failure == null) {
-            LOGGER.error(message);
-        } else {
-            LOGGER.error(message, failure);
         }
     }
 

@@ -151,8 +151,16 @@ marking the attachment `ACTIVE`, and performs child-first cleanup from
 Production tracking membership now creates and ends V2 representation
 residencies. These residencies still have no V2 output caller. No mutation
 observation, V2 section serialization, or V2 block-update output is wired.
-V1 remains the sole client-visible authority. Defensive exact-player removal
-cleanup at `ServerLevel.removePlayerImmediately` remains absent until Commit 3.
+V1 remains the sole client-visible authority. `ServerLevelPlayerRemovalMixin`
+now wraps the exact `ServerPlayer.remove(RemovalReason)` operation inside
+`ServerLevel.removePlayerImmediately(ServerPlayer, RemovalReason)`. Vanilla
+removal and its normal tracking teardown run first; infrastructure then closes
+remaining residencies for that exact old level/player pair. Empty ownership is
+harmless, including after server-wide STOPPING cleanup. Failed cleanup retains
+non-operational diagnostics without retrying binder release. No UUID or current
+player-level lookup participates, so respawn replacements and destination-level
+residencies remain distinct. Disconnect, respawn, and dimension-exit leftovers
+cannot remain operational merely because normal chunk teardown was incomplete.
 
 If an original Minecraft tracking consumer throws `RuntimeException` after the
 adapter returned normally, the adapter revokes the entire trustworthy server

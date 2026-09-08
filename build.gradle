@@ -125,3 +125,19 @@ tasks.register("trackingMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// The removal safety net needs only the installed-target transformation check.
+tasks.register("playerRemovalMixinAudit", JavaExec) {
+    description = "Verifies defensive player removal transformation against installed Minecraft."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.PlayerRemovalMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("player-removal-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

@@ -87,14 +87,14 @@ class ChunkMapTrackingMixinStructureTest {
     }
 
     @Test
-    void commonConfigurationAddsOnlyTrackingMixinAndKeepsOtherHooksSeparate() throws Exception {
+    void commonConfigurationKeepsMembershipAndDefensiveRemovalHooksSeparate() throws Exception {
         try (var resource = getClass().getResourceAsStream("/mundoz_antixray.mixins.json")) {
             assertNotNull(resource);
             var config = JsonParser.parseReader(new InputStreamReader(resource)).getAsJsonObject();
             assertTrue(config.get("required").getAsBoolean());
             List<String> mixins = config.getAsJsonArray("mixins").asList().stream()
                     .map(element -> element.getAsString()).toList();
-            assertEquals(List.of("MinecraftServerMixin", "ChunkMapTrackingMixin", "PlayerChunkSenderMixin",
+            assertEquals(List.of("MinecraftServerMixin", "ChunkMapTrackingMixin", "ServerLevelPlayerRemovalMixin", "PlayerChunkSenderMixin",
                     "ClientboundLevelChunkPacketDataMixin"), mixins);
             for (String name : mixins) {
                 ClassNode node = read(Class.forName("com.amadeu.mundozantixray.mixin." + name));
@@ -105,7 +105,7 @@ class ChunkMapTrackingMixinStructureTest {
                             if (selector != null) {
                                 String text = selector.toString();
                                 for (String forbidden : List.of("lambda$", "updateChunkTracking", "onChunkReadyToSend",
-                                        "markChunkPendingToSend", "dropChunk", "removePlayerImmediately")) {
+                                        "markChunkPendingToSend", "dropChunk")) {
                                     assertFalse(text.contains(forbidden), name + ": " + text);
                                 }
                             }
@@ -117,7 +117,9 @@ class ChunkMapTrackingMixinStructureTest {
                     for (var instruction : method.instructions) {
                         if (!(instruction instanceof MethodInsnNode call)) continue;
                         if (call.owner.endsWith("/MinecraftRepresentationTrackingAdapter")) {
-                            assertEquals("ChunkMapTrackingMixin", name);
+                            assertTrue(name.equals("ChunkMapTrackingMixin")
+                                    || (name.equals("ServerLevelPlayerRemovalMixin")
+                                    && (call.name.equals("removePlayerWithCleanup") || call.name.equals("<init>"))));
                         }
                         if (name.equals("ChunkMapTrackingMixin")) {
                             assertFalse(call.owner.contains("RuntimeAttachment"));

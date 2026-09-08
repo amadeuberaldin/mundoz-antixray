@@ -514,7 +514,7 @@ authority.
 ## Production Tracking Membership
 
 `ChunkMapTrackingMixin` is the sole production caller of
-`MinecraftRepresentationTrackingAdapter`. Its one MixinExtras `@WrapOperation`
+`MinecraftRepresentationTrackingAdapter` membership callbacks. Its one MixinExtras `@WrapOperation`
 targets the static `ChunkTrackingView.difference(ChunkTrackingView,
 ChunkTrackingView, Consumer, Consumer)` invocation inside
 `ChunkMap.applyChunkTrackingView(ServerPlayer, ChunkTrackingView)`. It uses the
@@ -534,7 +534,7 @@ The adapter retains no state and never invokes Minecraft consumers. There is
 no tracking hook in `PlayerChunkSender`, readiness/requeue paths, or
 `updateChunkTracking`. A later ready chunk or a full resend during continuing
 membership therefore preserves its existing residency and disclosure lifecycle.
-Defensive exact-player removal cleanup remains absent until Commit 3.
+Defensive exact-player removal cleanup is described below.
 
 Its lifecycle-only result is `ACCEPTED`, `INACTIVE`, or `OWNERSHIP_REVOKED`.
 None authorizes output. Only attachment `INACTIVE` means deliberately inactive;
@@ -618,7 +618,76 @@ selectors are unchanged. Logs and exported classes remain under
 `build/tracking-mixin-audit`. This proves transformation and bytecode wiring;
 it is not an end-to-end gameplay or packet-delivery test.
 
-Production membership now creates and ends residencies, but those residencies
-still have no V2 output caller. Mutation observation, V2 serialization, V2 block
-updates, and Commit 3 defensive player-removal cleanup remain unwired. V1
-remains the sole client-visible authority.
+Production membership now creates and ends residencies, with the defensive
+removal safety net below. Those residencies still have no V2 output caller.
+Mutation observation, V2 serialization, and V2 block updates remain unwired.
+V1 remains the sole client-visible authority.
+
+## Defensive Exact-Player Removal
+
+`ServerLevelPlayerRemovalMixin` is the sole production caller of the tracking
+adapter's `removePlayerWithCleanup`. It wraps the single invocation of
+`ServerPlayer.remove(Entity.RemovalReason)` inside the exact descriptor of
+`ServerLevel.removePlayerImmediately(ServerPlayer, Entity.RemovalReason)`.
+The semantic `@WrapOperation` uses `require = 1` and `allow = 1`; no synthetic
+method selector, ordinal, or local capture participates. The Mixin forwards the
+exact old `ServerLevel`, exact removal receiver, and one original operation.
+Infrastructure owns finally-style ordering and cleanup/failure policy.
+
+Installed Minecraft 26.2 calls `ServerPlayer.remove` and then returns from this
+boundary. Normal entity tracking teardown calls `ServerChunkCache.removeEntity`
+and the ChunkMap tracking-view transition to EMPTY where applicable. Its
+removed consumers therefore get their normal opportunity to end residencies
+before defensive cleanup. The safety net never retries vanilla removal and is
+not another membership source.
+
+`onPlayerRemoved` resolves the exact server attachment and diagnostic root,
+then uses the existing exact level runtime's `closeAllForPlayerIncarnation`.
+It deliberately does not validate the player's current level or use UUID,
+connection, profile, dimension-key, or player-list lookup. ACTIVE cleanup checks
+resulting root, level, and attachment health. Missing individual residencies
+are expected; missing ACTIVE level ownership is an invariant failure.
+
+FAILED ownership remains available for teardown only. A failed root or level
+cannot regain operational access, and cleanup failures use the existing shared
+failure transition. Detached failed children have already closed their residency
+maps; their retained diagnostics are neither traversed nor retried. Root-wide
+player cleanup is unnecessary here and would broaden the old-level boundary.
+STOPPING may already have closed and detached all levels, which is harmless.
+STOPPED has no live root. Repetition over empty ownership creates nothing and
+never retries an uncertain binder release; CLEANUP_FAILED diagnostics retain
+their original single attempt.
+
+Ordinary teleport calls old-level removal before `setServerLevel` and
+`addDuringTeleport`. Respawn removes the old player before constructing its
+replacement. Tests also keep destination residency present for the same player
+object while cleaning the old level, and keep a same-UUID replacement alive
+while removing the old object. Disconnect, respawn, and dimension-exit
+leftovers cannot remain operational solely because normal chunk teardown was
+incomplete. No additional Fabric player lifecycle callbacks are registered.
+
+The original operation executes exactly once. Cleanup executes in `finally`
+after both normal and exceptional exits. A vanilla RuntimeException is rethrown
+unchanged when cleanup succeeds; a recoverable cleanup RuntimeException is
+suppressed beneath it with self-suppression avoided. Without a vanilla
+RuntimeException, cleanup contract failures propagate. Vanilla Error is not
+caught or converted; ordinary finally propagation applies, without a special
+original-error preservation policy. As in Commit 2, a fatal Error from cleanup is not contained
+or suppressed and can supersede an in-flight exception. This is teardown, not
+rollback or evidence that vanilla removal completed.
+
+Focused validation is `./gradlew playerRemovalMixinAudit`, using the installed
+Minecraft jar and actual Fabric/MixinExtras transformation. It checks the one
+wrapper, one infrastructure delegation, and retained original invocation.
+JUnit also checks the installed removal/teleport/respawn bytecode and focused
+cleanup behavior. This does not claim end-to-end gameplay validation. The
+Commit 2 missing/duplicate fixture matrix is unchanged and need not be rerun
+for this separate hook.
+
+The next V2 runtime prerequisite is the separately approved authoritative
+mutation observation integration at the internal section-write boundary of
+`LevelChunk.setBlockState`, before nested removal/placement/neighbor callbacks,
+with ownership failure and invalidation coordination. Production inventory
+binding and disclosure-before-output coordination remain prerequisites to any
+V2 serialization/output phase. This cleanup commit authorizes none of those
+integrations; V1 remains the sole client-visible authority.

@@ -35,6 +35,77 @@ public final class MinecraftRepresentationTrackingAdapter {
         return track(level, player, chunk, false);
     }
 
+    /** Runs the exact vanilla removal once, then tears down leftovers even on exceptional exit. */
+    public void removePlayerWithCleanup(ServerLevel level, ServerPlayer player, Runnable removal) {
+        Objects.requireNonNull(removal, "removal");
+        RuntimeException originalFailure = null;
+        try {
+            removal.run();
+        } catch (RuntimeException failure) {
+            originalFailure = failure;
+            throw failure;
+        } finally {
+            try {
+                onPlayerRemoved(level, player);
+            } catch (RuntimeException cleanupFailure) {
+                if (originalFailure == null) throw cleanupFailure;
+                if (cleanupFailure != originalFailure) originalFailure.addSuppressed(cleanupFailure);
+            }
+        }
+    }
+
+    /**
+     * Defensive teardown after vanilla removal has had its tracking opportunity.
+     * The supplied old level and player object remain authoritative even after
+     * teleport/respawn. Empty ownership is normal; this never creates residency.
+     */
+    Result onPlayerRemoved(ServerLevel level, ServerPlayer player) {
+        MinecraftServer server = trackingServer(level);
+        Objects.requireNonNull(player, "player");
+        MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
+        AttachmentSnapshot snapshot = attachment.snapshot();
+        MinecraftServerRepresentationRuntime root = diagnosticRoot(snapshot, server);
+
+        try {
+            if (snapshot.state() == State.INACTIVE) return Result.INACTIVE;
+            if (snapshot.state() == State.STOPPED) return Result.OWNERSHIP_REVOKED;
+            if (root == null) throw new IllegalStateException("Player cleanup root is unavailable");
+
+            // Clean before health validation: failed levels retain teardown ownership.
+            // Detached diagnostic children have already closed their residency maps.
+            MinecraftServerLevelRepresentationRuntime runtime = root.findLevel(level).orElse(null);
+            if (runtime != null) {
+                if (runtime.level() != level) {
+                    throw new IllegalStateException("Player cleanup runtime belongs to another exact level");
+                }
+                runtime.closeAllForPlayerIncarnation(player);
+            }
+            if (snapshot.state() == State.STOPPING || snapshot.state() == State.FAILED) {
+                if ((snapshot.state() == State.FAILED
+                        && root.state() == MinecraftServerRepresentationRuntime.State.ACTIVE)
+                        || root.state() == MinecraftServerRepresentationRuntime.State.FAILED
+                        || (runtime != null
+                        && runtime.state() == MinecraftServerLevelRepresentationRuntime.State.FAILED)) {
+                    failOwnership(attachment, root, "Player teardown retains failed ownership", null);
+                }
+                return Result.OWNERSHIP_REVOKED;
+            }
+            if (snapshot.state() != State.ACTIVE) {
+                throw new IllegalStateException("Player removal preceded ownership activation");
+            }
+            requireActiveRoot(root);
+            if (runtime == null) throw new IllegalStateException("Exact player cleanup level is absent");
+            requireActiveLevel(runtime, level);
+            if (attachment.snapshot().operationalRoot().orElse(null) != root) {
+                throw new IllegalStateException("Player cleanup attachment lost operational ownership");
+            }
+            return Result.ACCEPTED;
+        } catch (RuntimeException failure) {
+            failOwnership(attachment, root, "Representation player cleanup failed", failure);
+            return Result.OWNERSHIP_REVOKED;
+        }
+    }
+
     /**
      * Reports a vanilla consumer failure after a membership operation returned
      * normally. The whole difference may be partially applied, so revoke the

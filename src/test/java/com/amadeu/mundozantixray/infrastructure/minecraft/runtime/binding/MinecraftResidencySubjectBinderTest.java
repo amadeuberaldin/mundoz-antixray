@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -225,6 +226,8 @@ class MinecraftResidencySubjectBinderTest {
                 List.of(diamond())
         ));
         tracker.invalidateChunk(CHUNK);
+        assertFalse(invalidatedBinder.isCurrentBinding(bound));
+        assertEquals(State.OPEN, invalidatedBinder.state());
 
         assertEquals(
                 BindingFailureReason.TRACKER_INVALIDATED,
@@ -234,6 +237,7 @@ class MinecraftResidencySubjectBinderTest {
                 )).reason()
         );
         assertEquals(State.FAILED, invalidatedBinder.state());
+        assertFalse(invalidatedBinder.isCurrentBinding(bound));
 
         MinecraftAuthoritativeOccurrenceTracker otherTracker = tracker();
         MinecraftResidencySubjectBinder missingBinder = binder(otherTracker);
@@ -242,6 +246,8 @@ class MinecraftResidencySubjectBinderTest {
                 List.of(diamond())
         ));
         otherTracker.release(missing.authoritativePosition());
+        assertFalse(missingBinder.isCurrentBinding(missing));
+        assertEquals(State.OPEN, missingBinder.state());
         assertEquals(
                 BindingFailureReason.OWNED_WATCH_MISSING,
                 failure(missingBinder.bindCompleteInventory(
@@ -321,6 +327,7 @@ class MinecraftResidencySubjectBinderTest {
         binder.close();
 
         assertEquals(State.CLOSED, binder.state());
+        assertFalse(binder.isCurrentBinding(bound));
         assertTrue(tracker.query(bound.authoritativePosition()).isEmpty());
         assertEquals(
                 BindingFailureReason.BINDER_UNUSABLE,
@@ -329,6 +336,29 @@ class MinecraftResidencySubjectBinderTest {
                         List.of(diamond())
                 )).reason()
         );
+    }
+
+    @Test
+    void freshnessQueriesDoNotAcquireInterestOrAcceptAnotherBinderSnapshot() {
+        MinecraftAuthoritativeOccurrenceTracker tracker = tracker();
+        MinecraftResidencySubjectBinder first = binder(tracker);
+        MinecraftResidencySubjectBinder second = binder(tracker);
+        BoundCandidate firstSnapshot = only(first.bindCompleteInventory(SECTION_Y, List.of(diamond())));
+        BoundCandidate secondSnapshot = only(second.bindCompleteInventory(SECTION_Y, List.of(diamond())));
+        var before = tracker.query(firstSnapshot.authoritativePosition());
+
+        assertSame(firstSnapshot.occurrenceToken(), secondSnapshot.occurrenceToken());
+        assertTrue(first.isCurrentBinding(firstSnapshot));
+        assertTrue(first.isCurrentBinding(firstSnapshot));
+        assertFalse(first.isCurrentBinding(secondSnapshot));
+        assertEquals(before, tracker.query(firstSnapshot.authoritativePosition()));
+        assertThrows(NullPointerException.class, () -> first.isCurrentBinding(null));
+
+        first.close();
+        assertFalse(first.isCurrentBinding(firstSnapshot));
+        assertTrue(second.isCurrentBinding(secondSnapshot));
+        second.close();
+        assertTrue(tracker.query(firstSnapshot.authoritativePosition()).isEmpty());
     }
 
     @Test

@@ -108,7 +108,17 @@ tracker facts. Failure at a watched position invalidates chunk continuity and
 never rolls back the already-completed Minecraft mutation. The service has a
 server-thread precondition and no authority over representation output.
 
-The mutation observer has no interception or production mutation caller.
+Infrastructure-only `MinecraftRepresentationMutationCoordinator` now coordinates
+the observer with exact attachment/root/level ownership. Unchanged, unwatched,
+and successful transitions preserve ownership. Continuity loss poisons all
+continuing residencies in the exact chunk; trustworthy local containment does
+not fail the root. Failed containment or unusable ownership revokes broader
+ownership through the existing failure policy. Fatal Errors propagate.
+
+The coordinator requires caller-proven live authoritative chunk eligibility and
+an already-completed transition. It performs no world reread or loading lookup.
+Neither coordinator nor observer has a production Minecraft mutation caller;
+the future `LevelChunkSection.setBlockState` hook remains unauthorized.
 Direct `LevelChunkSection` mutation by third-party code remains outside the
 future initial hook guarantee.
 
@@ -120,6 +130,15 @@ subject. Batch failures expose no partial association and roll back new
 interests. Candidate disappearance retains ownership until idempotent residency
 cleanup. The binder has no disclosure or output authority. Production residency
 ownership constructs and closes it; inventory binding remains unwired.
+
+`isCurrentBinding(BoundCandidate)` validates a snapshot against the current
+occurrence token and this binder's residency-local subject. Immutable stale
+snapshots and historical disclosures may remain, but cannot authorize present
+output. Future output must check healthy ownership and freshness immediately
+before approval/use. A changed occurrence needs a fresh subject without a
+residency restart; unchanged mapped identity retains its token and disclosure.
+Unwatched mutations intentionally retain no occurrence history or player state;
+later interest establishes its baseline from then-current authoritative state.
 
 `MinecraftServerRepresentationRuntime` and its per-level runtime now provide
 ownership for those pieces without any V2 output caller. Ownership is scoped

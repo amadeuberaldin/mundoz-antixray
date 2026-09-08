@@ -115,6 +115,32 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
         return new BindingSuccess(result);
     }
 
+    /**
+     * Tests whether this binder still owns the snapshot's current occurrence and
+     * residency-local subject. Historical snapshots remain immutable. This query
+     * neither acquires interests nor rebinds, repairs, or commits disclosure.
+     *
+     * <p>Call on the server thread through healthy residency ownership immediately
+     * before use. A true result is not an output authorization and cannot be cached
+     * across authoritative mutations. Tracker query failures propagate to the caller.</p>
+     */
+    public boolean isCurrentBinding(BoundCandidate snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        if (state != State.OPEN) return false;
+        BlockPos position = snapshot.authoritativePosition();
+        SubjectBinding binding = bindings.get(position);
+        if (!ownedPositions.contains(position) || binding == null
+                || binding.subject != snapshot.subject()
+                || binding.occurrenceToken != snapshot.occurrenceToken()) {
+            return false;
+        }
+        WatchSnapshot current = occurrenceTracker.query(position).orElse(null);
+        return current != null
+                && current.validity() == WatchValidity.CURRENT
+                && current.currentOccurrenceToken().orElse(null) == snapshot.occurrenceToken()
+                && current.currentIdentity().orElse(null) == snapshot.candidate().blockIdentity();
+    }
+
     public State state() {
         return state;
     }

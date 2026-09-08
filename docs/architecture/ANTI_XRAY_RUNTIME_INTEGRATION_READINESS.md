@@ -410,9 +410,10 @@ without release and reacquisition.
 
 Candidates absent from later inventories remain owned until binder cleanup so
 mutation history is preserved across disappearance and reappearance. Tracker
-invalidation or a missing owned watch makes the binder unusable and requires a
-future coordinated residency binding-epoch recovery. The binder performs no
-disclosure approval or commitment and does not authorize output.
+invalidation or a missing owned watch makes binding unusable. Coordinated
+chunk poisoning permanently removes protected-output capability from affected
+continuing residencies; it does not restart membership or repair bindings. The
+binder performs no disclosure approval or commitment and does not authorize output.
 
 ### Inactive authoritative mutation observation
 
@@ -432,8 +433,8 @@ delegates occurrence classification to the tracker.
 
 The Minecraft write has already happened when observation begins. Mapping or
 notification failure therefore invalidates affected chunk continuity; it
-never attempts world rollback. Tracker invalidation remains awaiting
-coordinated residency recovery. Observer calls have an authoritative
+never attempts world rollback. Infrastructure coordination now contains
+continuity loss through chunk poisoning. Observer calls have an authoritative
 server-thread precondition, and closing the observer does not release interests
 owned by residency binders.
 
@@ -441,6 +442,54 @@ This slice installs no Mixin, Fabric event, bootstrap lookup, or chunk
 lifecycle hook and has no output authority. Direct section or paletted-container
 mutation by third-party code remains outside the initial guarantee and must be
 treated as a compatibility failure or explicit invalidation if detected.
+
+### Infrastructure mutation coordination and binding freshness
+
+`MinecraftRepresentationMutationCoordinator.onAuthoritativeBlockTransition`
+accepts the exact `ServerLevel`, exact authoritative `LevelChunk`, position,
+and old/new states after a successful storage transition. It snapshots the
+position, checks server-thread and ownership health, and delegates to the existing
+observer. The caller must first prove live authoritative chunk eligibility;
+`chunk.getLevel() == level` alone is insufficient. This operation performs no
+loading lookup, world reread, mutation, interest acquisition, or eager rebinding.
+
+| Observer outcome | Coordination |
+| --- | --- |
+| NO_STATE_CHANGE | No ownership change |
+| UNWATCHED | No token, history, residency, or poisoning |
+| OBSERVED | Preserve healthy ownership and updated tracker facts |
+| INVALIDATED_AFTER_FAILURE / ALREADY_INVALIDATED / CHUNK_INVALIDATED | Invalidate and permanently poison the exact chunk's continuing residencies |
+| OBSERVER_UNUSABLE | Revoke attachment/root ownership through existing failure policy |
+
+Recoverable observer exceptions attempt the same chunk containment. Only when
+local containment cannot be trusted (including binder cleanup failure), or
+ownership is inconsistent/unusable, does coordination escalate to broader
+failure. Successful chunk containment preserves other chunks and root health.
+Failed/STOPPING/STOPPED ownership is never reopened; INACTIVE remains inactive.
+Fatal Errors escape without conversion to results or suppressed diagnostics.
+No operation rolls back the completed world transition.
+
+`MinecraftResidencySubjectBinder.isCurrentBinding(BoundCandidate)` is a query,
+not output approval. It compares the currently owned subject and occurrence
+token with the tracker, requires CURRENT continuity, and checks mapped identity.
+Closed/failed binders, missing watches, invalidated continuity, and old tokens
+reject the snapshot. Query failures propagate to the caller. Future output must
+check operational ownership and freshness on the server thread immediately
+before use; a cached successful query is insufficient across mutations.
+
+BoundCandidate remains immutable. Old subjects may remain in disclosure history,
+but historical presence cannot authorize current output. O1 → O2 invalidates
+old snapshots and rebinding creates S2 without restarting residency. Two players
+share the occurrence token but retain separate subjects/disclosure. Same mapped
+protected identity (redstone LIT/lava LEVEL) preserves token, freshness, and
+subject; A → air → A creates a new token even when mapped identity matches.
+There is no observer-to-binder broadcast or snapshot reverse index.
+
+Lazy unwatched retention remains intentional: no interest means no occurrence
+history. Later acquisition establishes its baseline from the then-current
+authoritative inventory. This coordinator is not called by production mutation
+code. Live-chunk eligibility and the separately reviewed section-write hook
+remain prerequisites; the hook is not authorized by this runtime slice.
 
 ### Server and residency ownership
 
@@ -687,7 +736,8 @@ for this separate hook.
 The next V2 runtime prerequisite is the separately approved authoritative
 mutation observation integration at the internal section-write boundary of
 `LevelChunk.setBlockState`, before nested removal/placement/neighbor callbacks,
-with ownership failure and invalidation coordination. Production inventory
-binding and disclosure-before-output coordination remain prerequisites to any
-V2 serialization/output phase. This cleanup commit authorizes none of those
-integrations; V1 remains the sole client-visible authority.
+after proving non-loading live authoritative chunk eligibility. Ownership
+failure/invalidation coordination is now available as infrastructure only.
+Production inventory binding and disclosure-before-output coordination remain prerequisites to any
+V2 serialization/output phase, including immediate binding freshness validation.
+This pure runtime commit authorizes none of those integrations; V1 remains the sole client-visible authority.

@@ -491,6 +491,45 @@ authoritative inventory. This coordinator is not called by production mutation
 code. Live-chunk eligibility and the separately reviewed section-write hook
 remain prerequisites; the hook is not authorized by this runtime slice.
 
+### Infrastructure FULL availability-loss coordination
+
+Tracking membership does not guarantee continuously available authoritative FULL
+storage. For example, non-loading spectators can retain the same tracking view
+after the last loading ticket disappears. Membership and availability therefore
+remain independent lifecycles.
+
+`MinecraftRepresentationAvailabilityCoordinator.onFullStatusTransition` accepts
+the exact ServerLevel, chunk coordinates, and already-established old/new
+FullChunkStatus values. It requires the server thread even for non-loss calls.
+Only `oldStatus.isOrAfter(FULL) && !newStatus.isOrAfter(FULL)` triggers containment;
+ticking-only changes, repetitions, and promotions return NO_AVAILABILITY_LOSS
+without touching attachment ownership.
+
+For loss, existing exact ownership invokes `invalidateAndPoisonChunk`, then
+verifies health. Continuing OPEN_PROTECTED residencies become terminal
+VISIBLE_ONLY; binder/disclosure capability is discarded while membership and
+residency identity remain. Repeated loss is harmless and reclaim never repairs
+protection, regardless of whether the same LevelChunk returns. Only genuine
+tracking exit/entry may create a new residency and baseline. No chunk epoch,
+object-identity epoch, reconstruction, or coupling to mutation coordination is
+introduced.
+
+Successful containment returns CHUNK_POISONED, including an empty healthy chunk:
+this result creates no residency, watch, or token. INACTIVE ownership stays
+inactive; FAILED/STOPPING/STOPPED ownership is never reconstructed. Untrustworthy
+containment revokes operational attachment access and fails trustworthy broader
+ownership through the existing policy, retaining cleanup diagnostics. Fatal
+Errors escape. No chunk/world lookup, loading, packet, or output operation occurs.
+
+This infrastructure has no production caller. The future availability hook
+remains a separately authorized operation wrap around the exact
+`ChunkHolder.setTicketLevel(int)` calls inside
+`ChunkMap.updateChunkScheduling(...)`, observing the completed crossing before
+later future/status callbacks. Neither that hook nor the
+`LevelChunkSection.setBlockState` mutation hook is authorized by this commit.
+Availability-loss wiring must precede production mutation observation. Future
+baseline acquisition/output must also validate current authoritative eligibility.
+
 ### Server and residency ownership
 
 `MinecraftServerRepresentationRuntime` is an ordinarily constructible,
@@ -733,8 +772,9 @@ cleanup behavior. This does not claim end-to-end gameplay validation. The
 Commit 2 missing/duplicate fixture matrix is unchanged and need not be rerun
 for this separate hook.
 
-The next V2 runtime prerequisite is the separately approved authoritative
-mutation observation integration at the internal section-write boundary of
+The next V2 runtime prerequisite is separately approved FULL availability-loss
+wiring, followed by authoritative mutation observation integration at the
+internal section-write boundary of
 `LevelChunk.setBlockState`, before nested removal/placement/neighbor callbacks,
 after proving non-loading live authoritative chunk eligibility. Ownership
 failure/invalidation coordination is now available as infrastructure only.

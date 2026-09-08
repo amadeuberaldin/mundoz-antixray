@@ -115,6 +115,22 @@ continuing residencies in the exact chunk; trustworthy local containment does
 not fail the root. Failed containment or unusable ownership revokes broader
 ownership through the existing failure policy. Fatal Errors propagate.
 
+Player/chunk membership and authoritative FULL availability are independent.
+Infrastructure-only `MinecraftRepresentationAvailabilityCoordinator.onFullStatusTransition`
+classifies loss with Minecraft's mapped `FullChunkStatus.isOrAfter(FULL)`
+predicate. A crossing from at least FULL to below FULL invalidates the exact
+level/chunk and permanently makes continuing protected residencies VISIBLE_ONLY.
+Ticking-only changes do nothing. Reclaim/promotion never restores protection;
+only genuine membership exit and entry may establish a fresh residency/baseline.
+No numeric or object-identity chunk epoch is required.
+
+The availability coordinator has no production caller. It uses existing
+ownership, acquires no interests, and performs no world lookup or output.
+Empty healthy ownership is harmless. Failed containment uses existing
+attachment-first broader revocation; FAILED/STOPPING ownership never reopens.
+Future wiring around `ChunkHolder.setTicketLevel` inside
+`ChunkMap.updateChunkScheduling` remains unauthorized.
+
 The coordinator requires caller-proven live authoritative chunk eligibility and
 an already-completed transition. It performs no world reread or loading lookup.
 Neither coordinator nor observer has a production Minecraft mutation caller;

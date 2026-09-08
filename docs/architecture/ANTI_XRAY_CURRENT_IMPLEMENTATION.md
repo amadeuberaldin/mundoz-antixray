@@ -116,7 +116,7 @@ not fail the root. Failed containment or unusable ownership revokes broader
 ownership through the existing failure policy. Fatal Errors propagate.
 
 Player/chunk membership and authoritative FULL availability are independent.
-Infrastructure-only `MinecraftRepresentationAvailabilityCoordinator.onFullStatusTransition`
+`MinecraftRepresentationAvailabilityCoordinator.onFullStatusTransition`
 classifies loss with Minecraft's mapped `FullChunkStatus.isOrAfter(FULL)`
 predicate. A crossing from at least FULL to below FULL invalidates the exact
 level/chunk and permanently makes continuing protected residencies VISIBLE_ONLY.
@@ -124,16 +124,21 @@ Ticking-only changes do nothing. Reclaim/promotion never restores protection;
 only genuine membership exit and entry may establish a fresh residency/baseline.
 No numeric or object-identity chunk epoch is required.
 
-The availability coordinator has no production caller. It uses existing
+`ChunkMapAvailabilityMixin` is now its sole production caller. It uses existing
 ownership, acquires no interests, and performs no world lookup or output.
 Empty healthy ownership is harmless. Failed containment uses existing
 attachment-first broader revocation; FAILED/STOPPING ownership never reopens.
-Future wiring around `ChunkHolder.setTicketLevel` inside
-`ChunkMap.updateChunkScheduling` remains unauthorized.
+The Mixin wraps both exact `ChunkHolder.setTicketLevel` invocations inside
+`ChunkMap.updateChunkScheduling`, requiring and allowing exactly two matches.
+It captures effective FULL status before vanilla, invokes the setter once,
+captures the completed status, and synchronously delegates before subsequent
+holder lifecycle work. Setter exceptions propagate without reporting completion.
+This active integration only revokes capability; it changes neither membership
+nor client output. Authoritative block-mutation wiring remains unauthorized.
 
-The coordinator requires caller-proven live authoritative chunk eligibility and
+The mutation coordinator requires caller-proven live authoritative chunk eligibility and
 an already-completed transition. It performs no world reread or loading lookup.
-Neither coordinator nor observer has a production Minecraft mutation caller;
+Neither the mutation coordinator nor observer has a production Minecraft mutation caller;
 the future `LevelChunkSection.setBlockState` hook remains unauthorized.
 Direct `LevelChunkSection` mutation by third-party code remains outside the
 future initial hook guarantee.

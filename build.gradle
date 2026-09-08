@@ -141,3 +141,19 @@ tasks.register("playerRemovalMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// Exact-two availability targets, including zero/one/extra drift fixtures.
+tasks.register("availabilityMixinAudit", JavaExec) {
+    description = "Audits FULL availability integration and all existing Mixins against installed Minecraft."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.AvailabilityMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("availability-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

@@ -5,6 +5,7 @@
   "mixins": [
     "MinecraftServerMixin",
     "ChunkMapTrackingMixin",
+    "ChunkMapAvailabilityMixin",
     "ServerLevelPlayerRemovalMixin",
     "PlayerChunkSenderMixin",
     "ClientboundLevelChunkPacketDataMixin"

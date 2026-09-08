@@ -521,14 +521,38 @@ containment revokes operational attachment access and fails trustworthy broader
 ownership through the existing policy, retaining cleanup diagnostics. Fatal
 Errors escape. No chunk/world lookup, loading, packet, or output operation occurs.
 
-This infrastructure has no production caller. The future availability hook
-remains a separately authorized operation wrap around the exact
-`ChunkHolder.setTicketLevel(int)` calls inside
-`ChunkMap.updateChunkScheduling(...)`, observing the completed crossing before
-later future/status callbacks. Neither that hook nor the
-`LevelChunkSection.setBlockState` mutation hook is authorized by this commit.
-Availability-loss wiring must precede production mutation observation. Future
-baseline acquisition/output must also validate current authoritative eligibility.
+The production caller is now `ChunkMapAvailabilityMixin`. Its single
+MixinExtras `@WrapOperation` covers both `ChunkHolder.setTicketLevel(I)V`
+invocations in `ChunkMap.updateChunkScheduling` with descriptor
+`(JILnet/minecraft/server/level/ChunkHolder;I)Lnet/minecraft/server/level/ChunkHolder;`.
+`require = 2, allow = 2` enforce exact cardinality without debug injection counting.
+There is no ordinal filter, duplicated loss predicate, or ticket-level constant.
+
+The wrapper captures `holder.getFullStatus()`, invokes vanilla exactly once,
+captures the new effective status, then synchronously calls the coordinator
+with the owning exact ServerLevel and holder ChunkPos. No chunk lookup occurs.
+The installed setter is only a field assignment: if it throws, the wrapper
+does not report completion or catch the exception. After a successful assignment,
+recoverably contained coordinator failure permits vanilla continuation; escaping
+contract failures and fatal Errors propagate without Mixin-specific recovery.
+
+The server-thread loading-distance path calls updateChunkScheduling before
+highest-allowed-status and future processing. Coordination therefore precedes
+Fabric FULL demotion callbacks, pending unload, and physical unload. Reclaim's
+second setter site delegates the same way and cannot reopen poisoned residencies.
+No membership calls, epoch, mutation-coordinator calls, or output are introduced.
+
+`./gradlew availabilityMixinAudit` transforms the exact installed Minecraft
+26.2 with Fabric Loader 0.19.3, Fabric API 0.149.2+26.2, MixinExtras 0.5.4, and
+Fabric Sponge Mixin 0.17.3+mixin.0.8.7. It verifies both wrapped sites and ordered
+delegation, existing V1/server-storage/tracking/player-removal Mixins, and
+hard failures for isolated zero-, one-, and three-target drift fixtures.
+It starts no world or network listener and does not claim gameplay validation.
+
+The `LevelChunkSection.setBlockState` mutation hook remains unauthorized.
+Authoritative mutation production integration is the next prerequisite.
+Future baseline acquisition/output must also validate current authoritative
+eligibility and binding freshness. V1 remains the sole client-visible authority.
 
 ### Server and residency ownership
 
@@ -772,12 +796,12 @@ cleanup behavior. This does not claim end-to-end gameplay validation. The
 Commit 2 missing/duplicate fixture matrix is unchanged and need not be rerun
 for this separate hook.
 
-The next V2 runtime prerequisite is separately approved FULL availability-loss
-wiring, followed by authoritative mutation observation integration at the
-internal section-write boundary of
+The next V2 runtime prerequisite is separately approved authoritative mutation
+observation integration at the internal section-write boundary of
 `LevelChunk.setBlockState`, before nested removal/placement/neighbor callbacks,
 after proving non-loading live authoritative chunk eligibility. Ownership
 failure/invalidation coordination is now available as infrastructure only.
 Production inventory binding and disclosure-before-output coordination remain prerequisites to any
 V2 serialization/output phase, including immediate binding freshness validation.
-This pure runtime commit authorizes none of those integrations; V1 remains the sole client-visible authority.
+This availability integration authorizes none of those remaining integrations;
+V1 remains the sole client-visible authority.

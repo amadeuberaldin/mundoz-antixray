@@ -6,6 +6,25 @@ This document audits the active v1 runtime and maps the inactive v2 slices to
 their eventual runtime boundaries. It defines readiness work only. The active
 runtime, packets, palettes, chunks, mixins, and gameplay remain unchanged.
 
+## Current Contract and Dependency Order
+
+[ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md) extends
+ADR 0010 and is authoritative for dynamic correction, disclosure accounting,
+terminal VISIBLE_ONLY recovery, exclusive server-session authority, and activation.
+V1 remains the sole client-visible authority; this document activates nothing.
+
+The current order is: architecture contract -> authoritative baseline acquisition
+-> inactive current-binding preparation -> disclosure-safe position delivery
+-> ordinary authoritative-update accounting -> dynamic observation/recovery
+-> inactive chunk-output integration -> separately approved exclusive V2 activation.
+Baseline and preparation may precede reveal because they have no client-visible
+output. Hiding activation may not precede proven reveal/update correctness.
+
+The historical roadmap and guarded activation proposal below are explicitly
+superseded as activation instructions. Their investigation details remain useful.
+Concrete finite correction-service latency and workload capacity must be selected
+and validated before activation; no architectural tick constant is prescribed.
+
 ## System Boundaries
 
 The authoritative world is the Minecraft server state. AntiXray may read that
@@ -147,9 +166,11 @@ around acquisition. Direct mutation through
 maps supported candidates without modifying the world. `DefaultRevealPolicy`
 combines an already-produced protection decision and observation decision.
 
-Missing pieces are application coordination, a real observation-decision
-source, and a player-representation output adapter. These cannot be connected
-to the runtime until observation semantics and failure behavior are approved.
+RevealCoordinationService and the observation collector/evaluation services are
+implemented. Conditional shadow evaluation remains non-authoritative. Missing are
+production current-binding coordination, bounded dynamic correction, disclosure
+accounting, and delivery. ADR 0011 supplies their contract, not their implementation.
+Radius-four post-break scanning alone cannot establish V2 correctness coverage.
 
 ### Observation
 
@@ -200,9 +221,9 @@ the legacy context.
 
 ### Replacement terrain candidates
 
-The first compatible source is the section currently being represented. It may
-read whether stone, deepslate, netherrack, end stone, or tuff exists in that
-section and pass only those states to `MinecraftReplacementService`.
+MinecraftSectionReplacementCandidateSource implements the section-local source
+for stone, deepslate, netherrack, end stone, and tuff. Production representation
+coordination must supply these accepted terrain inputs to the existing policies.
 
 This source is read-only. It must not inspect or modify encoded palette data,
 copy the section, sample neighboring chunks, invent arbitrary fallbacks, or
@@ -210,14 +231,12 @@ change replacement priority.
 
 ### Reveal observation decisions
 
-No approved implementation exists. The eventual source must calculate facts
-from authoritative state and observer context, then delegate to an observation
-policy. It must not equate adjacency with visibility merely to reproduce v1.
-
-Required decisions include the minimum facts, handling of unloaded or
-unavailable world information, observer position semantics, occlusion, fluids,
-transparent blocks, and the fail-visible reveal outcome. These are human
-decision points.
+The pure observation policies, Minecraft path collector, target sampler, and
+multi-path evaluation are implemented under accepted observation ADRs. Conditional
+shadow callers discard their results. The missing capability is authoritative
+runtime reevaluation and correction, governed by ADR 0011. Adjacency must not be
+substituted for observation. Pending required disclosure survives later occluded
+samples and cannot depend on another mutation.
 
 ### Representation output
 
@@ -237,25 +256,36 @@ only when a reviewed runtime caller demonstrates their exact contract.
 - Domain and application code never depend on Minecraft serialization.
 - Candidate collection is read-only.
 - Representation construction never modifies authoritative world state.
-- Section copy or encoding failure must fall back to a complete original
-  section, never a partially transformed representation.
-- Reveal observation failure behavior remains unresolved; choosing whether to
-  reveal or retain a hidden client state affects gameplay and requires review.
+- Recoverable transformed-section preparation/encoding failure selects complete
+  authoritative staging when possible, never partially transformed output.
+- Observation uncertainty requires conservative visible correction under ADR 0011;
+  unavailable authoritative data retains the obligation without loading chunks.
+- Authoritative fallback must commit exposed current subjects or use trustworthy
+  terminal containment; it cannot later create undisclosed replacement capability.
+- Failed authoritative serialization or destination output propagates/aborts rather
+  than inventing valid fallback bytes; previous disclosure commitments remain.
 
 ## Readiness Gaps
 
 - runtime caller and performance validation for observation path collection;
-- application coordination for reveal;
-- player-specific reveal output contract;
-- temporary v2 section representation builder;
-- byte-level characterization of original versus transformed section encoding;
+- production baseline acquisition and immediate binding freshness/rebinding;
+- production orchestration of implemented reveal policies and disclosure lifecycle;
+- position delivery and ordinary-update disclosure accounting;
+- bounded dynamic correction, including terminal VISIBLE_ONLY recovery;
+- lifecycle integration above the implemented inactive section writer;
+- complete packet/runtime validation beyond existing section and compression fixtures;
 - comparative v1/v2 behavior fixtures;
 - reviewed lifecycle replacement for `AntiXrayContext`;
 - reviewed bootstrap wiring for v2 services;
 - explicit approval for the v1-to-v2 protected-set behavior change;
 - explicit approval for any mixin or runtime-path modification.
 
-## Commit-by-Commit Migration Roadmap
+## Historical Commit-by-Commit Migration Roadmap — Superseded
+
+The following is preserved history, not the current work order. In particular,
+steps 9–10 must not be followed to activate hiding before reveal correctness.
+Completed pure coordination, observation, and section preparation are described
+above. ADR 0011 and the current dependency order replace this activation guidance.
 
 Each item below is a separate mission unless human review approves a narrower
 grouping. Every commit must compile, pass its focused tests, pass the complete
@@ -320,12 +350,18 @@ refactoring commit.
 
 ### 9. Integrate chunk representation under explicit runtime approval
 
+Historical ordering superseded: inactive integration may precede activation,
+but client-visible hiding must wait for ADR 0011's reveal/update guarantees.
+
 Replace one reviewed delegation boundary while retaining the original-section
 fallback. Do not change the mixin injection point and representation encoding
 in the same commit. Validate on representative Overworld, Nether, and End
 sections before expanding the runtime path.
 
 ### 10. Integrate reveal separately
+
+Historical ordering superseded: separate implementation is still appropriate;
+reveal correctness must precede hiding activation, not follow it.
 
 After chunk representation is stable, connect the approved observation source
 and reveal use case to player-specific updates. Preserve the radius and trigger
@@ -337,7 +373,13 @@ Remove `AntiXrayObfuscator`, `AntiXrayRevealer`, `AntiXrayBlocks`, or
 `AntiXrayContext` only after their replacements are active, tested, and
 reviewed. Do not combine removal with runtime activation.
 
-## First Recommended Runtime Integration Mission
+## Historical First Runtime Integration Proposal — Superseded
+
+This proposal's exclusion of reveal migration and unconditional fallback wording
+are historical, not activation permission. ADR 0011 requires dynamic correction,
+ordinary-update accounting, disclosure-safe fallback, and exclusive authority before
+any hiding. Retained V1 code may support another startup selection, never automatic
+same-session rollback to V1 hiding after V2 failure.
 
 ### Mission Name
 
@@ -392,6 +434,11 @@ also migrating reveal.
 This mission must not begin automatically from readiness work. Its prerequisites
 include decisions and active-runtime changes that require explicit human
 approval under `AGENTS.md`.
+
+## Current Runtime Foundation
+
+The following sections describe implemented components and current production
+connections, independently of the superseded historical proposals above.
 
 ### Inactive residency-local subject binding
 

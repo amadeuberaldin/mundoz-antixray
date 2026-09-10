@@ -341,6 +341,12 @@ ownership.
 
 ## Follow-Up Work
 
+Historical follow-up list, retained as decision history. The dynamic-correction,
+first-activation disclosure, and exclusive authority choices are now resolved by
+[ADR 0011](0011-dynamic-reveal-and-representation-authority.md), which extends this
+ADR without changing its accepted identity or commitment semantics. Runtime
+implementation remains separate; the readiness document records current progress.
+
 - Reconcile runtime-readiness roadmap wording now that reveal coordination is
   implemented and lifecycle semantics are accepted.
 - Design inactive output boundaries for complete temporary section

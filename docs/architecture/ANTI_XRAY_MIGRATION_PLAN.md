@@ -1,6 +1,21 @@
 # MundoZ AntiXray Migration Plan
 
-## Goal
+## Historical Status — Superseded Activation Guidance
+
+This original migration plan is retained for historical decomposition value.
+Its behavior-reproduction objective and gradual replacement order below are not
+current activation instructions. Accepted observation/protection decisions and
+[ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md) govern V2.
+V1 remains unchanged until separately approved activation; V2 need not reproduce
+V1 adjacency semantics or its arbitrary replacement fallback.
+
+Gradual implementation means independently reviewed inactive slices, not simultaneous
+V1/V2 hiding authority. Authority is exclusive for a server session, with no runtime
+switch or automatic V1 fallback after V2 failure. Hiding must follow guaranteed
+dynamic reveal/update correctness. Use the current dependency order in
+[Runtime Integration Readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md).
+
+## Goal (Historical)
 
 Refactor the current AntiXray implementation into a domain-driven
 architecture while preserving existing behavior.

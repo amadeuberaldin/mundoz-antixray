@@ -20,7 +20,11 @@ A target is revealed only when:
 All other combinations remain outside the reveal action.
 
 The reveal policy does not calculate exposure, adjacency, transparency, or
-line of sight. Those are observation concerns.
+line of sight. Those are observation concerns. This describes the pure desired
+policy, not an exhaustive condition for authoritative correction: prior disclosure,
+uncertainty, or terminal VISIBLE_ONLY may independently require visible output.
+[ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md) owns that
+runtime correction and disclosure contract.
 
 ## Minecraft Infrastructure
 
@@ -38,7 +42,10 @@ The scanner:
 
 The radius preserves the bounded search area learned from the v1 reveal
 implementation. It does not preserve the v1 adjacency rule as observation
-semantics.
+semantics. Radius-four post-break scanning is insufficient for V2 correctness:
+movement/camera changes, distant intervening geometry, other players, and retained
+residencies without further mutations also require coverage. The minimum runtime
+uses ADR 0011's event-plus-periodic model; this scanner is only a bounded read tool.
 
 ## Application Coordination
 
@@ -61,9 +68,10 @@ replacement list before synchronous replacement-policy evaluation.
 The v2 reveal domain, application coordinator, and read-side Minecraft
 adapters are inactive.
 
-Event registration, runtime observation triggering, retained player state, and
-player representation updates remain deferred until a reviewed runtime mission
-has a real caller for the reveal slice.
+Production residencies now own disclosure/binding state, but this slice has no
+authoritative evaluation or delivery caller. Event integration, periodic correction
+service, and player representation updates remain implementation work governed by
+ADR 0011. Initial hiding cannot activate before those guarantees are proven.
 
 The legacy `AntiXrayRevealer` remains the active runtime path. This slice does
 not alter its behavior.

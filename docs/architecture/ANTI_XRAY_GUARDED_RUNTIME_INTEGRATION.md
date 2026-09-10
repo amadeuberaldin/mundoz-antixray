@@ -127,7 +127,11 @@ evaluation to produce the expected observed result.
 
 Consequently, a previous `NOT_OBSERVED` decision can become stale. Dynamic
 observation reevaluation is required before v2 decisions can become
-authoritative for player representation. The trigger strategy, scan bounds,
-movement or camera criteria, scheduling, and state-retention model remain
-future design decisions. This document does not select an algorithm, radius,
-frequency, angle, cache, listener, or persistent per-player candidate set.
+authoritative for player representation. The former statement that the minimum
+trigger/correction contract remained undecided is superseded by
+[ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md): hybrid
+event and periodic coverage, latched obligations, bounded starvation-free service,
+and exclusive session authority are required before hiding activation. Concrete
+service latency, budgets, hooks, and data structures remain implementation choices
+to validate before activation. No runtime behavior or shadow authority changes.
+The historical investigation above remains evidence for this prerequisite.

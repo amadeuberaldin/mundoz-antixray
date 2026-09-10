@@ -157,3 +157,19 @@ tasks.register("availabilityMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// Exact-one section-write interception, including missing/extra target fixtures.
+tasks.register("mutationMixinAudit", JavaExec) {
+    description = "Audits authoritative mutation and existing Mixins against installed Minecraft."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MutationMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("mutation-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

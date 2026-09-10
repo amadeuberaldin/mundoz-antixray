@@ -117,12 +117,13 @@ but no V2 output path calls it. Future output infrastructure must coordinate
 authoritative occurrence continuity and lifecycle mutation with output on the
 server execution context.
 
-### Inactive authoritative occurrence tracking
+### Lazy authoritative occurrence tracking
 
-`MinecraftAuthoritativeOccurrenceTracker` is an inactive Minecraft
-infrastructure state machine. A future runtime owner is expected to maintain
-one instance per authoritative `ServerLevel`; the tracker does not discover or
-retain a level itself. Calls have an authoritative server-thread precondition.
+`MinecraftAuthoritativeOccurrenceTracker` is a Minecraft infrastructure state
+machine owned once per exact `ServerLevel` runtime; the tracker does not discover
+or retain a level itself. Calls have an authoritative server-thread precondition.
+Production mutation observation is wired; production interest acquisition remains
+unwired.
 
 Tracking is lazy and reference counted by immutable absolute `BlockPos` keys.
 A current watch may contain a mapped protected `BlockIdentity` and an opaque
@@ -134,11 +135,10 @@ departure removes it, and a later protected identity receives a new token.
 
 Normal last-interest release removes a watch. Chunk replacement instead leaves
 active watches observably invalidated and exposes no stale occurrence facts.
-The intended future loaded-world observation boundary is
-`LevelChunk.setBlockState(BlockPos, BlockState, int)`, but this slice installs
-no Mixin, Fabric hook, bootstrap owner, or production caller. A future adapter
-must map already-proven actual transitions and establish authoritative
-baselines immediately around acquisition. Direct mutation through
+The production observation boundary is the internal section write in
+`LevelChunk.setBlockState(BlockPos, BlockState, int)`, as detailed below.
+Future inventory binding must establish authoritative baselines immediately
+around acquisition. Direct mutation through
 `LevelChunkSection.setBlockState` remains outside that initial guarantee.
 
 ### Reveal
@@ -415,11 +415,11 @@ chunk poisoning permanently removes protected-output capability from affected
 continuing residencies; it does not restart membership or repair bindings. The
 binder performs no disclosure approval or commitment and does not authorize output.
 
-### Inactive authoritative mutation observation
+### Authoritative mutation observation
 
 `MinecraftServerLevelAuthoritativeMutationObserver` accepts only a concrete
 authoritative transition already proven by the Minecraft section write. The
-future hook point is inside `LevelChunk.setBlockState`, immediately after its
+production hook point is inside `LevelChunk.setBlockState`, immediately after its
 `LevelChunkSection.setBlockState` call returns. Observing at method return is
 unsafe because removal, placement, and neighbor callbacks can recursively
 mutate blocks before that return.
@@ -438,8 +438,8 @@ continuity loss through chunk poisoning. Observer calls have an authoritative
 server-thread precondition, and closing the observer does not release interests
 owned by residency binders.
 
-This slice installs no Mixin, Fabric event, bootstrap lookup, or chunk
-lifecycle hook and has no output authority. Direct section or paletted-container
+`LevelChunkMutationMixin` now supplies this input through the coordinator below,
+without output authority. Direct section or paletted-container
 mutation by third-party code remains outside the initial guarantee and must be
 treated as a compatibility failure or explicit invalidation if detected.
 
@@ -487,9 +487,8 @@ There is no observer-to-binder broadcast or snapshot reverse index.
 
 Lazy unwatched retention remains intentional: no interest means no occurrence
 history. Later acquisition establishes its baseline from the then-current
-authoritative inventory. This coordinator is not called by production mutation
-code. Live-chunk eligibility and the separately reviewed section-write hook
-remain prerequisites; the hook is not authorized by this runtime slice.
+authoritative inventory. The production caller is now the section-write boundary
+below. No global mutation ledger is created.
 
 ### Infrastructure FULL availability-loss coordination
 
@@ -549,10 +548,11 @@ delegation, existing V1/server-storage/tracking/player-removal Mixins, and
 hard failures for isolated zero-, one-, and three-target drift fixtures.
 It starts no world or network listener and does not claim gameplay validation.
 
-The `LevelChunkSection.setBlockState` mutation hook remains unauthorized.
-Authoritative mutation production integration is the next prerequisite.
-Future baseline acquisition/output must also validate current authoritative
-eligibility and binding freshness. V1 remains the sole client-visible authority.
+Authoritative mutation production integration is described below. FULL loss
+independently protects retained continuity when writes are not eligible for
+observation. Future baseline acquisition/output must also validate current
+authoritative eligibility and binding freshness. V1 remains the sole
+client-visible authority.
 
 ### Server and residency ownership
 
@@ -618,10 +618,10 @@ failures and transitions to `STOPPED`, removing that live reference.
 
 Attachment `ACTIVE` means only that representation ownership infrastructure is
 structurally available. The tracking hook described below now creates and ends
-production residencies. There is still no production watch acquisition,
-authoritative mutation hook, V2 serialization, block-update output, packet
-integration, or client-visible V2 behavior. V1 remains the sole client-visible
-authority.
+production residencies, and the mutation hook supplies eligible writes.
+There is still no production watch acquisition, V2 serialization, block-update
+output, packet integration, or client-visible V2 behavior. V1 remains the sole
+client-visible authority.
 
 ## Production Tracking Membership
 
@@ -732,7 +732,8 @@ it is not an end-to-end gameplay or packet-delivery test.
 
 Production membership now creates and ends residencies, with the defensive
 removal safety net below. Those residencies still have no V2 output caller.
-Mutation observation, V2 serialization, and V2 block updates remain unwired.
+Mutation observation is now wired; V2 serialization and V2 block updates remain
+unwired.
 V1 remains the sole client-visible authority.
 
 ## Defensive Exact-Player Removal
@@ -796,12 +797,88 @@ cleanup behavior. This does not claim end-to-end gameplay validation. The
 Commit 2 missing/duplicate fixture matrix is unchanged and need not be rerun
 for this separate hook.
 
-The next V2 runtime prerequisite is separately approved authoritative mutation
-observation integration at the internal section-write boundary of
-`LevelChunk.setBlockState`, before nested removal/placement/neighbor callbacks,
-after proving non-loading live authoritative chunk eligibility. Ownership
-failure/invalidation coordination is now available as infrastructure only.
-Production inventory binding and disclosure-before-output coordination remain prerequisites to any
-V2 serialization/output phase, including immediate binding freshness validation.
-This availability integration authorizes none of those remaining integrations;
+Authoritative mutation observation is now production-wired as described below.
+Production inventory binding and disclosure-before-output coordination remain
+prerequisites to any V2 serialization/output phase, including immediate binding
+freshness validation. These remaining integrations require separate approval;
 V1 remains the sole client-visible authority.
+
+## Production Authoritative Block Mutation
+
+`LevelChunkMutationMixin` adds exactly one mutation input. Its MixinExtras
+`@WrapOperation` targets `LevelChunk.setBlockState` with descriptor
+`(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;`.
+The exact wrapped invocation is
+`LevelChunkSection.setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/block/state/BlockState;`.
+Installed Minecraft 26.2 has one such invocation. `require = 1, allow = 1`
+enforce its cardinality without ordinal filtering or debug injection counting.
+
+The Mixin forwards the exact enclosing chunk, absolute position, requested
+state, and a supplier containing only the original receiver/arguments.
+`MinecraftRepresentationMutationCoordinator.observeSectionWrite` captures an
+immutable absolute `BlockPos` and the candidate's exact level before invoking
+that supplier once. It uses the exact returned old state, never a world reread
+or outer-method result. After successful return it validates live eligibility
+and synchronously delegates to `onAuthoritativeBlockTransition`. The existing
+observer owns canonical same-state/no-op classification and lazy watch lookup.
+Only then does the wrapper return to vanilla heightmap/removal/placement work.
+An outer old → sponge transition therefore precedes the callback-driven nested
+sponge → wet sponge transition. There is no batching, deferral, or suppression.
+
+One shared admission primitive serves both completed writes and uncertain
+attempts. The captured level must be a `ServerLevel`; its server must be on its
+authoritative thread before any lookup. The candidate must still belong to that
+exact level, have valid chunk coordinates containing the immutable absolute
+position, and be identical to
+`level.getChunkSource().getChunkNow(chunkX, chunkZ)`. Finally,
+`candidate.getFullStatus().isOrAfter(FullChunkStatus.FULL)` must hold. This uses
+no loading lookup, dimension resolution, player scan, or ticket constants.
+Off-thread calls are contract failures, not ordinary ineligibility.
+
+Detached, generation-only, replaced, unavailable, inaccessible, or otherwise
+ineligible candidates produce no live occurrence transition or poisoning, even
+when their section attempt throws. They cannot poison another current chunk
+at those coordinates. Writable `ImposterProtoChunk` delegates to its wrapped
+candidate, which faces the identical check; non-writable wrappers never reach
+the section boundary. No wrapper-class policy enters the occurrence domain.
+FULL availability loss remains the independent authority for continuity
+revocation; this hook never calls its coordinator, changes membership, creates
+an epoch, or reopens VISIBLE_ONLY residencies.
+
+The installed section path is not exception-atomic: `PalettedContainer` writes
+through `BitStorage.getAndSet` before `Palette.valueFor` resolves the old state,
+and section block/fluid bookkeeping occurs afterward. A recoverable exception
+may therefore follow physical mutation without a completed section return.
+The coordinator reports no fabricated transition. Only an eligible exact live
+FULL candidate enters existing chunk invalidation/poisoning, with existing
+broader ownership failure if containment is untrustworthy. No ownership is
+replaced. The original vanilla RuntimeException remains primary; recoverable
+containment/contract diagnostics are attached or reported through existing
+failure policy, with self-suppression avoided. Admission failure cannot prove
+a scope to poison: it propagates after successful vanilla return, or is
+suppressed beneath an existing vanilla exception. Fatal Errors escape.
+Minecraft writes are never retried or rolled back.
+
+After successful vanilla return, recoverably contained observation failure
+permits remaining vanilla behavior. Existing coordinator outcomes and contract
+failures remain unchanged. The Mixin owns no recovery, classification,
+occurrence, binding, disclosure, or poisoning policy.
+
+`./gradlew mutationMixinAudit` uses installed Minecraft 26.2, Fabric Loader
+0.19.3, Fabric API 0.149.2+26.2, MixinExtras 0.5.4, and Fabric Sponge Mixin
+0.17.3+mixin.0.8.7. It checks the retained original bridge, argument forwarding,
+wrapper-before-callback ordering, and all existing availability/tracking/removal,
+server attachment, and V1 serialization Mixins. It also executes the transformed
+wrapper with controlled inputs and real representation ownership. Isolated
+missing/duplicate target jars must fail hard. No world or network listener is
+started; these checks do not claim end-to-end gameplay validation.
+
+Production membership still acquires no candidate interests, so unwatched
+mutations remain UNWATCHED and create no global ledger. Fresh membership/binding
+must establish a baseline from then-current eligible authoritative state.
+Before any V2 output integration, separately approved production inventory
+binding must establish current residency subjects, and output coordination must
+validate healthy ownership, current live eligibility, and immediate binding
+freshness, apply disclosure lifecycle approval, and commit visibility before
+output. This mutation integration authorizes no output path; V1 remains the
+sole client-visible authority.

@@ -7,20 +7,75 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.Mine
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerRepresentationRuntime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
-/** Infrastructure coordination only; no Minecraft mutation hook or output authority. */
+/** Coordinates authoritative section writes and continuity; no output authority. */
 public final class MinecraftRepresentationMutationCoordinator {
     private static final Logger LOGGER = LoggerFactory.getLogger("mundoz_antixray");
+
+    /**
+     * Executes the exact supplied section operation once. Context is captured before
+     * vanilla can reuse a mutable position. Coordination completes before returning
+     * to LevelChunk's callbacks, including callbacks that perform nested mutations.
+     * The operation must contain only the wrapped section invocation.
+     */
+    public BlockState observeSectionWrite(
+            LevelChunk candidate, BlockPos position, BlockState requestedState,
+            Supplier<BlockState> original
+    ) {
+        Objects.requireNonNull(candidate, "candidate");
+        BlockPos immutablePosition = Objects.requireNonNull(position, "position").immutable();
+        Level candidateLevel = candidate.getLevel();
+        Objects.requireNonNull(requestedState, "requestedState");
+        Objects.requireNonNull(original, "original");
+        BlockState previousState;
+        try {
+            previousState = original.get();
+        } catch (RuntimeException vanillaFailure) {
+            // Storage may already have changed. Never invent a completed transition.
+            try {
+                ServerLevel level = eligibleLevel(candidateLevel, candidate, immutablePosition);
+                if (level != null) {
+                    coordinate(level, candidate, immutablePosition, null, null, vanillaFailure);
+                }
+            } catch (RuntimeException containmentFailure) {
+                if (containmentFailure != vanillaFailure) {
+                    vanillaFailure.addSuppressed(containmentFailure);
+                }
+            }
+            throw vanillaFailure;
+        }
+        ServerLevel level = eligibleLevel(candidateLevel, candidate, immutablePosition);
+        if (level != null) {
+            onAuthoritativeBlockTransition(level, candidate, immutablePosition, previousState, requestedState);
+        }
+        return previousState;
+    }
+
+    /** Same non-loading admission for completed transitions and uncertain writes. */
+    private static ServerLevel eligibleLevel(Level capturedLevel, LevelChunk candidate, BlockPos position) {
+        if (!(capturedLevel instanceof ServerLevel level)) return null;
+        MinecraftServer server = Objects.requireNonNull(level.getServer(), "level.server");
+        if (!server.isSameThread()) {
+            throw new IllegalStateException("Mutation observation must run on the server thread");
+        }
+        ChunkPos chunk = Objects.requireNonNull(candidate.getPos(), "candidate.position");
+        if (candidate.getLevel() != level || !chunk.isValid() || !chunk.contains(position)) return null;
+        if (level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) != candidate) return null;
+        return candidate.getFullStatus().isOrAfter(FullChunkStatus.FULL) ? level : null;
+    }
 
     /**
      * Coordinates an already-completed authoritative transition on the server thread.
@@ -37,11 +92,20 @@ public final class MinecraftRepresentationMutationCoordinator {
             ServerLevel level, LevelChunk chunk, BlockPos position,
             BlockState previousState, BlockState newState
     ) {
+        Objects.requireNonNull(previousState, "previousState");
+        Objects.requireNonNull(newState, "newState");
+        return coordinate(level, chunk, position, previousState, newState, null);
+    }
+
+    // A non-null uncertainty contains the original vanilla failure; no old/new
+    // states exist in that case. Both inputs use the same ownership/failure policy.
+    private Result coordinate(
+            ServerLevel level, LevelChunk chunk, BlockPos position,
+            BlockState previousState, BlockState newState, RuntimeException uncertainty
+    ) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(chunk, "chunk");
         BlockPos immutablePosition = Objects.requireNonNull(position, "position").immutable();
-        Objects.requireNonNull(previousState, "previousState");
-        Objects.requireNonNull(newState, "newState");
         MinecraftServer server = Objects.requireNonNull(level.getServer(), "level.server");
         if (!server.isSameThread()) {
             throw new IllegalStateException("Mutation coordination must run on the server thread");
@@ -84,12 +148,21 @@ public final class MinecraftRepresentationMutationCoordinator {
                     .orElseThrow(() -> new IllegalStateException("Mutation observer is unavailable"));
             requireHealthy(attachment, root, runtime, level, observer);
 
-            Result result = observe(runtime, observer, chunk, chunkPosition,
-                    immutablePosition, previousState, newState);
+            Result result;
+            if (uncertainty != null) {
+                runtime.invalidateAndPoisonChunk(chunkPosition);
+                LOGGER.warn("Uncertain Minecraft section write; containing chunk {}", chunkPosition, uncertainty);
+                result = Result.CHUNK_POISONED;
+            } else {
+                result = observe(runtime, observer, chunk, chunkPosition,
+                        immutablePosition, previousState, newState);
+            }
             requireHealthy(attachment, root, runtime, level, observer);
             return result;
         } catch (RuntimeException failure) {
-            failOwnership(attachment, root, "Representation mutation containment failed", failure);
+            if (uncertainty != null && uncertainty != failure) uncertainty.addSuppressed(failure);
+            failOwnership(attachment, root, "Representation mutation containment failed",
+                    uncertainty != null ? uncertainty : failure);
             return Result.OWNERSHIP_REVOKED;
         }
     }

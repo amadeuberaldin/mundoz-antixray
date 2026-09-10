@@ -93,22 +93,22 @@ externally owned and retains only mapped identity, an opaque tracker-local
 token, watch validity, and interest count. A valid watch without a current
 protected occurrence is distinct from invalid continuity knowledge.
 
-The accepted future mutation source is loaded-world
+The production mutation source is live authoritative FULL
 `LevelChunk.setBlockState`. Observation must occur immediately after its
 internal `LevelChunkSection.setBlockState` invocation returns and before
 removal, placement, or neighbor callbacks. A method-return hook is unsafe
 because those callbacks can perform nested mutations before the outer method
 returns.
 
-`MinecraftServerLevelAuthoritativeMutationObserver` is the inactive service
-for that future hook. One externally owned instance binds one `ServerLevel` to
-one occurrence tracker, filters canonical same-state writes by reference,
+`MinecraftServerLevelAuthoritativeMutationObserver` is the service behind
+`LevelChunkMutationMixin` and its mutation coordinator. One externally owned
+instance binds one `ServerLevel` to one occurrence tracker, filters canonical same-state writes by reference,
 avoids mapping unwatched positions, and maps proven concrete transitions into
 tracker facts. Failure at a watched position invalidates chunk continuity and
 never rolls back the already-completed Minecraft mutation. The service has a
 server-thread precondition and no authority over representation output.
 
-Infrastructure-only `MinecraftRepresentationMutationCoordinator` now coordinates
+`MinecraftRepresentationMutationCoordinator` coordinates
 the observer with exact attachment/root/level ownership. Unchanged, unwatched,
 and successful transitions preserve ownership. Continuity loss poisons all
 continuing residencies in the exact chunk; trustworthy local containment does
@@ -134,14 +134,26 @@ It captures effective FULL status before vanilla, invokes the setter once,
 captures the completed status, and synchronously delegates before subsequent
 holder lifecycle work. Setter exceptions propagate without reporting completion.
 This active integration only revokes capability; it changes neither membership
-nor client output. Authoritative block-mutation wiring remains unauthorized.
+nor client output. Authoritative block-mutation wiring is described below.
 
-The mutation coordinator requires caller-proven live authoritative chunk eligibility and
-an already-completed transition. It performs no world reread or loading lookup.
-Neither the mutation coordinator nor observer has a production Minecraft mutation caller;
-the future `LevelChunkSection.setBlockState` hook remains unauthorized.
-Direct `LevelChunkSection` mutation by third-party code remains outside the
-future initial hook guarantee.
+`LevelChunkMutationMixin` wraps the one exact four-argument section setter
+inside the three-argument `LevelChunk.setBlockState`, with `require = 1, allow = 1`.
+The coordinator snapshots the absolute position and exact candidate level before
+the original operation, invokes it once, and coordinates its exact returned old
+state before outer callbacks can cause nested mutations. One non-loading
+admission rule protects both completed transitions and mutation uncertainty:
+exact ServerLevel, server thread, containing chunk coordinates,
+`getChunkNow(...) == candidate`, and current mapped FULL accessibility.
+Detached/generation/ineligible candidates never enter live occurrence history or
+poison another current chunk. FULL loss independently protects retained continuity.
+
+A section RuntimeException can follow physical storage mutation. Only eligible
+uncertain writes use existing chunk-local continuity containment and broader
+failure policy; the original exception remains primary. Fatal Errors escape.
+No write is retried or rolled back. The Mixin has no policy or output authority.
+Direct `LevelChunkSection` mutation by third-party code remains outside this
+initial hook guarantee. See `ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md` for the
+installed transformation audit and exact exception/admission contract.
 
 `MinecraftResidencySubjectBinder` provides the adjacent inactive
 residency-local binding state. It translates complete section-local candidate
@@ -189,8 +201,9 @@ marking the attachment `ACTIVE`, and performs child-first cleanup from
 `SERVER_STOPPING` through terminal `SERVER_STOPPED` detachment. Attachment
 `ACTIVE` means only that ownership infrastructure is structurally available.
 Production tracking membership now creates and ends V2 representation
-residencies. These residencies still have no V2 output caller. No mutation
-observation, V2 section serialization, or V2 block-update output is wired.
+residencies. Mutation observation is wired, but production interest acquisition
+remains unwired and the tracker stays lazy without a global ledger. These
+residencies still have no V2 section serialization or block-update output caller.
 V1 remains the sole client-visible authority. `ServerLevelPlayerRemovalMixin`
 now wraps the exact `ServerPlayer.remove(RemovalReason)` operation inside
 `ServerLevel.removePlayerImmediately(ServerPlayer, RemovalReason)`. Vanilla

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -44,6 +45,52 @@ class MinecraftServerRepresentationRuntimeTest {
     static {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void baselinePublicationRequiresExactOwnerComponentsAndAnActiveAttempt() {
+        Fixture f = fixture();
+        ServerPlayer player = player(f.level, UUID.randomUUID());
+        var residency = f.levelRuntime.beginResidency(player, CHUNK);
+        var components = residency.protectedState().orElseThrow();
+        assertFalse(residency.baselineComplete());
+        assertThrows(IllegalStateException.class, () ->
+                f.levelRuntime.publishBaseline(player, residency, components));
+        assertTrue(f.levelRuntime.beginBaseline(player, residency, components));
+        assertFalse(f.levelRuntime.beginBaseline(player, residency, components));
+        fixture().levelRuntime.endBaseline(player, residency);
+        assertFalse(f.levelRuntime.beginBaseline(player, residency, components));
+        var other = f.levelRuntime.beginResidency(player(f.level, UUID.randomUUID()), CHUNK);
+        assertThrows(IllegalStateException.class, () ->
+                f.levelRuntime.publishBaseline(player, residency, other.protectedState().orElseThrow()));
+        f.levelRuntime.publishBaseline(player, residency, components);
+        assertTrue(residency.baselineComplete());
+        assertThrows(IllegalStateException.class, () ->
+                f.levelRuntime.publishBaseline(player, residency, components));
+        f.levelRuntime.endBaseline(player, residency);
+        f.levelRuntime.endResidency(player, CHUNK);
+        assertFalse(residency.baselineComplete());
+        var fresh = f.levelRuntime.beginResidency(player, CHUNK);
+        assertFalse(fresh.baselineComplete());
+        assertThrows(IllegalStateException.class, () ->
+                f.levelRuntime.publishBaseline(player, residency, components));
+    }
+
+    @Test
+    void baselinePublicationCannotReopenVisibleOnlyOrUseAnotherOwner() {
+        Fixture f = fixture();
+        ServerPlayer player = player(f.level, UUID.randomUUID());
+        var residency = f.levelRuntime.beginResidency(player, CHUNK);
+        var components = residency.protectedState().orElseThrow();
+        assertTrue(f.levelRuntime.beginBaseline(player, residency, components));
+        var other = fixture();
+        assertThrows(IllegalArgumentException.class, () ->
+                other.levelRuntime.publishBaseline(player, residency, components));
+        f.levelRuntime.invalidateAndPoisonChunk(CHUNK);
+        assertThrows(IllegalStateException.class, () ->
+                f.levelRuntime.publishBaseline(player, residency, components));
+        assertFalse(residency.baselineComplete());
+        assertTrue(residency.protectedState().isEmpty());
     }
 
     @Test

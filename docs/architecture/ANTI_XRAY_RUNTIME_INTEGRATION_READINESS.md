@@ -929,3 +929,112 @@ validate healthy ownership, current live eligibility, and immediate binding
 freshness, apply disclosure lifecycle approval, and commit visibility before
 output. This mutation integration authorizes no output path; V1 remains the
 sole client-visible authority.
+
+## Inactive Complete Residency Baselines
+
+`MinecraftResidencyBaselineCoordinator.ensureBaseline(ServerLevel, ServerPlayer,
+MinecraftRepresentationResidency, LevelChunk)` establishes historical baseline
+coverage for an **already-existing** exact residency. The coordinator has no
+production Minecraft caller. No Mixin, lifecycle registration, tracking or
+availability hook, packet, disclosure, observation, or V1 output path calls it.
+V1 remains the sole client-visible authority.
+
+Admission obtains the server from the supplied level and requires its server
+thread before ownership lookup. It resolves the existing attachment, operational
+root, exact active level runtime and healthy mutation observer; validates the
+exact player/level/server relationship; and requires exact residency identity.
+The residency must be OPEN_PROTECTED with its usable binder. The candidate must
+have the residency's coordinates and exact level identity, satisfy non-loading
+`getChunkNow(x, z) == candidate`, and be at least `FullChunkStatus.FULL`.
+Foreign ownership and missing/inconsistent expected residency are contract or
+ownership failures, not readiness misses. A detached, replaced, or not-yet-FULL
+candidate before acquisition returns NOT_READY without scans, interests,
+poisoning, or new ownership; a later call may retry.
+
+The complete chunk/level vertical layout is checked before inventory: aligned
+build bounds, section count and array length, non-null slots, absolute section
+Y and Minecraft index round-trips, build-height inclusion, and exact section
+slot association. Every section is inventoried using the existing 4,096-position
+read, including apparently empty sections. Immutable protected candidates pass
+through the existing absolute-position preflight, occurrence acquisition, local
+subject binding, and binder-owned positions. Zero-candidate sections succeed;
+a wholly unprotected chunk may publish completeness without acquiring interests.
+Malformed layout is never repaired by mutating Minecraft.
+
+`MinecraftRepresentationResidency.baselineComplete()` starts false. OPEN_PROTECTED
+alone does not establish coverage. Earlier successful section batches may be
+visible internally during the synchronous attempt, but completeness stays false.
+After all sections succeed, the coordinator independently rechecks operational
+ownership, current exact residency and protected components, live FULL candidate,
+vertical layout/section association, owned watch continuity, and every resulting
+binding snapshot. It checks ownership again after freshness queries, then delegates
+to the level owner's guarded publication operation. The owner verifies current
+residency and component identity; the residency exposes no public setter. A stale
+ProtectedState wrapper cannot publish. A transient residency-owned attempt guard
+prevents nested baseline acquisition, including through another coordinator
+instance; it is cleared at attempt completion or protected-state disposal.
+
+Publication occurs once. Repeated successful calls return ALREADY_COMPLETE without
+scanning or reacquiring. Protected-state disposal clears completeness. VISIBLE_ONLY,
+CLEANUP_FAILED, and CLOSED cannot reopen; FULL restoration cannot establish a new
+baseline in a continuing poisoned residency. Genuine tracking exit and entry
+creates a new, incomplete residency that may establish fresh coverage.
+Completeness is historical coverage only: later mutation, binding, candidate,
+ownership, observation and output validation remain mandatory. No numeric or
+LevelChunk-identity epoch, cross-residency scan cache, or recovery queue exists.
+
+### Defensive acquisition exception safety
+
+The binder reserves a section-attempt acquisition journal before acquiring. Known
+successful acquisitions are recorded without a subsequent allocation, and unwind
+on recoverable validation, subject construction, staging, or result-construction
+failure. Previously committed bindings remain intact. Complete result construction
+and staging precede publication through non-throwing owned-reference assignments.
+This is section-local exception safety, not a whole-chunk transaction framework.
+
+The tracker change is limited to constructing a successful acquisition snapshot
+before publishing the first watch or incrementing a shared interest. Healthy
+occurrence identity and reference counting are unchanged: same mapped protected
+identity preserves the token, identity replacement and A → air → A produce fresh
+occurrences, and invalidated watches remain invalidated.
+
+An acquisition that throws has an ambiguous outcome at the binder boundary even
+with the tracker ordering improvement. It is never blindly released. The binder
+becomes FAILED and retains the ambiguous position for diagnostics; earlier known
+acquisitions still unwind. Failed releases likewise make accounting untrustworthy,
+retain diagnostic positions, and are never retried by close. Existing committed
+interests receive their normal single cleanup attempt. Fatal Errors escape broad
+recoverable handling. Injected/mock failures in tests demonstrate defensive
+properties; they are not evidence of ordinary vanilla acquisition failures.
+
+### Containment scopes
+
+- A demonstrably local read-only setup failure, with healthy exact ownership,
+  unchanged live layout, trustworthy owned continuity/accounting, and current
+  earlier snapshots, uses the level owner's exact-residency containment primitive.
+  It terminally makes that residency VISIBLE_ONLY and releases its interests.
+  Another healthy residency's token, interest, local subject, and disclosure state
+  remain valid.
+- Occurrence mismatch/invalidation, layout drift, or loss of authoritative FULL
+  continuity uses existing exact chunk invalidation/poisoning. It is never treated
+  as local setup failure. Existing policy is preserved: if binding already marked
+  a binder FAILED, its cleanup remains failed and chunk containment escalates.
+- Ambiguous accounting, missing owned watches, failed cleanup, changed protected
+  components, or unusable ownership use existing attachment-first broader failure
+  and retained cleanup diagnostics. Ownership is never reconstructed or reopened.
+- Genuine residency removal during an attempt returns RESIDENCY_ENDED after
+  verifying healthy ownership and terminal old-residency cleanup; a replacement
+  residency receives no publication from the old attempt.
+
+The contract remains synchronous and server-thread-only. Inventory/protection
+collaborators are read-only: no yielding, task pumping, world mutation callbacks,
+loading, scheduling, or output. Final checks reject observed adversarial ownership,
+availability, and association drift; they do not prove arbitrary reentrant world
+mutation safe. Independent per-residency scans share occurrence tokens through
+the level tracker while retaining separate interests, subjects, and disclosure.
+
+The next integration prerequisite is a separately approved and validated pre-send
+caller supplying the exact existing residency and authoritative live FULL candidate.
+This infrastructure commit adds no such hook and grants no V2 output authority.
+All ADR 0011 disclosure, dynamic correction, exclusive authority, and activation
+gates remain prerequisites to hiding even one client-visible block.

@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mockConstruction;
 
 class MinecraftAuthoritativeOccurrenceTrackerTest {
     private static final BlockPos POSITION = new BlockPos(18, 32, -2);
@@ -28,6 +29,31 @@ class MinecraftAuthoritativeOccurrenceTrackerTest {
     static {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @Test
+    void injectedSnapshotConstructionFailureDoesNotPublishFirstInterest() {
+        var tracker = tracker();
+        try (var snapshots = mockConstruction(WatchSnapshot.class, (mock, context) -> {
+            throw new IllegalStateException("injected snapshot construction failure");
+        })) {
+            assertThrows(RuntimeException.class, () -> tracker.acquire(POSITION, id(BlockIdentity.DIAMOND_ORE)));
+        }
+        assertTrue(tracker.query(POSITION).isEmpty());
+    }
+
+    @Test
+    void injectedSnapshotConstructionFailureDoesNotIncrementSharedInterest() {
+        var tracker = tracker();
+        var first = tracker.acquire(POSITION, id(BlockIdentity.DIAMOND_ORE));
+        try (var snapshots = mockConstruction(WatchSnapshot.class, (mock, context) -> {
+            throw new IllegalStateException("injected snapshot construction failure");
+        })) {
+            assertThrows(RuntimeException.class, () -> tracker.acquire(POSITION, id(BlockIdentity.DIAMOND_ORE)));
+        }
+        assertSame(token(first), token(tracker.query(POSITION).orElseThrow()));
+        tracker.release(POSITION);
+        assertTrue(tracker.query(POSITION).isEmpty());
     }
 
     @Test

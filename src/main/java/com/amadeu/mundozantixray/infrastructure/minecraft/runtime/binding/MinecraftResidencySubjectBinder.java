@@ -28,11 +28,14 @@ import java.util.Set;
 public final class MinecraftResidencySubjectBinder implements AutoCloseable {
     private final ChunkPos residencyChunk;
     private final MinecraftAuthoritativeOccurrenceTracker occurrenceTracker;
-    private final Set<BlockPos> ownedPositions = new HashSet<>();
-    private final Map<BlockPos, SubjectBinding> bindings = new HashMap<>();
+    private Set<BlockPos> ownedPositions = new HashSet<>();
+    private Map<BlockPos, SubjectBinding> bindings = new HashMap<>();
 
     private State state = State.OPEN;
     private boolean cleanupPerformed;
+    private boolean accountingUntrustworthy;
+    private BlockPos ambiguousAcquisition;
+    private final Set<BlockPos> uncertainReleases = new HashSet<>();
 
     public MinecraftResidencySubjectBinder(
             ChunkPos residencyChunk,
@@ -66,53 +69,44 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
                 sectionY,
                 candidates
         );
-        List<BlockPos> newlyAcquiredPositions = new ArrayList<>();
-        List<ValidatedCandidate> validated = new ArrayList<>(
-                positionedCandidates.size()
-        );
-
-        for (CandidateAtPosition positioned : positionedCandidates) {
-            Validation validation = validate(positioned, newlyAcquiredPositions);
-            if (validation.failureReason != null) {
-                boolean rollbackSucceeded = rollback(newlyAcquiredPositions);
-                if (!rollbackSucceeded) {
-                    return new BindingFailure(
-                            BindingFailureReason.ROLLBACK_FAILED
-                    );
+        // Reserve the journal before acquiring: recording a known acquisition is
+        // a plain array assignment, with no collaborator call or allocation.
+        BlockPos[] acquired = new BlockPos[positionedCandidates.size()];
+        try {
+            List<ValidatedCandidate> validated = new ArrayList<>(positionedCandidates.size());
+            for (int index = 0; index < positionedCandidates.size(); index++) {
+                CandidateAtPosition positioned = positionedCandidates.get(index);
+                Validation validation = validate(positioned, acquired, index);
+                if (validation.failureReason != null) {
+                    return new BindingFailure(rollback(acquired)
+                            ? validation.failureReason : BindingFailureReason.ROLLBACK_FAILED);
                 }
-                return new BindingFailure(validation.failureReason);
+                validated.add(new ValidatedCandidate(positioned, validation.token));
             }
-            validated.add(new ValidatedCandidate(
-                    positioned,
-                    validation.token
-            ));
-        }
 
-        List<BoundCandidate> result = new ArrayList<>(validated.size());
-        Map<BlockPos, SubjectBinding> stagedBindings = new HashMap<>();
-        for (ValidatedCandidate candidate : validated) {
-            BlockPos position = candidate.positioned.authoritativePosition;
-            SubjectBinding existing = bindings.get(position);
-            AuthoritativeInformationSubject subject = existing != null
-                    && existing.occurrenceToken == candidate.occurrenceToken
-                    ? existing.subject
-                    : AuthoritativeInformationSubject.create();
-            SubjectBinding binding = new SubjectBinding(
-                    candidate.occurrenceToken,
-                    subject
-            );
-            stagedBindings.put(position, binding);
-            result.add(new BoundCandidate(
-                    candidate.positioned.candidate,
-                    position,
-                    candidate.occurrenceToken,
-                    subject
-            ));
+            List<BoundCandidate> result = new ArrayList<>(validated.size());
+            Map<BlockPos, SubjectBinding> stagedBindings = new HashMap<>(bindings);
+            Set<BlockPos> stagedPositions = new HashSet<>(ownedPositions);
+            for (ValidatedCandidate candidate : validated) {
+                BlockPos position = candidate.positioned.authoritativePosition;
+                SubjectBinding existing = bindings.get(position);
+                AuthoritativeInformationSubject subject = existing != null
+                        && existing.occurrenceToken == candidate.occurrenceToken
+                        ? existing.subject : AuthoritativeInformationSubject.create();
+                stagedBindings.put(position, new SubjectBinding(candidate.occurrenceToken, subject));
+                stagedPositions.add(position);
+                result.add(new BoundCandidate(candidate.positioned.candidate, position,
+                        candidate.occurrenceToken, subject));
+            }
+            BindingSuccess success = new BindingSuccess(result);
+            // Only non-throwing reference assignments follow complete construction.
+            bindings = stagedBindings;
+            ownedPositions = stagedPositions;
+            return success;
+        } catch (RuntimeException failure) {
+            rollback(acquired);
+            throw failure;
         }
-
-        bindings.putAll(stagedBindings);
-        ownedPositions.addAll(newlyAcquiredPositions);
-        return new BindingSuccess(result);
     }
 
     /**
@@ -158,6 +152,7 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
                 occurrenceTracker.release(position);
             } catch (RuntimeException releaseFailure) {
                 cleanupSucceeded = false;
+                uncertainReleases.add(position);
             }
         }
         ownedPositions.clear();
@@ -214,58 +209,90 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
         return positioned;
     }
 
-    private Validation validate(
-            CandidateAtPosition candidate,
-            List<BlockPos> newlyAcquiredPositions
-    ) {
+    private Validation validate(CandidateAtPosition candidate, BlockPos[] acquired, int index) {
         BlockPos position = candidate.authoritativePosition;
         boolean alreadyOwned = ownedPositions.contains(position);
-        Optional<WatchSnapshot> queried = alreadyOwned
-                ? occurrenceTracker.query(position)
-                : Optional.empty();
-        if (alreadyOwned && queried.isEmpty()) {
-            state = State.FAILED;
-            return Validation.failure(BindingFailureReason.OWNED_WATCH_MISSING);
+        WatchSnapshot snapshot;
+        if (alreadyOwned) {
+            try {
+                snapshot = occurrenceTracker.query(position).orElse(null);
+            } catch (RuntimeException failure) {
+                accountingUntrustworthy = true;
+                state = State.FAILED;
+                throw failure;
+            }
+            if (snapshot == null) {
+                accountingUntrustworthy = true;
+                state = State.FAILED;
+                return Validation.failure(BindingFailureReason.OWNED_WATCH_MISSING);
+            }
+        } else {
+            var identity = Optional.of(candidate.candidate.blockIdentity());
+            try {
+                snapshot = occurrenceTracker.acquire(position, identity);
+                if (snapshot.validity() == WatchValidity.CURRENT) {
+                    acquired[index] = position;
+                }
+            } catch (RuntimeException failure) {
+                // No compensation: the collaborator may have published an interest.
+                ambiguousAcquisition = position;
+                accountingUntrustworthy = true;
+                state = State.FAILED;
+                throw failure;
+            }
         }
-
-        WatchSnapshot snapshot = alreadyOwned
-                ? queried.orElseThrow()
-                : occurrenceTracker.acquire(
-                        position,
-                        Optional.of(candidate.candidate.blockIdentity())
-                );
         if (snapshot.validity() == WatchValidity.INVALIDATED) {
             state = State.FAILED;
             return Validation.failure(BindingFailureReason.TRACKER_INVALIDATED);
         }
         if (snapshot.currentIdentity().isEmpty()
                 || snapshot.currentOccurrenceToken().isEmpty()
-                || snapshot.currentIdentity().orElseThrow()
-                != candidate.candidate.blockIdentity()) {
+                || snapshot.currentIdentity().orElseThrow() != candidate.candidate.blockIdentity()) {
             return Validation.failure(BindingFailureReason.STALE_CANDIDATE);
-        }
-
-        if (!alreadyOwned) {
-            newlyAcquiredPositions.add(position);
         }
         return Validation.success(snapshot.currentOccurrenceToken().orElseThrow());
     }
 
-    private boolean rollback(List<BlockPos> newlyAcquiredPositions) {
+    private boolean rollback(BlockPos[] acquired) {
         boolean succeeded = true;
-        for (int index = newlyAcquiredPositions.size() - 1; index >= 0; index--) {
-            BlockPos position = newlyAcquiredPositions.get(index);
+        for (int index = acquired.length - 1; index >= 0; index--) {
+            BlockPos position = acquired[index];
+            if (position == null) continue;
+            // Never retry a release, even if its outcome becomes ambiguous.
+            acquired[index] = null;
             try {
                 occurrenceTracker.release(position);
             } catch (RuntimeException releaseFailure) {
+                accountingUntrustworthy = true;
+                state = State.FAILED;
+                uncertainReleases.add(position);
                 succeeded = false;
-                ownedPositions.add(position);
             }
         }
-        if (!succeeded) {
-            state = State.FAILED;
-        }
         return succeeded;
+    }
+
+    /** Diagnostics only; an ambiguous acquisition must never be compensated. */
+    public Optional<BlockPos> ambiguousAcquisition() {
+        return Optional.ofNullable(ambiguousAcquisition);
+    }
+
+    /** Diagnostic positions only: failed release outcomes are never retried. */
+    public Set<BlockPos> uncertainReleases() {
+        return Set.copyOf(uncertainReleases);
+    }
+
+    /** Checks this binder's accounting/continuity before claiming an abort is local. */
+    public Optional<BindingFailureReason> continuityFailure() {
+        if (accountingUntrustworthy) return Optional.of(BindingFailureReason.BINDER_UNUSABLE);
+        for (BlockPos position : ownedPositions) {
+            WatchSnapshot snapshot = occurrenceTracker.query(position).orElse(null);
+            if (snapshot == null) return Optional.of(BindingFailureReason.OWNED_WATCH_MISSING);
+            if (snapshot.validity() == WatchValidity.INVALIDATED) {
+                return Optional.of(BindingFailureReason.TRACKER_INVALIDATED);
+            }
+        }
+        return Optional.empty();
     }
 
     public enum State {

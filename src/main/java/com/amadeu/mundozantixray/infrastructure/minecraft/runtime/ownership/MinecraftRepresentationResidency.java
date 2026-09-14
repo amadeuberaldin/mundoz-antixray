@@ -15,6 +15,8 @@ public final class MinecraftRepresentationResidency {
     private MinecraftResidencySubjectBinder failedCleanupBinder;
     private RepresentationDisclosureLifecycle disclosureLifecycle;
     private int cleanupAttempts;
+    private boolean baselineComplete;
+    private boolean baselineAttemptActive;
     private State state = State.OPEN_PROTECTED;
 
     MinecraftRepresentationResidency(
@@ -55,6 +57,40 @@ public final class MinecraftRepresentationResidency {
                 : Optional.empty();
     }
 
+    /** Historical complete baseline coverage, never current-binding or output approval. */
+    public boolean baselineComplete() {
+        return state == State.OPEN_PROTECTED && baselineComplete;
+    }
+
+    boolean beginBaseline(ProtectedState expected) {
+        requireProtectedComponents(expected);
+        if (baselineComplete || baselineAttemptActive) return false;
+        baselineAttemptActive = true;
+        return true;
+    }
+
+    void endBaseline() {
+        baselineAttemptActive = false;
+    }
+
+    void publishBaseline(ProtectedState expected) {
+        requireProtectedComponents(expected);
+        if (!baselineAttemptActive || baselineComplete) {
+            throw new IllegalStateException("No unpublished baseline attempt");
+        }
+        baselineComplete = true;
+    }
+
+    private void requireProtectedComponents(ProtectedState expected) {
+        Objects.requireNonNull(expected, "expected");
+        if (state != State.OPEN_PROTECTED
+                || subjectBinder != expected.subjectBinder()
+                || disclosureLifecycle != expected.disclosureLifecycle()
+                || subjectBinder.state() != MinecraftResidencySubjectBinder.State.OPEN) {
+            throw new IllegalStateException("Exact protected components are unavailable");
+        }
+    }
+
     CleanupResult makeVisibleOnly() {
         if (state == State.VISIBLE_ONLY) {
             return CleanupResult.COMPLETE;
@@ -93,6 +129,8 @@ public final class MinecraftRepresentationResidency {
     }
 
     private CleanupResult discardProtectedState() {
+        baselineComplete = false;
+        baselineAttemptActive = false;
         MinecraftResidencySubjectBinder binder = subjectBinder;
         subjectBinder = null;
         disclosureLifecycle = null;

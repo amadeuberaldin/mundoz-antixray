@@ -98,6 +98,58 @@ public final class MinecraftServerLevelRepresentationRuntime
                 : Optional.ofNullable(residencies.get(chunk));
     }
 
+    /** Reserves only synchronous baseline work; does not create membership. */
+    public boolean beginBaseline(
+            ServerPlayer player, MinecraftRepresentationResidency expected,
+            MinecraftRepresentationResidency.ProtectedState protectedState
+    ) {
+        requireExactResidency(player, expected);
+        return expected.beginBaseline(protectedState);
+    }
+
+    /** Releases only an owned guard; teardown already clears removed residencies. */
+    public void endBaseline(ServerPlayer player, MinecraftRepresentationResidency expected) {
+        requireServerThread();
+        Objects.requireNonNull(expected, "expected");
+        if (findResidency(player, expected.chunkPosition()).orElse(null) == expected) {
+            expected.endBaseline();
+        }
+    }
+
+    /** Coordinator must independently prove complete acquisition and final live eligibility. */
+    public void publishBaseline(
+            ServerPlayer player, MinecraftRepresentationResidency expected,
+            MinecraftRepresentationResidency.ProtectedState protectedState
+    ) {
+        requireExactResidency(player, expected);
+        expected.publishBaseline(protectedState);
+    }
+
+    /**
+     * Contains proven residency-local setup failure. Caller must first prove shared
+     * continuity/accounting trustworthy. Cleanup failure permanently fails this owner.
+     */
+    public void containBaselineSetupFailure(
+            ServerPlayer player, MinecraftRepresentationResidency expected
+    ) {
+        requireExactResidency(player, expected);
+        if (expected.makeVisibleOnly() == MinecraftRepresentationResidency.CleanupResult.FAILED) {
+            recordCleanupFailure(player, expected.chunkPosition(), expected);
+            failInternal();
+        }
+    }
+
+    private void requireExactResidency(ServerPlayer player, MinecraftRepresentationResidency expected) {
+        requireServerThread();
+        requireActive();
+        requirePlayerInLevel(player);
+        Objects.requireNonNull(expected, "expected");
+        if (level.getServer() != server
+                || findResidency(player, expected.chunkPosition()).orElse(null) != expected) {
+            throw new IllegalStateException("Exact baseline residency is no longer owned");
+        }
+    }
+
     /** Exact tracking-exit boundary. Missing residency is an ordering error. */
     public void endResidency(ServerPlayer player, ChunkPos chunkPosition) {
         requireServerThread();

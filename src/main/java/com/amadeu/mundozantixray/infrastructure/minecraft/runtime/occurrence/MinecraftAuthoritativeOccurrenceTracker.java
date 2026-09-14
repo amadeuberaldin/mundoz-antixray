@@ -35,8 +35,9 @@ public final class MinecraftAuthoritativeOccurrenceTracker {
 
         if (watched == null) {
             watched = new WatchedPosition(identity);
+            WatchSnapshot acquired = watched.snapshot();
             watchedPositions.put(immutablePosition, watched);
-            return watched.snapshot();
+            return acquired;
         }
         if (!watched.current) {
             return watched.snapshot();
@@ -46,8 +47,9 @@ public final class MinecraftAuthoritativeOccurrenceTracker {
             return watched.snapshot();
         }
 
+        WatchSnapshot acquired = watched.snapshot();
         watched.interests++;
-        return watched.snapshot();
+        return acquired;
     }
 
     public Optional<WatchSnapshot> query(BlockPos position) {

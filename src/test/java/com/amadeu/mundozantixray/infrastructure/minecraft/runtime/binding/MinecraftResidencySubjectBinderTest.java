@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
 class MinecraftResidencySubjectBinderTest {
     private static final ChunkPos CHUNK = new ChunkPos(2, -3);
@@ -377,6 +378,109 @@ class MinecraftResidencySubjectBinderTest {
                 NullPointerException.class,
                 () -> binder(tracker).bindCompleteInventory(SECTION_Y, null)
         );
+    }
+
+    @Test
+    void subjectConstructionFailureUnwindsKnownAcquisitionAndPreservesCommittedBinding() {
+        var tracker = spy(tracker());
+        var binder = binder(tracker);
+        var committed = only(binder.bindCompleteInventory(SECTION_Y, List.of(diamond())));
+        var added = candidate(4, 5, 6, BlockIdentity.GOLD_ORE);
+        var failure = new IllegalStateException("injected subject construction failure");
+        try (var subjects = mockStatic(AuthoritativeInformationSubject.class)) {
+            subjects.when(AuthoritativeInformationSubject::create).thenThrow(failure);
+            assertSame(failure, assertThrows(IllegalStateException.class, () ->
+                    binder.bindCompleteInventory(SECTION_Y, List.of(diamond(), added))));
+        }
+        assertEquals(State.OPEN, binder.state());
+        assertTrue(binder.isCurrentBinding(committed));
+        assertTrue(tracker.query(absolute(added)).isEmpty());
+        verify(tracker, times(1)).release(absolute(added));
+        verify(tracker, never()).release(committed.authoritativePosition());
+        binder.close();
+        assertTrue(tracker.query(committed.authoritativePosition()).isEmpty());
+    }
+
+    @Test
+    void completeResultConstructionFailureCannotPublishBindingsOrLoseInterests() {
+        var tracker = spy(tracker());
+        var binder = binder(tracker);
+        var committed = only(binder.bindCompleteInventory(SECTION_Y, List.of(diamond())));
+        var added = candidate(4, 5, 6, BlockIdentity.GOLD_ORE);
+        try (var results = mockConstruction(BindingSuccess.class, (mock, context) -> {
+            throw new IllegalStateException("injected immutable result construction failure");
+        })) {
+            assertThrows(RuntimeException.class, () ->
+                    binder.bindCompleteInventory(SECTION_Y, List.of(diamond(), added)));
+        }
+        assertEquals(State.OPEN, binder.state());
+        assertTrue(binder.isCurrentBinding(committed));
+        assertTrue(tracker.query(absolute(added)).isEmpty());
+        verify(tracker, times(1)).release(absolute(added));
+        var next = only(binder.bindCompleteInventory(SECTION_Y, List.of(added)));
+        assertTrue(binder.isCurrentBinding(next));
+        binder.close();
+        assertTrue(tracker.query(absolute(added)).isEmpty());
+    }
+
+    @Test
+    void ambiguousLaterAcquisitionUnwindsOnlyEarlierKnownAcquisitions() {
+        var tracker = spy(tracker());
+        var binder = binder(tracker);
+        var added = candidate(4, 5, 6, BlockIdentity.GOLD_ORE);
+        // Another residency's valid interest is present before the ambiguous call.
+        tracker.acquire(absolute(added), Optional.of(BlockIdentity.GOLD_ORE));
+        doThrow(new IllegalStateException("injected unknown acquire outcome"))
+                .when(tracker).acquire(eq(absolute(added)), any());
+        assertThrows(IllegalStateException.class, () ->
+                binder.bindCompleteInventory(SECTION_Y, List.of(diamond(), added)));
+        assertEquals(State.FAILED, binder.state());
+        assertEquals(Optional.of(absolute(added)), binder.ambiguousAcquisition());
+        verify(tracker, times(1)).release(absolute(diamond()));
+        verify(tracker, never()).release(absolute(added));
+        assertEquals(BindingFailureReason.BINDER_UNUSABLE,
+                failure(binder.bindCompleteInventory(SECTION_Y, List.of(diamond()))).reason());
+        binder.close();
+        binder.close();
+        verify(tracker, never()).release(absolute(added));
+        assertTrue(tracker.query(absolute(added)).isPresent());
+        tracker.release(absolute(added));
+        assertTrue(tracker.query(absolute(added)).isEmpty());
+    }
+
+    @Test
+    void failedRollbackReleaseIsNeverRetriedByClose() {
+        var tracker = spy(tracker());
+        var binder = binder(tracker);
+        doAnswer(call -> {
+            call.callRealMethod();
+            throw new IllegalStateException("injected exception after release");
+        }).when(tracker).release(absolute(diamond()));
+        try (var subjects = mockStatic(AuthoritativeInformationSubject.class)) {
+            subjects.when(AuthoritativeInformationSubject::create)
+                    .thenThrow(new IllegalStateException("injected local setup failure"));
+            assertThrows(IllegalStateException.class, () ->
+                    binder.bindCompleteInventory(SECTION_Y, List.of(diamond())));
+        }
+        assertEquals(State.FAILED, binder.state());
+        binder.close();
+        binder.close();
+        verify(tracker, times(1)).release(absolute(diamond()));
+        assertEquals(java.util.Set.of(absolute(diamond())), binder.uncertainReleases());
+        assertTrue(tracker.query(absolute(diamond())).isEmpty());
+        assertEquals(State.FAILED, binder.state());
+    }
+
+    @Test
+    void fatalAcquisitionErrorIsNotCaughtAsRecoverableAmbiguity() {
+        var tracker = spy(tracker());
+        var binder = binder(tracker);
+        var fatal = new AssertionError("injected fatal acquisition failure");
+        doThrow(fatal).when(tracker).acquire(any(), any());
+        assertSame(fatal, assertThrows(AssertionError.class, () ->
+                binder.bindCompleteInventory(SECTION_Y, List.of(diamond()))));
+        assertTrue(binder.ambiguousAcquisition().isEmpty());
+        verify(tracker, never()).release(any());
     }
 
     private static MinecraftAuthoritativeOccurrenceTracker tracker() {

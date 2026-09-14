@@ -173,3 +173,19 @@ tasks.register("mutationMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// Exact-one pre-send baseline interception, including missing/extra target fixtures.
+tasks.register("baselineMixinAudit", JavaExec) {
+    description = "Audits pre-send baseline integration and existing Mixins against installed Minecraft."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.BaselineMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("baseline-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

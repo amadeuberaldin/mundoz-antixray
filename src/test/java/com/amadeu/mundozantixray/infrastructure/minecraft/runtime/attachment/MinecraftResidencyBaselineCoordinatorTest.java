@@ -47,9 +47,9 @@ class MinecraftResidencyBaselineCoordinatorTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
     }
-    private static final ChunkPos CHUNK = new ChunkPos(2, -3);
-    private static final BlockPos FIRST = new BlockPos(33, -62, -45);
-    private static final MinecraftProtectedSectionCandidate DIAMOND = new MinecraftProtectedSectionCandidate(
+    static final ChunkPos CHUNK = new ChunkPos(2, -3);
+    static final BlockPos FIRST = new BlockPos(33, -62, -45);
+    static final MinecraftProtectedSectionCandidate DIAMOND = new MinecraftProtectedSectionCandidate(
             new MinecraftSectionBlockPosition(1, 2, 3), BlockIdentity.DIAMOND_ORE);
 
     @Test
@@ -467,7 +467,7 @@ class MinecraftResidencyBaselineCoordinatorTest {
         declared.set(target, value);
     }
 
-    private static Fixture fixture() {
+    static Fixture fixture() {
         try {
             var server = mock(MinecraftServer.class, withSettings().extraInterfaces(MinecraftRepresentationRuntimeAccess.class));
             when(server.isSameThread()).thenReturn(true);
@@ -529,7 +529,7 @@ class MinecraftResidencyBaselineCoordinatorTest {
         assertEquals(MinecraftServerLevelRepresentationRuntime.State.ACTIVE, f.runtime.state());
     }
 
-    private record Fixture(MinecraftServer server, ServerLevel level, ServerPlayer player, ServerChunkCache cache,
+    record Fixture(MinecraftServer server, ServerLevel level, ServerPlayer player, ServerChunkCache cache,
                            LevelChunk chunk, LevelChunkSection[] sections, MinecraftRepresentationRuntimeAttachment attachment,
                            MinecraftServerRepresentationRuntime root, MinecraftServerLevelRepresentationRuntime runtime,
                            MinecraftRepresentationResidency residency, MinecraftAuthoritativeOccurrenceTracker tracker,

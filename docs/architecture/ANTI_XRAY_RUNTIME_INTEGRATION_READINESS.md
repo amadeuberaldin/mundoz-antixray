@@ -141,8 +141,8 @@ server execution context.
 `MinecraftAuthoritativeOccurrenceTracker` is a Minecraft infrastructure state
 machine owned once per exact `ServerLevel` runtime; the tracker does not discover
 or retain a level itself. Calls have an authoritative server-thread precondition.
-Production mutation observation is wired; production interest acquisition remains
-unwired.
+Production mutation observation and pre-send baseline interest acquisition are
+wired; neither grants output authority.
 
 Tracking is lazy and reference counted by immutable absolute `BlockPos` keys.
 A current watch may contain a mapped protected `BlockIdentity` and an opaque
@@ -156,8 +156,7 @@ Normal last-interest release removes a watch. Chunk replacement instead leaves
 active watches observably invalidated and exposes no stale occurrence facts.
 The production observation boundary is the internal section write in
 `LevelChunk.setBlockState(BlockPos, BlockState, int)`, as detailed below.
-Future inventory binding must establish authoritative baselines immediately
-around acquisition. Direct mutation through
+The pre-send coordinator establishes authoritative baselines at acquisition. Direct mutation through
 `LevelChunkSection.setBlockState` remains outside that initial guarantee.
 
 ### Reveal
@@ -268,7 +267,7 @@ only when a reviewed runtime caller demonstrates their exact contract.
 ## Readiness Gaps
 
 - runtime caller and performance validation for observation path collection;
-- production baseline acquisition and immediate binding freshness/rebinding;
+- current-binding preparation and immediate binding freshness/rebinding;
 - production orchestration of implemented reveal policies and disclosure lifecycle;
 - position delivery and ordinary-update disclosure accounting;
 - bounded dynamic correction, including terminal VISIBLE_ONLY recovery;
@@ -597,7 +596,7 @@ It starts no world or network listener and does not claim gameplay validation.
 
 Authoritative mutation production integration is described below. FULL loss
 independently protects retained continuity when writes are not eligible for
-observation. Future baseline acquisition/output must also validate current
+observation. Baseline acquisition validates current eligibility; future output must validate
 authoritative eligibility and binding freshness. V1 remains the sole
 client-visible authority.
 
@@ -666,9 +665,9 @@ failures and transitions to `STOPPED`, removing that live reference.
 Attachment `ACTIVE` means only that representation ownership infrastructure is
 structurally available. The tracking hook described below now creates and ends
 production residencies, and the mutation hook supplies eligible writes.
-There is still no production watch acquisition, V2 serialization, block-update
-output, packet integration, or client-visible V2 behavior. V1 remains the sole
-client-visible authority.
+Pre-send baseline acquisition now owns production watch acquisition. There is
+still no V2 serialization, block-update output, or client-visible V2 behavior.
+V1 remains the sole client-visible authority.
 
 ## Production Tracking Membership
 
@@ -845,9 +844,9 @@ Commit 2 missing/duplicate fixture matrix is unchanged and need not be rerun
 for this separate hook.
 
 Authoritative mutation observation is now production-wired as described below.
-Production inventory binding and disclosure-before-output coordination remain
-prerequisites to any V2 serialization/output phase, including immediate binding
-freshness validation. These remaining integrations require separate approval;
+Production baseline inventory binding is connected at pre-send. Current-binding
+preparation and disclosure-before-output coordination remain prerequisites to
+any V2 serialization/output phase, including immediate binding freshness validation. These remaining integrations require separate approval;
 V1 remains the sole client-visible authority.
 
 ## Production Authoritative Block Mutation
@@ -923,21 +922,22 @@ started; these checks do not claim end-to-end gameplay validation.
 Production membership still acquires no candidate interests, so unwatched
 mutations remain UNWATCHED and create no global ledger. Fresh membership/binding
 must establish a baseline from then-current eligible authoritative state.
-Before any V2 output integration, separately approved production inventory
-binding must establish current residency subjects, and output coordination must
+Pre-send baseline acquisition now establishes residency subjects. Before any
+V2 output integration, current-binding preparation and output coordination must
 validate healthy ownership, current live eligibility, and immediate binding
 freshness, apply disclosure lifecycle approval, and commit visibility before
 output. This mutation integration authorizes no output path; V1 remains the
 sole client-visible authority.
 
-## Inactive Complete Residency Baselines
+## Complete Residency Baselines Without Output Authority
 
 `MinecraftResidencyBaselineCoordinator.ensureBaseline(ServerLevel, ServerPlayer,
 MinecraftRepresentationResidency, LevelChunk)` establishes historical baseline
-coverage for an **already-existing** exact residency. The coordinator has no
-production Minecraft caller. No Mixin, lifecycle registration, tracking or
-availability hook, packet, disclosure, observation, or V1 output path calls it.
-V1 remains the sole client-visible authority.
+coverage for an **already-existing** exact residency. The three-argument overload
+`ensureBaseline(ServerLevel, ServerPlayer, LevelChunk)` resolves that existing
+residency inside the same guarded admission/acquisition path; the four-argument
+API additionally requires expected-residency identity. The sole production caller
+is the pre-send wrapper described below. V1 remains the sole client-visible authority.
 
 Admission obtains the server from the supplied level and requires its server
 thread before ownership lookup. It resolves the existing attachment, operational
@@ -1033,8 +1033,71 @@ availability, and association drift; they do not prove arbitrary reentrant world
 mutation safe. Independent per-residency scans share occurrence tokens through
 the level tracker while retaining separate interests, subjects, and disclosure.
 
-The next integration prerequisite is a separately approved and validated pre-send
-caller supplying the exact existing residency and authoritative live FULL candidate.
-This infrastructure commit adds no such hook and grants no V2 output authority.
-All ADR 0011 disclosure, dynamic correction, exclusive authority, and activation
-gates remain prerequisites to hiding even one client-visible block.
+The baseline is now production-connected at pre-send readiness, as described
+below. The next implementation area is separately approved inactive current-binding
+representation preparation. All ADR 0011 disclosure, dynamic correction, exclusive
+authority, and activation gates remain prerequisites to hiding even one
+client-visible block. Baseline completeness grants no disclosure/output authority.
+
+
+## Production Pre-Send Baseline Opportunity
+
+`PlayerChunkSenderBaselineMixin` uses MixinExtras `@WrapOperation` at the single
+static invocation of:
+
+```text
+PlayerChunkSender.sendChunk(Lnet/minecraft/server/network/ServerGamePacketListenerImpl;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/LevelChunk;)V
+```
+
+inside `sendNextChunks(Lnet/minecraft/server/level/ServerPlayer;)V`. It specifies
+`require = 1`, `allow = 1`, with no ordinal or `@Local`. The enclosing method's
+player argument is forwarded directly; connection, level, and chunk are the
+original invocation arguments. Ordering is baseline coordination, then
+`original.call(connection, level, chunk)` exactly once. There is no conditional
+send policy or Mixin catch. Every normal result continues vanilla, including
+COMPLETE, ALREADY_COMPLETE, NOT_READY, VISIBLE_ONLY, and OWNERSHIP_REVOKED.
+Existing escaping contract failures propagate; fatal Errors remain fatal.
+Baseline unavailable does not mean vanilla chunk unavailable.
+
+Installed Minecraft 26.2 runs this path through `MinecraftServer.runServer` ->
+`processPacketsAndTick` -> `tickServer` -> `tickChildren` -> `sendNextChunks` on
+the server execution thread. The coordinator independently retains its own
+`isSameThread()` guard before ownership lookup. No scheduling or task pumping
+is introduced. The vanilla batch-start packet already precedes the wrapped
+invocation; baseline coordination precedes the chunk packet's construction.
+
+Initial tracking's `ChunkMap.markChunkPendingToSend(ServerPlayer, ChunkPos)` may
+find no send-ready chunk. Membership already exists. Later
+`onChunkReadyToSend(ChunkHolder, LevelChunk)` consults the existing tracking view
+and queues the chunk through the existing sender. `sendNextChunks` selects the
+ready chunk and offers the same residency a baseline. No tracking callback,
+readiness queue, loading lookup, player scan, or dimension lookup is added.
+Resend keeps membership, subjects, and disclosure state; successful baseline
+publication is idempotent with no repeat acquisition. A terminal VISIBLE_ONLY
+residency cannot reacquire after FULL restoration.
+
+V1 `PlayerChunkSenderMixin` remains separate and unchanged. Its context HEAD and
+RETURN injections are inside `sendChunk`, so baseline coordination precedes V1
+context establishment; packet construction and normal context cleanup keep their
+existing ordering. No priority dependency between these responsibilities exists.
+Installed Fabric's attachment API also wraps the same invocation. Its operation
+call precedes its attachment-sync work, so either nesting order preserves the
+baseline-before-chunk-packet boundary. No priority override is required.
+
+`./gradlew baselineMixinAudit` runs actual Fabric transformations and controlled
+execution with real ownership and mocked Minecraft collaborators. It verifies
+the exact installed target/cardinality, composed operation bridges and argument
+forwarding, baseline-before-packet ordering, delayed readiness and resend, and
+existing V1 context/section serialization, tracking, availability, removal, and
+mutation Mixins. Zero/extra invocation fixtures fail on this wrapper's own
+minimum/maximum bounds. For the zero-target fixture only, an isolated copy of
+Fabric's competing attachment Mixin relaxes its minimum to zero so it cannot
+mask this wrapper's failure; installed dependencies and the positive audit are
+untouched. Fixture jars and logs stay under build/ and are not committed.
+
+Installed versions: Minecraft 26.2, Fabric Loader 0.19.3, Fabric API
+0.149.2+26.2, MixinExtras 0.5.4, Fabric Sponge Mixin 0.17.3+mixin.0.8.7.
+These tests do not claim live-server/client gameplay validation or a measured
+scan-performance bound. Each first baseline still scans every section for each
+residency synchronously. No packet data, disclosure, observation, replacement,
+dynamic correction, V1 behavior, or representation authority is changed.

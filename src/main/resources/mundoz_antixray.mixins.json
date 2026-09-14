@@ -9,6 +9,7 @@
     "LevelChunkMutationMixin",
     "ServerLevelPlayerRemovalMixin",
     "PlayerChunkSenderMixin",
+    "PlayerChunkSenderBaselineMixin",
     "ClientboundLevelChunkPacketDataMixin"
   ],
   "injectors": {

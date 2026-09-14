@@ -162,7 +162,8 @@ position, and binds each current occurrence token to an opaque residency-local
 subject. Batch failures expose no partial association and roll back new
 interests. Candidate disappearance retains ownership until idempotent residency
 cleanup. The binder has no disclosure or output authority. Production residency
-ownership constructs and closes it; inventory binding remains unwired.
+ownership constructs and closes it; the pre-send baseline coordinator now binds
+complete authoritative inventories for existing residencies.
 
 `isCurrentBinding(BoundCandidate)` validates a snapshot against the current
 occurrence token and this binder's residency-local subject. Immutable stale
@@ -201,8 +202,8 @@ marking the attachment `ACTIVE`, and performs child-first cleanup from
 `SERVER_STOPPING` through terminal `SERVER_STOPPED` detachment. Attachment
 `ACTIVE` means only that ownership infrastructure is structurally available.
 Production tracking membership now creates and ends V2 representation
-residencies. Mutation observation is wired, but production interest acquisition
-remains unwired and the tracker stays lazy without a global ledger. These
+residencies. Mutation observation and pre-send baseline acquisition are wired;
+the tracker stays lazy without a global ledger. These
 residencies still have no V2 section serialization or block-update output caller.
 V1 remains the sole client-visible authority. `ServerLevelPlayerRemovalMixin`
 now wraps the exact `ServerPlayer.remove(RemovalReason)` operation inside
@@ -223,3 +224,29 @@ tracking-view assignment has not, so residency transitions are never rolled
 back. The original Minecraft exception is rethrown unchanged; a reporting or
 cleanup exception is suppressed beneath it when safe. Adapter contract failures
 remain outside the consumer catch, and fatal errors are not contained.
+
+
+## Production Pre-Send Baselines
+
+`PlayerChunkSenderBaselineMixin` wraps the single `sendChunk` invocation in
+`PlayerChunkSender.sendNextChunks(ServerPlayer)` with `require = 1`, `allow = 1`.
+It forwards the enclosing player and exact invocation level/chunk to
+`MinecraftResidencyBaselineCoordinator.ensureBaseline(ServerLevel, ServerPlayer,
+LevelChunk)`, then invokes vanilla once with its original connection/level/chunk.
+The coordinator resolves only the existing exact residency through its shared
+admission path. Missing ownership is an ownership failure, never new membership.
+
+Baseline completion remains client-invisible historical coverage. It grants no
+output or disclosure authority, and later consumers must still validate current
+bindings. Normal results, including NOT_READY and terminal containment, continue
+vanilla delivery; escaping contract failures and fatal Errors remain unchanged.
+Delayed readiness and resends retain the same residency. Successful repeated
+baseline calls do not reacquire interests or reset subjects/disclosure; FULL
+restoration never reopens a continuing VISIBLE_ONLY residency.
+
+V1's existing context begins inside `sendChunk`, after the baseline opportunity,
+and clears at its existing normal return. V1 obfuscation and reveal remain the
+sole client-visible representation path. No packet rewriting, disclosure commit,
+observation, replacement selection, or authority switch is added. The next area
+is separately approved inactive current-binding representation preparation under
+ADR 0011; baseline completion alone does not authorize V2 hiding.

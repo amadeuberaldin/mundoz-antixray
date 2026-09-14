@@ -1,5 +1,8 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
+import com.amadeu.mundozantixray.application.protection.ProtectionEvaluationService;
+import com.amadeu.mundozantixray.domain.protection.DefaultBlockProtectionRule;
+import com.amadeu.mundozantixray.domain.protection.DefaultProtectionPolicy;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftProtectedSectionCandidateInventory;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BindingFailure;
@@ -27,13 +30,18 @@ import java.util.Objects;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
 /**
- * Synchronous, read-only baseline acquisition for existing residencies. No production
- * caller or output authority. Inventory/protection collaborators must not mutate the
+ * Synchronous, read-only baseline acquisition for existing residencies at pre-send.
+ * Baseline completion grants no output authority. Inventory/protection collaborators must not mutate the
  * world, yield, pump tasks, or invoke callbacks. Final checks reject observed drift;
  * they do not make arbitrary reentrant world mutation safe.
  */
 public final class MinecraftResidencyBaselineCoordinator {
     private final MinecraftProtectedSectionCandidateInventory inventory;
+
+    public MinecraftResidencyBaselineCoordinator() {
+        this(new MinecraftProtectedSectionCandidateInventory(new ProtectionEvaluationService(
+                new DefaultProtectionPolicy(new DefaultBlockProtectionRule()))));
+    }
 
     public MinecraftResidencyBaselineCoordinator(MinecraftProtectedSectionCandidateInventory inventory) {
         this.inventory = Objects.requireNonNull(inventory, "inventory");
@@ -41,9 +49,19 @@ public final class MinecraftResidencyBaselineCoordinator {
 
     public Result ensureBaseline(ServerLevel level, ServerPlayer player,
                                  MinecraftRepresentationResidency expected, LevelChunk candidate) {
+        Objects.requireNonNull(expected, "expected");
+        return ensureExistingBaseline(level, player, expected, candidate);
+    }
+
+    /** Resolves only existing ownership, using the same guarded admission and acquisition path. */
+    public Result ensureBaseline(ServerLevel level, ServerPlayer player, LevelChunk candidate) {
+        return ensureExistingBaseline(level, player, null, candidate);
+    }
+
+    private Result ensureExistingBaseline(ServerLevel level, ServerPlayer player,
+                                          MinecraftRepresentationResidency expected, LevelChunk candidate) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(player, "player");
-        Objects.requireNonNull(expected, "expected");
         Objects.requireNonNull(candidate, "candidate");
         MinecraftServer server = Objects.requireNonNull(level.getServer(), "level.server");
         if (!server.isSameThread()) throw new IllegalStateException("Baseline requires the server thread");
@@ -73,12 +91,14 @@ public final class MinecraftResidencyBaselineCoordinator {
                     .orElseThrow(() -> new IllegalStateException("Exact baseline level is absent"));
             requireHealthy(attachment, root, runtime, level);
             requirePlayer(player, level, server);
-            ChunkPos chunk = expected.chunkPosition();
-            if (runtime.findResidency(player, chunk).orElse(null) != expected) {
+            ChunkPos chunk = expected == null ? candidate.getPos() : expected.chunkPosition();
+            var residency = runtime.findResidency(player, chunk)
+                    .orElseThrow(() -> new IllegalStateException("Existing baseline residency is absent"));
+            if (expected != null && residency != expected) {
                 throw new IllegalStateException("Expected baseline residency is not exactly owned");
             }
-            if (expected.state() == MinecraftRepresentationResidency.State.VISIBLE_ONLY) return Result.VISIBLE_ONLY;
-            ProtectedState protectedState = expected.protectedState()
+            if (residency.state() == MinecraftRepresentationResidency.State.VISIBLE_ONLY) return Result.VISIBLE_ONLY;
+            ProtectedState protectedState = residency.protectedState()
                     .orElseThrow(() -> new IllegalStateException("Baseline protected state is unavailable"));
             var binder = protectedState.subjectBinder();
             if (binder.state() != MinecraftResidencySubjectBinder.State.OPEN) {
@@ -88,12 +108,12 @@ public final class MinecraftResidencyBaselineCoordinator {
                 throw new IllegalArgumentException("Baseline candidate belongs to another level/chunk");
             }
             if (!live(level, chunk, candidate)) return Result.NOT_READY;
-            if (expected.baselineComplete()) return Result.ALREADY_COMPLETE;
-            if (!runtime.beginBaseline(player, expected, protectedState)) return Result.IN_PROGRESS;
+            if (residency.baselineComplete()) return Result.ALREADY_COMPLETE;
+            if (!runtime.beginBaseline(player, residency, protectedState)) return Result.IN_PROGRESS;
             try {
-                return acquire(attachment, root, runtime, level, player, expected, protectedState, candidate);
+                return acquire(attachment, root, runtime, level, player, residency, protectedState, candidate);
             } finally {
-                runtime.endBaseline(player, expected);
+                runtime.endBaseline(player, residency);
             }
         } catch (RuntimeException failure) {
             failOwnership(attachment, root, "Representation baseline ownership failed", failure);

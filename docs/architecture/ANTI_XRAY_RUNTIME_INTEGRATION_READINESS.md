@@ -267,7 +267,7 @@ only when a reviewed runtime caller demonstrates their exact contract.
 ## Readiness Gaps
 
 - runtime caller and performance validation for observation path collection;
-- current-binding preparation and immediate binding freshness/rebinding;
+- production use of current-binding preparation and immediate binding freshness/rebinding;
 - production orchestration of implemented reveal policies and disclosure lifecycle;
 - position delivery and ordinary-update disclosure accounting;
 - bounded dynamic correction, including terminal VISIBLE_ONLY recovery;
@@ -1034,8 +1034,8 @@ mutation safe. Independent per-residency scans share occurrence tokens through
 the level tracker while retaining separate interests, subjects, and disclosure.
 
 The baseline is now production-connected at pre-send readiness, as described
-below. The next implementation area is separately approved inactive current-binding
-representation preparation. All ADR 0011 disclosure, dynamic correction, exclusive
+below. Inactive current-binding preparation is now implemented without a production
+caller, as described below. All ADR 0011 disclosure, dynamic correction, exclusive
 authority, and activation gates remain prerequisites to hiding even one
 client-visible block. Baseline completeness grants no disclosure/output authority.
 
@@ -1101,3 +1101,111 @@ These tests do not claim live-server/client gameplay validation or a measured
 scan-performance bound. Each first baseline still scans every section for each
 residency synchronously. No packet data, disclosure, observation, replacement,
 dynamic correction, V1 behavior, or representation authority is changed.
+
+
+## Inactive Current-Binding Representation Preparation
+
+`MinecraftCurrentBindingRepresentationPreparer` is a disconnected infrastructure
+coordinator. Its API is:
+
+```java
+Optional<BlockState> prepare(
+        ServerLevel level,
+        ServerPlayer player,
+        MinecraftRepresentationResidency expectedResidency,
+        LevelChunk candidate,
+        MinecraftResidencySubjectBinder.BoundCandidate binding)
+```
+
+It accepts an already-established binding. It never discovers bindings by position,
+rebinds, acquires interests, or invokes baseline acquisition. The baseline flag is
+historical coverage; both initial and final current-binding checks are mandatory.
+A present state is an ephemeral candidate permitted by current inputs and disclosure
+approval, not output authorization, delivery evidence, commitment, or permission to
+reuse it later without revalidation. Empty represents ordinary stale/unavailable
+work only. There is no production caller, including the existing pre-send hook.
+
+### Ordering and read boundaries
+
+The preparer requires the authoritative server thread before attachment lookup.
+Admission validates exact operational root/level/player/residency ownership, a
+healthy mutation observer, OPEN_PROTECTED and usable protected components, complete
+baseline, and exact non-loading live FULL candidate. It validates the supplied
+local/absolute coordinates and the relevant section slot against level/chunk height
+and section-index mappings, including negative Y. It reads current concrete state,
+maps identity, and establishes binder continuity/currentness before interpreting
+an identity disagreement. Legitimate observed mutation makes old work stale; only
+an otherwise-current supplied occurrence disagreeing with Minecraft demonstrates
+lost continuity. Same-identity property changes do not invalidate occurrence tokens.
+
+Existing camera/path collection and observation evaluation feed
+`RevealCoordinationService`, with accepted section terrain provided by
+`MinecraftSectionReplacementCandidateSource` and `ReplacementContextMapper`.
+ADR 0008/0009 semantics are unchanged: unknown paths conservatively observe the
+target. Replacement remains deterministic section-terrain selection, without a
+dimension-specific policy; unavailable accepted terrain keeps authoritative state.
+The residency lifecycle's non-mutating `approve` enforces committed monotonic
+visibility. The existing block resolver reads from the validated chunk and maps the
+approved representation. Neither visible nor hidden calculation commits disclosure.
+
+Before returning, the preparer rechecks operational ownership and observer, exact
+residency and protected components, baseline, usable binder, live FULL candidate,
+section association, mapped identity, concrete authoritative state, and supplied
+binding freshness. Checks following collaborator queries prevent use of revoked
+ownership through captured components. A concrete state change during the attempt
+rejects the result even when its occurrence token remains current.
+
+### Failure scopes
+
+Incomplete baseline, stale supplied binding under trustworthy continuity, genuine
+residency termination, and terminal VISIBLE_ONLY return empty. A candidate already
+detached/replaced/not FULL at admission returns empty without poisoning another
+current chunk. INACTIVE/STOPPED attachment has no preparation opportunity.
+
+Missing or foreign expected ownership, unusable components, missing owned watches,
+and accounting inconsistency are structural failures, never empty results. Known
+ownership/accounting failures use the existing attachment-first failure transition
+and throw. Foreign-server accessors and malformed caller coordinates propagate
+contract errors without traversing foreign ownership. Malformed section association
+also propagates a structural error. An invalidated watch or an authoritative
+identity mismatch against a still-current binding uses existing chunk-wide
+invalidation/poisoning and throws; failed containment escalates through existing
+ownership failure. Unaccounted chunk/FULL/section drift after admission likewise
+cannot be treated as a fresh admission miss. A normally observed FULL-loss callback
+has already terminally contained the residency, so old preparation simply stops.
+
+No baseline-specific local containment primitive is reused or generalized.
+`RevealCoordinationService` retains its own conservative policy-dependency
+RuntimeException handling. Other collaborator failures propagate rather than being
+blanket-converted to empty or visibility. The only new RuntimeException catch
+surrounds chunk containment itself to escalate failed containment. Fatal Errors
+propagate throughout.
+
+### Inactivity and remaining boundaries
+
+All work is synchronous and collaborators must be read-only and non-reentrant:
+no world mutation, loading, yielding, task pumping, scheduling, or output. Final
+checks reject observed drift; occurrence tokens are not versions of concrete
+properties, camera state, or surrounding geometry and do not prove arbitrary
+reentrant mutation safe. No locks, epochs, caches, or retained preparation results
+are introduced. Continuity diagnosis uses the existing binder-owned-watch query;
+this inactive slice claims no production performance bound.
+
+`MinecraftSectionRepresentationWriter.prepare` and `append` are never called.
+No section copy, palette/container mutation, serialization, packet construction,
+buffer write, send, reveal delivery, ordinary-update accounting, or correction
+obligation is performed. V1 remains the sole client-visible authority.
+
+Focused preparer tests cover decision composition, real observation collection,
+monotonic approval without commitment, stale/ended occurrences, property changes,
+multiple players, readiness and structural failures, final drift, fatal errors,
+and prohibited side effects. Existing runtime/domain/adapter suites remain the
+underlying policy and ownership evidence. No new transformation audit is required
+for this component because no Mixin or production caller changes.
+
+The next ADR 0011 stage remains separately approved disclosure-safe position
+delivery: renewed binding/ownership/approval validation and commitment-before-output
+with trustworthy failure handling. A future position-only caller must separately
+establish its binding using approved existing binding responsibilities; this API
+adds no lookup or repair capability. Dynamic correction, ordinary-update accounting,
+chunk integration, and exclusive activation remain later gates.

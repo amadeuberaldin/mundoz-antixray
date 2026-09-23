@@ -247,6 +247,34 @@ restoration never reopens a continuing VISIBLE_ONLY residency.
 V1's existing context begins inside `sendChunk`, after the baseline opportunity,
 and clears at its existing normal return. V1 obfuscation and reveal remain the
 sole client-visible representation path. No packet rewriting, disclosure commit,
-observation, replacement selection, or authority switch is added. The next area
-is separately approved inactive current-binding representation preparation under
-ADR 0011; baseline completion alone does not authorize V2 hiding.
+observation, replacement selection, or authority switch is added. Inactive
+current-binding representation preparation now exists as a disconnected component
+described below; baseline completion alone does not authorize V2 hiding.
+
+
+## Inactive Current-Binding Preparation
+
+`MinecraftCurrentBindingRepresentationPreparer.prepare(ServerLevel, ServerPlayer,
+MinecraftRepresentationResidency, LevelChunk, BoundCandidate)` accepts an already-
+established residency binding and returns an ephemeral `Optional<BlockState>`.
+A present state is the currently permitted concrete candidate, not output
+permission, a durable freshness token, delivery evidence, or disclosure commitment.
+Empty means ordinary stale/unavailable work; structural failures are not hidden.
+
+The preparer checks exact ownership, complete baseline, live non-loading FULL
+eligibility, section/position association, authoritative state, and binding
+continuity. It composes the existing ADR 0008/0009 observation collector/evaluation,
+section terrain candidates, reveal/replacement coordination, disclosure approval,
+and concrete resolver, then revalidates before returning. Same-identity property
+changes preserve occurrence continuity but visible preparation uses current state.
+A legitimate observed identity transition rejects old work without poisoning
+healthy continuity. An authoritative identity mismatch becomes a continuity failure
+only after the binder still claims the supplied occurrence is current.
+
+Approval respects existing monotonic visibility but never calls `commitVisibility`.
+No binding lookup, rebinding, baseline acquisition, interests, writer invocation,
+section copy/mutation, serialization, packets, or correction obligations are added.
+There is no production caller or Mixin connection; V1 remains sole client-visible
+authority. Disclosure-safe delivery and its renewed freshness/accounting checks
+remain deferred under ADR 0011. See the readiness document for failure scopes and
+the synchronous, non-reentrant contract.

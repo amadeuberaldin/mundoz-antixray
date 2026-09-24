@@ -269,7 +269,7 @@ only when a reviewed runtime caller demonstrates their exact contract.
 - runtime caller and performance validation for observation path collection;
 - production use of current-binding preparation and immediate binding freshness/rebinding;
 - production orchestration of implemented reveal policies and disclosure lifecycle;
-- position delivery and ordinary-update disclosure accounting;
+- production position-delivery integration and ordinary-update disclosure accounting;
 - bounded dynamic correction, including terminal VISIBLE_ONLY recovery;
 - lifecycle integration above the implemented inactive section writer;
 - complete packet/runtime validation beyond existing section and compression fixtures;
@@ -1134,8 +1134,9 @@ read-only accessors for exactly:
 A synchronous delivery consumer must recompute preparation for every attempt and
 must not retain a result for queued/asynchronous reuse. The result does not replace
 BoundCandidate or delivery-time ownership, listener-association, and connection-admission
-checks. Empty represents ordinary stale/unavailable work only. There is no production
-caller, including the existing pre-send hook; position delivery remains absent.
+checks. Empty represents ordinary stale/unavailable work only. Its only caller in
+main sources is disconnected position delivery; no production entry point, including
+the existing pre-send hook, invokes preparation or delivery.
 
 ### Ordering and read boundaries
 
@@ -1234,9 +1235,53 @@ and prohibited side effects. Existing runtime/domain/adapter suites remain the
 underlying policy and ownership evidence. No new transformation audit is required
 for this component because no Mixin or production caller changes.
 
-The next ADR 0011 stage remains separately approved disclosure-safe position
-delivery: renewed binding/ownership/approval validation and commitment-before-output
-with trustworthy failure handling. A future position-only caller must separately
-establish its binding using approved existing binding responsibilities; this API
-adds no lookup or repair capability. Dynamic correction, ordinary-update accounting,
-chunk integration, and exclusive activation remain later gates.
+## Inactive Disclosure-Safe Position Delivery
+
+`MinecraftCurrentBindingRepresentationDelivery` has zero production callers. Its API is:
+
+```java
+public boolean deliver(ServerLevel level, ServerPlayer player,
+        MinecraftRepresentationResidency expectedResidency, LevelChunk candidate,
+        MinecraftResidencySubjectBinder.BoundCandidate binding)
+```
+
+Each attempt validates arguments and the authoritative server thread, captures the
+exact player listener, and checks disconnect, reciprocal association, and
+`isAcceptingMessages()`. It synchronously invokes preparation with all five exact
+inputs. Empty preparation returns false. A present result requires the exact supplied
+residency's protected components and disclosure lifecycle; unexpected absence is
+structural. Delivery then rechecks disconnect, the captured listener association,
+and admission before privately constructing `ClientboundBlockUpdatePacket` using
+`binding.authoritativePosition()` and `prepared.representationState()`.
+
+The explicit packet constructor only retains those immutable values. Delivery uses
+only `prepared.exposesAuthoritativeState()` to decide whether to invoke the retained
+lifecycle's `commitVisibility(binding.subject())`, immediately followed by the
+captured listener's `send(packet)`. There is no exposure recomputation, state comparison,
+mutable-world reread, yield, task pumping, loading, scheduler, arbitrary callback,
+or retained prepared result between preparation and handoff. Evidence is local to
+this uninterrupted synchronous attempt, not authorization or durable freshness.
+
+A genuine hidden replacement does not commit. Authoritative exposure, including an
+already committed subject or a replacement concretely equal to current state, commits
+before send entry. Commitment failure prevents send. Once committed, send failure,
+possible enqueue before throwing, or a racing disconnect never rolls commitment back.
+No success callback controls disclosure. Exceptions, vanilla send wrappers, and fatal
+Errors propagate without a new catch. A disconnected player or non-accepting listener
+returns false before new commitment; missing, foreign, or replaced association while
+otherwise admitted is structural, not an ordinary false result.
+
+`true` means only that the synchronous handoff call returned normally. It proves no
+network transmission, receipt, client application, rendering, or acknowledgment.
+Tests probe the real disclosure lifecycle at send entry, capture exact packet values
+and recipient isolation, and simulate send failure and record-then-throw uncertainty.
+Source and rebuilt-bytecode audits verify private construction before conditional
+commitment and the sole exact-recipient send; no constructor-failure seam is added.
+
+V1 remains sole production client-visible representation authority. No delivery
+entry point, Mixin, event, section writer, or chunk-output integration is added.
+Ordinary-update accounting, correction obligations, terminal correction, section-wide
+exposure accounting, binding work discovery, exclusive authority, and activation
+remain deferred. A future position-only caller must establish its binding through
+approved existing responsibilities; delivery adds no lookup, repair, rebinding,
+baseline acquisition, or occurrence-interest acquisition capability.

@@ -286,7 +286,33 @@ only after the binder still claims the supplied occurrence is current.
 Approval respects existing monotonic visibility but never calls `commitVisibility`.
 No binding lookup, rebinding, baseline acquisition, interests, writer invocation,
 section copy/mutation, serialization, packets, or correction obligations are added.
-There is no production caller or Mixin connection; V1 remains sole client-visible
-authority. Disclosure-safe delivery and its renewed freshness/accounting checks
-remain deferred under ADR 0011. See the readiness document for failure scopes and
-the synchronous, non-reentrant contract.
+Its only caller in main sources is the disconnected position-delivery component;
+there is no production entry-point or Mixin connection. V1 remains sole client-visible
+authority. See the readiness document for failure scopes and the synchronous,
+non-reentrant contract.
+
+## Inactive Current-Binding Position Delivery
+
+`MinecraftCurrentBindingRepresentationDelivery.deliver(ServerLevel, ServerPlayer,
+MinecraftRepresentationResidency, LevelChunk, BoundCandidate)` recomputes preparation
+synchronously on every attempt and consumes its ephemeral evidence immediately.
+After server-thread and exact player/listener admission, it prepares the supplied
+binding, retains the exact residency disclosure lifecycle, and rechecks admission.
+It privately constructs the inert single-block packet from the binding's immutable
+position and `representationState`. Only `exposesAuthoritativeState` controls
+`commitVisibility(subject)`, before the captured exact recipient listener's `send`.
+Delivery neither compares states nor rereads the world after preparation.
+
+Hidden replacements receive no new commitment. Authoritative exposure is committed
+before send entry; commitment survives transport uncertainty, enqueue-then-throw,
+and subsequent failure without rollback. `true` means only that the synchronous
+handoff call returned normally, not transmission, receipt, application, rendering,
+or acknowledgment. Ordinary disconnected/not-accepting admission and empty preparation
+return `false`; structural failures and handoff exceptions propagate unchanged.
+No prepared result is retained or reused asynchronously.
+
+The component has zero production callers. V1 remains sole production representation
+authority. Ordinary-update accounting, correction obligations, terminal correction,
+section-wide exposure accounting, binding work discovery, chunk-output integration,
+exclusive authority, and activation remain deferred. No writer or section serialization
+is involved.

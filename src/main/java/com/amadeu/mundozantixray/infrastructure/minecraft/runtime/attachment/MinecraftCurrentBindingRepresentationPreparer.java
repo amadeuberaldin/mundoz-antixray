@@ -45,8 +45,9 @@ import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachm
  * yielding, task pumping, scheduling, or output. End checks reject observed drift;
  * they cannot make arbitrary reentrant world mutation safe.
  *
- * <p>A present state is an ephemeral candidate, never output authorization,
- * delivery evidence, or disclosure commitment. Later use requires revalidation.
+ * <p>A present result is ephemeral operation-local evidence, never output authorization,
+ * durable freshness, delivery evidence, or disclosure commitment. A synchronous
+ * delivery consumer must recompute preparation for every attempt.
  * Empty denotes only ordinary stale/unavailable work; structural failures escape.</p>
  */
 public final class MinecraftCurrentBindingRepresentationPreparer {
@@ -84,7 +85,7 @@ public final class MinecraftCurrentBindingRepresentationPreparer {
         this.resolver = Objects.requireNonNull(resolver, "resolver");
     }
 
-    public Optional<BlockState> prepare(
+    public Optional<PreparedRepresentation> prepare(
             ServerLevel level, ServerPlayer player, MinecraftRepresentationResidency expectedResidency,
             LevelChunk candidate, BoundCandidate binding
     ) {
@@ -163,7 +164,41 @@ public final class MinecraftCurrentBindingRepresentationPreparer {
         }
         if (currentState != authoritative
                 || candidate.getBlockState(binding.authoritativePosition()) != currentState) return Optional.empty();
-        return concrete;
+        if (concrete.isEmpty()) return Optional.empty();
+        BlockState representationState = concrete.orElseThrow();
+        // Canonical state identity includes properties; classify only after the final proof.
+        return Optional.of(new PreparedRepresentation(representationState, representationState == authoritative));
+    }
+
+    /**
+     * Ephemeral evidence from one completed preparation, not output authorization
+     * or durable freshness. Do not retain for queued/asynchronous reuse. A synchronous
+     * delivery consumer must recompute preparation for each attempt and still perform
+     * its ownership, listener-association, and connection-admission checks.
+     * This result neither replaces BoundCandidate nor commits disclosure or performs output.
+     */
+    public static final class PreparedRepresentation {
+        private final BlockState representationState;
+        private final boolean exposesAuthoritativeState;
+
+        private PreparedRepresentation(BlockState representationState, boolean exposesAuthoritativeState) {
+            this.representationState = Objects.requireNonNull(representationState, "representationState");
+            this.exposesAuthoritativeState = exposesAuthoritativeState;
+        }
+
+        /** The exact concrete state resolved from this invocation's lifecycle-approved representation. */
+        public BlockState representationState() {
+            return representationState;
+        }
+
+        /**
+         * Whether that representation is the exact authoritative concrete state covered
+         * by this invocation's final freshness proof. Canonical reference identity includes
+         * all block properties; this is evidence of possible exposure, not evidence of output.
+         */
+        public boolean exposesAuthoritativeState() {
+            return exposesAuthoritativeState;
+        }
     }
 
     private static boolean live(ServerLevel level, LevelChunk candidate) {

@@ -1109,7 +1109,7 @@ dynamic correction, V1 behavior, or representation authority is changed.
 coordinator. Its API is:
 
 ```java
-Optional<BlockState> prepare(
+Optional<PreparedRepresentation> prepare(
         ServerLevel level,
         ServerPlayer player,
         MinecraftRepresentationResidency expectedResidency,
@@ -1120,10 +1120,22 @@ Optional<BlockState> prepare(
 It accepts an already-established binding. It never discovers bindings by position,
 rebinds, acquires interests, or invokes baseline acquisition. The baseline flag is
 historical coverage; both initial and final current-binding checks are mandatory.
-A present state is an ephemeral candidate permitted by current inputs and disclosure
-approval, not output authorization, delivery evidence, commitment, or permission to
-reuse it later without revalidation. Empty represents ordinary stale/unavailable
-work only. There is no production caller, including the existing pre-send hook.
+A present result is ephemeral operation-local evidence, not output authorization,
+durable freshness, delivery evidence, or commitment. The nested
+`public static final class PreparedRepresentation` has private construction and
+read-only accessors for exactly:
+
+- `BlockState representationState`: the exact concrete state resolved from this
+  invocation's lifecycle-approved representation.
+- `boolean exposesAuthoritativeState`: whether that representation is the exact
+  authoritative concrete state covered by this invocation's final freshness proof.
+  It describes possible exposure if that exact state is used, not output having occurred.
+
+A synchronous delivery consumer must recompute preparation for every attempt and
+must not retain a result for queued/asynchronous reuse. The result does not replace
+BoundCandidate or delivery-time ownership, listener-association, and connection-admission
+checks. Empty represents ordinary stale/unavailable work only. There is no production
+caller, including the existing pre-send hook; position delivery remains absent.
 
 ### Ordering and read boundaries
 
@@ -1154,6 +1166,24 @@ section association, mapped identity, concrete authoritative state, and supplied
 binding freshness. Checks following collaborator queries prevent use of revoked
 ownership through captured components. A concrete state change during the attempt
 rejects the result even when its occurrence token remains current.
+
+Only after every final check succeeds, and only when concrete resolution is present,
+the preparer constructs the result and classifies exposure with
+`representationState == authoritativeState`, using the already-read authoritative
+state covered by that proof. Minecraft 26.2 canonical state identity includes all
+properties; `StateHolder.equals` is also reference equality. Equal block type or
+protected identity with different concrete properties is insufficient. No registry
+ID comparison, additional mutable Minecraft-state read, or callback is introduced.
+Even an empty resolver result must traverse the existing final checks before return,
+so it cannot mask structural failures.
+
+Classification describes the actual approved concrete state, not the desired or
+approved decision enum. A genuine distinct replacement reports false. Visible
+representation, including approval for an already committed subject, reports true;
+a replacement path resolving to the exact authoritative state also reports true.
+A property mutation before preparation uses the new current authoritative state;
+a concrete-state drift during the attempt is still rejected by final revalidation.
+Neither field extends that proof beyond the synchronous, non-reentrant operation.
 
 ### Failure scopes
 
@@ -1199,6 +1229,7 @@ obligation is performed. V1 remains the sole client-visible authority.
 Focused preparer tests cover decision composition, real observation collection,
 monotonic approval without commitment, stale/ended occurrences, property changes,
 multiple players, readiness and structural failures, final drift, fatal errors,
+concrete exposure classification after approval, empty-resolution final checks,
 and prohibited side effects. Existing runtime/domain/adapter suites remain the
 underlying policy and ownership evidence. No new transformation audit is required
 for this component because no Mixin or production caller changes.

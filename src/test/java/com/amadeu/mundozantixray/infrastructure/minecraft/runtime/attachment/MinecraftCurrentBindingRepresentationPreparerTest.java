@@ -16,6 +16,7 @@ import com.amadeu.mundozantixray.domain.protection.DefaultProtectionPolicy;
 import com.amadeu.mundozantixray.domain.replacement.DefaultReplacementPolicy;
 import com.amadeu.mundozantixray.domain.reveal.DefaultRevealPolicy;
 import com.amadeu.mundozantixray.domain.service.ObservationEvaluationService;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.BlockIdentityMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.BlockPositionMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftBlockRepresentationResolver;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftDesiredBlockStateMapper;
@@ -27,6 +28,7 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSecti
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionReplacementCandidateSource;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionRepresentationWriter;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.ReplacementContextMapper;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftCurrentBindingRepresentationPreparer.PreparedRepresentation;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftResidencyBaselineCoordinatorTest.Fixture;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BindingSuccess;
@@ -108,7 +110,9 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
 
     @Test
     void visibleCurrentRepresentationUsesRealPathCollectionAndNegativeSectionY() {
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        var result = prepare().orElseThrow();
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), result.representationState());
+        assertTrue(result.exposesAuthoritativeState());
         verify(collector).collect(f.level(), f.player(), FIRST);
         verify(terrain).candidatesFrom(f.sections()[0]);
         verify(resolver).resolve(eq(f.chunk()), eq(BlockPositionMapper.toDomain(FIRST)),
@@ -118,15 +122,17 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
     @Test
     void hiddenCurrentRepresentationUsesExistingTerrainPolicy() {
         hidden();
-        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow());
+        var result = prepare().orElseThrow();
+        assertSame(Blocks.STONE.defaultBlockState(), result.representationState());
+        assertFalse(result.exposesAuthoritativeState());
         verify(lifecycle).approve(eq(binding.subject()), eq(ReplacementResult.replaceWith(ReplacementRepresentation.STONE)));
     }
 
     @Test
     void visiblePreparationDoesNotCommitAndLaterHiddenPreparationIsAllowed() {
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow().representationState());
         hidden();
-        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow().representationState());
         verify(lifecycle, never()).commitVisibility(any());
     }
 
@@ -135,8 +141,75 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
         lifecycle.commitVisibility(binding.subject());
         clearInvocations(lifecycle);
         hidden();
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        var result = prepare().orElseThrow();
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), result.representationState());
+        assertTrue(result.exposesAuthoritativeState());
         verify(lifecycle, never()).commitVisibility(any());
+    }
+
+    @Test
+    void replacementResolvingToAuthoritativeConcreteStateReportsExposureWithoutCommitment() {
+        hidden();
+        // Deliberately inject a concrete alias: current terrain replacements are distinct from ores.
+        doReturn(Optional.of(Blocks.DIAMOND_ORE.defaultBlockState()))
+                .when(resolver).resolve(any(), any(), any(), any());
+        var result = prepare().orElseThrow();
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), result.representationState());
+        assertTrue(result.exposesAuthoritativeState());
+        verify(resolver).resolve(eq(f.chunk()), eq(BlockPositionMapper.toDomain(FIRST)),
+                eq(BlockIdentity.DIAMOND_ORE), eq(ReplacementResult.replaceWith(ReplacementRepresentation.STONE)));
+        verify(lifecycle, never()).commitVisibility(any());
+        verifyNoInteractions(f.player().connection);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void sameProtectedIdentityWithDifferentConcretePropertiesIsNotExactExposure(boolean authoritativeLit) {
+        BlockState authoritative = Blocks.REDSTONE_ORE.defaultBlockState()
+                .setValue(BlockStateProperties.LIT, authoritativeLit);
+        BlockState different = authoritative.setValue(BlockStateProperties.LIT, !authoritativeLit);
+        assertNotSame(authoritative, different);
+        assertEquals(BlockIdentityMapper.map(authoritative), BlockIdentityMapper.map(different));
+        transition(authoritative);
+        binding = bind(binder, new MinecraftProtectedSectionCandidate(DIAMOND.position(), BlockIdentity.REDSTONE_ORE));
+        hidden();
+        // Exercise classification independently of the fixed terrain mapper without changing policy.
+        doReturn(Optional.of(different)).when(resolver).resolve(any(), any(), any(), any());
+        var result = prepare().orElseThrow();
+        assertSame(different, result.representationState());
+        assertFalse(result.exposesAuthoritativeState());
+        assertTrue(binder.isCurrentBinding(binding));
+        verify(lifecycle, never()).commitVisibility(any());
+    }
+
+    @Test
+    void emptyConcreteResolutionStillChecksFinalBindingAndConcreteState() {
+        hidden();
+        doReturn(Optional.empty()).when(resolver).resolve(any(), any(), any(), any());
+        assertTrue(prepare().isEmpty());
+        var order = inOrder(resolver, binder, f.chunk());
+        order.verify(resolver).resolve(any(), any(), any(), any());
+        order.verify(f.chunk()).getBlockState(FIRST);
+        order.verify(binder).isCurrentBinding(binding);
+        order.verify(f.chunk()).getBlockState(FIRST);
+        verify(lifecycle, never()).commitVisibility(any());
+        assertHealthy();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"attachment", "watch", "section"})
+    void emptyConcreteResolutionCannotBypassFinalStructuralFailure(String failure) {
+        doAnswer(call -> {
+            switch (failure) {
+                case "attachment" -> f.attachment().fail();
+                case "watch" -> f.tracker().release(FIRST);
+                case "section" -> f.sections()[0] = mock(LevelChunkSection.class);
+            }
+            return Optional.empty();
+        }).when(resolver).resolve(any(), any(), any(), any());
+        assertThrows(IllegalStateException.class, this::prepare);
+        verify(lifecycle, never()).commitVisibility(any());
+        verifyNoInteractions(f.player().connection);
     }
 
     @ParameterizedTest
@@ -203,7 +276,9 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
         transition(lit);
         hidden();
         assertTrue(binder.isCurrentBinding(binding));
-        assertSame(lit, prepare().orElseThrow());
+        var result = prepare().orElseThrow();
+        assertSame(lit, result.representationState());
+        assertTrue(result.exposesAuthoritativeState());
         assertSame(token, binding.occurrenceToken());
         assertSame(subject, binding.subject());
     }
@@ -221,19 +296,20 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
         assertNotSame(binding.subject(), otherBinding.subject());
         when(f.chunk().getBlockState(new BlockPos(FIRST.getX() - 1, FIRST.getY(), FIRST.getZ())))
                 .thenReturn(Blocks.STONE.defaultBlockState());
-        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow().representationState());
         assertSame(Blocks.DIAMOND_ORE.defaultBlockState(),
-                preparer.prepare(f.level(), otherPlayer, other, f.chunk(), otherBinding).orElseThrow());
+                preparer.prepare(f.level(), otherPlayer, other, f.chunk(), otherBinding).orElseThrow().representationState());
         other.protectedState().orElseThrow().disclosureLifecycle().commitVisibility(otherBinding.subject());
-        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.STONE.defaultBlockState(), prepare().orElseThrow().representationState());
     }
 
-    @Test
-    void repeatedPreparationDoesNotRetainResultsOrPerformOutputOrAcquireState() {
-        hidden();
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void repeatedPreparationDoesNotRetainResultsOrPerformOutputOrAcquireState(boolean hidden) {
+        if (hidden) hidden();
         try (var writer = mockConstruction(MinecraftSectionRepresentationWriter.class);
              var baseline = mockConstruction(MinecraftResidencyBaselineCoordinator.class)) {
-            assertSame(prepare().orElseThrow(), prepare().orElseThrow());
+            assertSame(prepare().orElseThrow().representationState(), prepare().orElseThrow().representationState());
             assertTrue(writer.constructed().isEmpty());
             assertTrue(baseline.constructed().isEmpty());
         }
@@ -250,7 +326,7 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
                 call.getMethod().getName().equals("setBlockState")));
         for (Field field : MinecraftCurrentBindingRepresentationPreparer.class.getDeclaredFields()) {
             assertTrue(Modifier.isFinal(field.getModifiers()));
-            assertFalse(List.of(BlockState.class, BoundCandidate.class, Optional.class).contains(field.getType()));
+            assertFalse(List.of(BlockState.class, BoundCandidate.class, Optional.class, PreparedRepresentation.class).contains(field.getType()));
         }
     }
 
@@ -327,7 +403,7 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
     void unavailableObservationUsesExistingUnknownPolicy() {
         // Camera lies in an unloaded neighboring chunk; the target remains live.
         camera(f.player(), new Vec3(31.5, FIRST.getY() + 0.5, FIRST.getZ() + 0.5));
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow().representationState());
         verify(collector).collect(f.level(), f.player(), FIRST);
     }
 
@@ -335,14 +411,14 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
     void noAcceptedTerrainKeepsCurrentAuthoritativeState() {
         hidden();
         doReturn(false).when(f.sections()[0]).maybeHas(any());
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow().representationState());
     }
 
     @Test
     void policyDependencyRuntimeFailureRetainsExistingConservativeResult() {
         hidden();
         doThrow(new IllegalStateException("policy failure")).when(protection).evaluate(any());
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow());
+        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), prepare().orElseThrow().representationState());
         verify(lifecycle).approve(binding.subject(), ReplacementResult.keepVisible());
         assertHealthy();
     }
@@ -493,10 +569,10 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
     @Test
     void defaultConstructionRunsTheSameDisconnectedPipeline() {
         assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), new MinecraftCurrentBindingRepresentationPreparer()
-                .prepare(f.level(), f.player(), f.residency(), f.chunk(), binding).orElseThrow());
+                .prepare(f.level(), f.player(), f.residency(), f.chunk(), binding).orElseThrow().representationState());
     }
 
-    private Optional<BlockState> prepare() {
+    private Optional<PreparedRepresentation> prepare() {
         return preparer.prepare(f.level(), f.player(), f.residency(), f.chunk(), binding);
     }
 

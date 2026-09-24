@@ -256,9 +256,21 @@ described below; baseline completion alone does not authorize V2 hiding.
 
 `MinecraftCurrentBindingRepresentationPreparer.prepare(ServerLevel, ServerPlayer,
 MinecraftRepresentationResidency, LevelChunk, BoundCandidate)` accepts an already-
-established residency binding and returns an ephemeral `Optional<BlockState>`.
-A present state is the currently permitted concrete candidate, not output
-permission, a durable freshness token, delivery evidence, or disclosure commitment.
+established residency binding and returns an ephemeral `Optional<PreparedRepresentation>`.
+The nested, privately constructed result exposes only `representationState`, the
+exact concrete state resolved from the lifecycle-approved representation, and
+`exposesAuthoritativeState`, whether that state is reference-identical to the exact
+authoritative state covered by this invocation's final freshness proof. Minecraft's
+canonical state identity includes all block properties, not only protected identity.
+Classification and result construction occur only after all final revalidation;
+even empty concrete resolution still passes through those checks. No extra world
+read is made for classification. An already committed subject's authoritative
+representation and a replacement resolving to that exact state both report exposure.
+The result is operation-local evidence, not output authorization, durable freshness,
+delivery evidence, or disclosure commitment. A synchronous delivery consumer must
+recompute preparation for each attempt; queued/asynchronous reuse is forbidden.
+The result does not replace BoundCandidate or delivery-time ownership, listener,
+and connection-admission checks.
 Empty means ordinary stale/unavailable work; structural failures are not hidden.
 
 The preparer checks exact ownership, complete baseline, live non-loading FULL

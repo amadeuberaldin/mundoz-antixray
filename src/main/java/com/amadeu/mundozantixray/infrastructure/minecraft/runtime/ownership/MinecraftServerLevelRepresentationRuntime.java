@@ -3,6 +3,8 @@ package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftServerLevelAuthoritativeMutationObserver;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftServerLevelAuthoritativeMutationObserver.ObservationResult;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker.WatchSnapshot;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,6 +62,23 @@ public final class MinecraftServerLevelRepresentationRuntime
         return state == State.ACTIVE
                 ? Optional.of(mutationObserver)
                 : Optional.empty();
+    }
+
+    /**
+     * Reads existing evidence only. Empty means no watch, never unprotected state.
+     * Invalidated evidence remains explicit for the caller's continuity failure handling.
+     * No interest, watch, binding, repair, or tracker mutation capability is acquired.
+     */
+    public Optional<WatchSnapshot> queryExistingOccurrence(BlockPos position) {
+        Objects.requireNonNull(position, "position");
+        requireServerThread();
+        requireActive();
+        if (level.getServer() != server
+                || mutationObserver.state()
+                != MinecraftServerLevelAuthoritativeMutationObserver.State.ACTIVE) {
+            throw new IllegalStateException("Occurrence query ownership is not usable");
+        }
+        return occurrenceTracker.query(position);
     }
 
     public MinecraftRepresentationResidency beginResidency(

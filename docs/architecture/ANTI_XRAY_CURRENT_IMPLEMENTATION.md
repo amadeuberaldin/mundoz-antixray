@@ -316,3 +316,30 @@ authority. Ordinary-update accounting, correction obligations, terminal correcti
 section-wide exposure accounting, binding work discovery, chunk-output integration,
 exclusive authority, and activation remain deferred. No writer or section serialization
 is involved.
+
+
+## Inactive Authoritative Single-Position Update Capture
+
+`MinecraftAuthoritativeBlockUpdateCaptureCoordinator.capture(ServerLevel, LevelChunk,
+BlockPos)` is disconnected and recipient-independent, with zero production callers.
+Its privately constructed `AuthoritativeBlockUpdateCapture` exposes only an immutable
+absolute position, the exact canonical concrete BlockState (including properties),
+and an optional authoritative occurrence token. Exact originating level-runtime and
+candidate identities remain private. Concrete state plus the stable existing token
+establish capture-time provenance for protected information.
+
+Protected capture requires an already-existing trustworthy CURRENT occurrence watch.
+`MinecraftServerLevelRepresentationRuntime.queryExistingOccurrence(BlockPos)` exposes
+only existing snapshot evidence, never tracker mutation APIs. Empty means no watch;
+protected information then returns explicit UNWATCHED_PROTECTED without acquisition.
+Only unprotected/air captures are tokenless; an existing watch must agree with that
+absence of protected occurrence. Invalidated continuity and stable tracker/world
+disagreement remain structural failures using existing containment and escalation.
+
+Capture is operation-local evidence, not durable freshness or authorization. Future
+packet construction must consume the captured position/state directly within an
+audited uninterrupted synchronous capture -> packet construction -> recipient
+accounting -> handoff operation. Capture constructs no packet and retains no result.
+Recipient accounting remains unimplemented. There is no binding, baseline or interest
+acquisition, disclosure commitment, policy evaluation, world mutation/loading, or
+output. V1 remains the sole production representation authority.

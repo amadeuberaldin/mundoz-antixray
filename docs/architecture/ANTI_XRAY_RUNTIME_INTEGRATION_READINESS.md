@@ -1285,3 +1285,77 @@ exposure accounting, binding work discovery, exclusive authority, and activation
 remain deferred. A future position-only caller must establish its binding through
 approved existing responsibilities; delivery adds no lookup, repair, rebinding,
 baseline acquisition, or occurrence-interest acquisition capability.
+
+
+## Inactive Authoritative Single-Position Update Capture
+
+`MinecraftAuthoritativeBlockUpdateCaptureCoordinator` is a stateless, disconnected,
+recipient-independent coordinator with zero production callers:
+
+```java
+CaptureResult capture(ServerLevel level, LevelChunk candidate, BlockPos position)
+```
+
+The sealed result is either a privately constructed `AuthoritativeBlockUpdateCapture`
+or an `Unavailable` enum value: INACTIVE, STOPPED, CANDIDATE_UNAVAILABLE,
+UNWATCHED_PROTECTED, or OBSERVED_CHANGE. Successful public payload is exactly
+`position()`, `state()`, and `occurrenceToken()`. Exact origin level-runtime and
+candidate chunk identity are privately retained, without public ownership accessors.
+There is no recipient, residency, subject, binding, timestamp, epoch, or durable-validity
+flag. The coordinator retains no captures or operation state.
+
+### Read ordering and provenance
+
+Arguments are validated before authoritative server-thread admission. Exact operational
+attachment/root/level-runtime/observer ownership is established before copying the
+absolute position. The candidate must be the exact non-loading `getChunkNow` result,
+currently FULL, with valid containing coordinates and level/chunk section association.
+The coordinator queries existing occurrence evidence, reads the concrete state from
+that candidate, maps block identity, and requeries occurrence evidence. It validates
+snapshot identity/token continuity before interpreting stable world disagreement.
+It then revalidates ownership, live FULL candidate and exact section, rereads concrete
+state, verifies occurrence consistency again, and privately constructs evidence only
+if the canonical state and occurrence have remained consistent.
+
+The new level-runtime `queryExistingOccurrence(BlockPos)` is a narrow server-thread
+query requiring usable exact level/server ownership and an active observer. It exposes
+only a WatchSnapshot, including explicit invalidated evidence for structural diagnosis.
+It performs no mutation, repair, watch creation, binding, or interest acquisition and
+exposes no tracker mutation APIs. Empty means only that no existing watch exists.
+
+Protected state requires a trustworthy CURRENT watch matching the mapped identity
+and exact stable occurrence token. UNWATCHED_PROTECTED acquires neither a watch nor
+an interest and never classifies that state as unprotected. Unprotected/air can succeed
+tokenless; any existing watch must consistently contain no protected identity/token.
+Mapped protected identity is present if and only if successful capture has a token.
+Same-identity property changes preserve occurrence identity, but concrete drift during
+the capture interval rejects capture. O1 -> O2 and A -> air -> A cannot substitute
+new information under an old captured token.
+
+### Failure and lifetime boundaries
+
+INACTIVE/STOPPED and a candidate already non-live/non-FULL at admission are ordinary
+unavailability. Observed state/token changes reject this attempt. Invalidated or
+inconsistent watch facts and stable tracker/world disagreement use existing chunk
+invalidation/poisoning and throw; failed containment escalates through the existing
+attachment-first ownership failure. Unexpected watch loss or unusable/lost ownership
+is structural, never an ordinary unsuccessful result. Unaccounted chunk/FULL/section
+loss after admission preserves the existing structural continuity semantics.
+Contract and unexpected read/query exceptions propagate, as do fatal Errors. No new
+containment primitive or broad recovery catch is introduced.
+
+All reads must be uninterrupted, synchronous and non-reentrant. No callback, task
+pumping, scheduling, chunk loading or world mutation is introduced. Repeated checks
+do not make arbitrary reentrancy safe. Evidence is operation-local, with no durable
+freshness after return and no support for delayed historical updates. A future audited
+capture -> explicit packet construction -> recipient accounting -> handoff operation
+must consume captured position/state directly. Production capture does not construct,
+accept, own, serialize or send packets. A focused test constructs
+`new ClientboundBlockUpdatePacket(capture.position(), capture.state())` and proves
+exact retained immutable position and concrete state without the world-reading constructor.
+
+Recipient accounting remains unimplemented. There is no recipient lookup, binding,
+rebinding, baseline/interest acquisition, policy/replacement/reveal evaluation,
+disclosure commitment, output, queue or capture retention. No production caller,
+Mixin, V1, writer, full-chunk path or authority switch changes. V1 remains sole
+production representation authority.

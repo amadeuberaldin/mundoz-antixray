@@ -117,6 +117,22 @@ public final class MinecraftServerLevelRepresentationRuntime
                 : Optional.ofNullable(residencies.get(chunk));
     }
 
+    /** Latches scope only. No observation, binding acquisition, scheduling or output. */
+    public void requireCorrection(
+            ServerPlayer player, MinecraftRepresentationResidency expected, BlockPos position
+    ) {
+        requireExactResidency(player, expected);
+        expected.requireCorrection(position);
+    }
+
+    /** Conservatively expands required scope without changing protected capability. */
+    public void requireWholeChunkCorrection(
+            ServerPlayer player, MinecraftRepresentationResidency expected
+    ) {
+        requireExactResidency(player, expected);
+        expected.requireWholeChunkCorrection();
+    }
+
     /** Reserves only synchronous baseline work; does not create membership. */
     public boolean beginBaseline(
             ServerPlayer player, MinecraftRepresentationResidency expected,
@@ -165,7 +181,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         Objects.requireNonNull(expected, "expected");
         if (level.getServer() != server
                 || findResidency(player, expected.chunkPosition()).orElse(null) != expected) {
-            throw new IllegalStateException("Exact baseline residency is no longer owned");
+            throw new IllegalStateException("Exact residency is no longer owned");
         }
     }
 

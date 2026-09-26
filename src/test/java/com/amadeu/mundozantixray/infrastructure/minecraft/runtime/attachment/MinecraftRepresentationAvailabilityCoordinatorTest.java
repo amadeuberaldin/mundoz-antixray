@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.*;
 import static net.minecraft.server.level.FullChunkStatus.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -89,6 +90,10 @@ class MinecraftRepresentationAvailabilityCoordinatorTest {
         assertFalse(secondBinder.isCurrentBinding(oldSecond));
         assertEquals(MinecraftResidencySubjectBinder.State.CLOSED, firstBinder.state());
         assertEquals(MinecraftResidencySubjectBinder.State.CLOSED, secondBinder.state());
+        assertEquals(WHOLE_CHUNK, first.correctionObligation().scope());
+        assertEquals(WHOLE_CHUNK, second.correctionObligation().scope());
+        assertEquals(NONE, otherChunk.correctionObligation().scope());
+        assertEquals(NONE, other.correctionObligation().scope());
         assertTrue(first.protectedState().isEmpty());
         assertTrue(second.protectedState().isEmpty());
         assertSame(first, f.runtime.findResidency(f.player, CHUNK).orElseThrow());
@@ -115,6 +120,7 @@ class MinecraftRepresentationAvailabilityCoordinatorTest {
             assertEquals(Result.CHUNK_POISONED, loss(f));
             assertSame(oldResidency, f.runtime.findResidency(f.player, CHUNK).orElseThrow());
             assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY, oldResidency.state());
+            assertEquals(WHOLE_CHUNK, oldResidency.correctionObligation().scope());
         }
         assertEquals(MinecraftRepresentationTrackingAdapter.Result.ACCEPTED,
                 tracking.onTrackingRemoved(f.level, f.player, CHUNK));
@@ -122,6 +128,8 @@ class MinecraftRepresentationAvailabilityCoordinatorTest {
                 tracking.onTrackingAdded(f.level, f.player, CHUNK));
         var fresh = f.runtime.findResidency(f.player, CHUNK).orElseThrow();
         var freshBinding = bind(fresh);
+        assertEquals(ENDED, oldResidency.correctionObligation().scope());
+        assertEquals(NONE, fresh.correctionObligation().scope());
         assertNotSame(oldResidency, fresh);
         assertNotSame(oldBinding.occurrenceToken(), freshBinding.occurrenceToken());
         assertNotSame(oldBinding.subject(), freshBinding.subject());

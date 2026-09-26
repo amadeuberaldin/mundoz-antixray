@@ -1280,7 +1280,7 @@ commitment and the sole exact-recipient send; no constructor-failure seam is add
 
 V1 remains sole production client-visible representation authority. No delivery
 entry point, Mixin, event, section writer, or chunk-output integration is added.
-Production ordinary-update integration, correction obligations, terminal correction, section-wide
+Production ordinary-update integration, correction servicing, terminal correction, section-wide
 exposure accounting, binding work discovery, exclusive authority, and activation
 remain deferred. A future position-only caller must establish its binding through
 approved existing responsibilities; delivery adds no lookup, repair, rebinding,
@@ -1464,3 +1464,45 @@ absence, and the accountant plus existing disconnected delivery as the only main
 commitVisibility callers. No packet, writer, Mixin, V1, or existing delivery path changes.
 V1 remains the sole client-visible authority. Dynamic recovery, production accounting
 integration, and all other ADR 0011 activation gates remain separate work.
+
+
+## Disconnected Residency-Owned Correction Obligations
+
+Each `MinecraftRepresentationResidency` now owns an immutable correction scope,
+independent of its protected binder, disclosure lifecycle and baseline. Scope is
+`NONE`, `POSITIONS`, `WHOLE_CHUNK`, or `ENDED`. Positional scope contains copied,
+immutable absolute block positions in that residency's chunk; it retains no block
+state, capture, occurrence token, subject, binding or output authorization.
+
+`MinecraftServerLevelRepresentationRuntime.requireCorrection(player, expected, position)`
+and `requireWholeChunkCorrection(player, expected)` require the server thread and
+exact current level/player/residency ownership. They acquire no protected state and
+have no production callers. Duplicate latching is idempotent; positional work only
+expands. Whole-chunk promotion dominates positional work and cannot demote. Later
+occlusion, disclosure decisions and baseline changes cannot erase latched scope.
+Returned immutable snapshots describe scope only, never current output authority.
+
+The existing `makeVisibleOnly()` lifecycle boundary promotes to a conservative
+whole-chunk authoritative refresh before protected disposal. This also covers
+continuing residencies with no previously recorded positional work. Existing
+containment callers retain their failure semantics; no new event hook is added.
+Protected components remain disposable, FULL regain never reopens the residency,
+and `VISIBLE_ONLY` does not mean correction has been delivered.
+
+If cleanup fails while membership continues, the whole-chunk requirement survives
+under the existing failed-ownership semantics. It does not authorize recovery through
+failed ownership. Genuine exit/shutdown changes correction scope to `ENDED` before
+cleanup, including when `CLEANUP_FAILED` diagnostics remain. Uncertain binder releases
+are not retried. A genuine new residency starts independently at `NONE`; old references
+cannot latch work for it. Existing failed-binder diagnostic retention is unchanged.
+
+There is no serviced-work clearing API, scheduler, queue, deadline, attempt state,
+readiness check, packet construction or output in this slice. No latency bound is
+selected. Terminal promotion and exit use preallocated immutable scope values;
+positional expansion is published only after complete construction. Failures propagate
+without claiming successful latching or rolling back existing obligations.
+
+Scheduling, readiness, correction delivery, completion/failure correlation and the
+future restriction of hiding by pending required-visible work remain unimplemented.
+Disclosure commitment remains a separate irreversible accounting operation. V1 remains
+the sole client-visible authority; V2 correction state activates no representation output.

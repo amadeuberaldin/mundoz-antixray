@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.UUID;
 
+import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -200,6 +201,7 @@ class MinecraftServerRepresentationRuntimeTest {
         fixture.levelRuntime.endResidency(player, CHUNK);
 
         assertEquals(MinecraftRepresentationResidency.State.CLOSED, residency.state());
+        assertEquals(ENDED, residency.correctionObligation().scope());
         assertEquals(
                 ObservationResult.UNWATCHED,
                 observeDiamondDeparture(fixture, absolutePosition())
@@ -375,7 +377,10 @@ class MinecraftServerRepresentationRuntimeTest {
         assertTrue(visible.cleanupFailure().isEmpty());
         assertEquals(MinecraftRepresentationResidency.State.CLEANUP_FAILED, failed.state());
         assertTrue(failed.protectedState().isEmpty());
+        assertEquals(WHOLE_CHUNK, failed.correctionObligation().scope());
         assertEquals(1, failed.cleanupFailure().orElseThrow().cleanupAttempts());
+        fixture.levelRuntime.endResidency(failedPlayer, CHUNK);
+        assertEquals(ENDED, failed.correctionObligation().scope());
         assertEquals(MinecraftServerLevelRepresentationRuntime.State.FAILED, fixture.levelRuntime.state());
         assertEquals(1, fixture.levelRuntime.failedResidencyCleanups().size());
     }
@@ -389,6 +394,7 @@ class MinecraftServerRepresentationRuntimeTest {
         fixture.levelRuntime.endResidency(player, CHUNK);
         assertTrue(fixture.levelRuntime.findResidency(player, CHUNK).isEmpty());
         assertEquals(MinecraftRepresentationResidency.State.CLEANUP_FAILED, residency.state());
+        assertEquals(ENDED, residency.correctionObligation().scope());
         assertEquals(1, residency.cleanupFailure().orElseThrow().cleanupAttempts());
         assertSame(residency, fixture.levelRuntime.failedResidencyCleanups().getFirst().residency());
         fixture.levelRuntime.fail();
@@ -430,6 +436,7 @@ class MinecraftServerRepresentationRuntimeTest {
 
         assertEquals(MinecraftResidencySubjectBinder.State.CLOSED, binder.state());
         assertEquals(MinecraftRepresentationResidency.State.CLOSED, residency.state());
+        assertEquals(ENDED, residency.correctionObligation().scope());
         assertEquals(MinecraftServerLevelAuthoritativeMutationObserver.State.CLOSED,
                 observer.state());
         assertEquals(MinecraftServerLevelRepresentationRuntime.State.CLOSED,

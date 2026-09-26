@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.*;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAttachment.State;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,7 +74,10 @@ class MinecraftPlayerRemovalCleanupTest {
     void skippedChunkRemovalClosesEveryRemainingChunkForExactPlayer(int chunks) {
         var first = runtime.beginResidency(player, CHUNK);
         var second = chunks == 2 ? runtime.beginResidency(player, OTHER) : first;
+        runtime.requireWholeChunkCorrection(player, first);
         adapter.removePlayerWithCleanup(level, player, () -> {});
+        assertEquals(ENDED, first.correctionObligation().scope());
+        assertEquals(ENDED, second.correctionObligation().scope());
         assertEquals(MinecraftRepresentationResidency.State.CLOSED, first.state());
         assertEquals(MinecraftRepresentationResidency.State.CLOSED, second.state());
         assertTrue(runtime.findResidency(player, CHUNK).isEmpty());

@@ -3,14 +3,18 @@ package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership;
 import com.amadeu.mundozantixray.application.representation.RepresentationDisclosureLifecycle;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
-/** Owns protected state for one actual player/chunk tracking residency. */
+/** Owns protected components and independent correction scope for one tracking residency. */
 public final class MinecraftRepresentationResidency {
     private final ChunkPos chunkPosition;
+    private CorrectionObligation correctionObligation = CorrectionObligation.NONE;
     private MinecraftResidencySubjectBinder subjectBinder;
     private MinecraftResidencySubjectBinder failedCleanupBinder;
     private RepresentationDisclosureLifecycle disclosureLifecycle;
@@ -40,6 +44,37 @@ public final class MinecraftRepresentationResidency {
 
     public ChunkPos chunkPosition() {
         return chunkPosition;
+    }
+
+    /** Immutable scope information only; never evidence of readiness or output authority. */
+    public CorrectionObligation correctionObligation() {
+        return correctionObligation;
+    }
+
+    void requireCorrection(BlockPos position) {
+        requireCorrectionOwnership();
+        BlockPos absolute = Objects.requireNonNull(position, "position").immutable();
+        if (!chunkPosition.contains(absolute)) {
+            throw new IllegalArgumentException("Correction position is outside residency chunk");
+        }
+        if (correctionObligation.scope() == CorrectionObligation.Scope.WHOLE_CHUNK
+                || correctionObligation.positions().contains(absolute)) return;
+        Set<BlockPos> expanded = new HashSet<>(correctionObligation.positions());
+        expanded.add(absolute);
+        correctionObligation = new CorrectionObligation(
+                CorrectionObligation.Scope.POSITIONS, Set.copyOf(expanded));
+    }
+
+    void requireWholeChunkCorrection() {
+        requireCorrectionOwnership();
+        correctionObligation = CorrectionObligation.WHOLE_CHUNK;
+    }
+
+    private void requireCorrectionOwnership() {
+        if (correctionObligation.scope() == CorrectionObligation.Scope.ENDED
+                || (state != State.OPEN_PROTECTED && state != State.VISIBLE_ONLY)) {
+            throw new IllegalStateException("Residency cannot accept correction work: " + state);
+        }
     }
 
     public State state() {
@@ -102,11 +137,15 @@ public final class MinecraftRepresentationResidency {
             return CleanupResult.FAILED;
         }
 
+        // Publish the stronger scope before cleanup can fail or discard protected evidence.
+        correctionObligation = CorrectionObligation.WHOLE_CHUNK;
         state = State.VISIBLE_ONLY;
         return discardProtectedState();
     }
 
     CleanupResult close() {
+        // Genuine exit ends delivery ownership even when cleanup diagnostics must survive.
+        correctionObligation = CorrectionObligation.ENDED;
         if (state == State.CLOSED) {
             return CleanupResult.COMPLETE;
         }
@@ -147,6 +186,38 @@ public final class MinecraftRepresentationResidency {
         failedCleanupBinder = binder;
         state = State.CLEANUP_FAILED;
         return CleanupResult.FAILED;
+    }
+
+    /**
+     * Required correction scope, independent of disclosure and protected components.
+     * Retained snapshots describe past scope only. No servicing/completion operation exists.
+     */
+    public static final class CorrectionObligation {
+        private static final CorrectionObligation NONE = new CorrectionObligation(Scope.NONE, Set.of());
+        private static final CorrectionObligation WHOLE_CHUNK =
+                new CorrectionObligation(Scope.WHOLE_CHUNK, Set.of());
+        private static final CorrectionObligation ENDED = new CorrectionObligation(Scope.ENDED, Set.of());
+
+        private final Scope scope;
+        private final Set<BlockPos> positions;
+
+        private CorrectionObligation(Scope scope, Set<BlockPos> positions) {
+            this.scope = scope;
+            this.positions = positions;
+        }
+
+        public Scope scope() {
+            return scope;
+        }
+
+        /** Empty for NONE, WHOLE_CHUNK and ENDED; consult scope before interpreting. */
+        public Set<BlockPos> positions() {
+            return positions;
+        }
+
+        public enum Scope {
+            NONE, POSITIONS, WHOLE_CHUNK, ENDED
+        }
     }
 
     public enum State {

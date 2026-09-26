@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.*;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.ACCEPTED;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.INACTIVE;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationTrackingAdapter.Result.OWNERSHIP_REVOKED;
@@ -129,9 +130,12 @@ class MinecraftRepresentationTrackingAdapterTest {
         Fixture fixture = activeFixture();
         add(fixture);
         MinecraftRepresentationResidency old = residency(fixture);
+        fixture.runtime.requireWholeChunkCorrection(fixture.player, old);
         remove(fixture);
         assertEquals(ACCEPTED, add(fixture));
         assertNotSame(old, residency(fixture));
+        assertEquals(ENDED, old.correctionObligation().scope());
+        assertEquals(NONE, residency(fixture).correctionObligation().scope());
         assertEquals(MinecraftRepresentationResidency.State.CLOSED, old.state());
     }
 

@@ -312,7 +312,7 @@ return `false`; structural failures and handoff exceptions propagate unchanged.
 No prepared result is retained or reused asynchronously.
 
 The component has zero production callers. V1 remains sole production representation
-authority. Production ordinary-update integration, correction obligations, terminal correction,
+authority. Production ordinary-update integration, correction servicing, terminal correction,
 section-wide exposure accounting, binding work discovery, chunk-output integration,
 exclusive authority, and activation remain deferred. No writer or section serialization
 is involved.
@@ -368,7 +368,7 @@ Tokenless unprotected/air capture returns UNPROTECTED_NO_COMMITMENT without touc
 an old subject or acquiring one. Exact continuing VISIBLE_ONLY returns TERMINAL_VISIBLE_ONLY
 without accessing disposed protected components. That result only classifies terminal
 capability; it does not authorize a correction, report delivery, or satisfy an obligation.
-Independent correction obligations/recovery remain unimplemented. In particular,
+Independent correction scope is implemented below; servicing/recovery remain unimplemented. In particular,
 protected capture can be unavailable after terminal watch disposal.
 
 CLOSED/ended residency and stale/missing binding reject ordinarily. Current-binding
@@ -384,3 +384,27 @@ capture, including across a same-identity property change, remains unsupported.
 Prepared-position delivery retains its separate exposure-classification contract.
 V1 remains the sole client-visible authority; packets, writers, Mixins, preparation,
 legacy behavior, and production output paths are unchanged.
+
+
+## Disconnected Residency-Owned Correction Obligations
+
+`MinecraftRepresentationResidency` owns immutable correction scope separately from
+protected components: `NONE`, `POSITIONS`, `WHOLE_CHUNK`, or `ENDED`. Positions are
+copied absolute coordinates; no world state, capture, binding, subject or output
+permission is retained. Exact-owner, server-thread level-runtime operations latch
+positions or promote to whole-chunk refresh. They have no production callers.
+
+Positional latching is an idempotent union. Whole-chunk scope dominates positions
+and never demotes. Existing terminal containment promotes scope before discarding
+protected components, including when binder cleanup fails. This records outstanding
+work; it does not claim correction delivery or authorize failed-owner recovery.
+
+Genuine exit/shutdown ends correction ownership even when `CLEANUP_FAILED`
+diagnostics survive. Reentry starts independently at `NONE`. Existing failed-binder
+diagnostics and cleanup failure escalation remain unchanged.
+
+There is no service/completion operation, scheduler, deadline, readiness check or
+output. No latency bound is selected, and V1 remains the sole client-visible authority.
+See [runtime readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md#disconnected-residency-owned-correction-obligations)
+for the lifecycle and failure contract. Servicing, terminal delivery and future
+hiding restrictions based on pending required-visible work remain unimplemented.

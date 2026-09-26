@@ -269,7 +269,7 @@ only when a reviewed runtime caller demonstrates their exact contract.
 - runtime caller and performance validation for observation path collection;
 - production use of current-binding preparation and immediate binding freshness/rebinding;
 - production orchestration of implemented reveal policies and disclosure lifecycle;
-- production position-delivery integration and ordinary-update disclosure accounting;
+- production position-delivery and authoritative-update accounting integration;
 - bounded dynamic correction, including terminal VISIBLE_ONLY recovery;
 - lifecycle integration above the implemented inactive section writer;
 - complete packet/runtime validation beyond existing section and compression fixtures;
@@ -1280,7 +1280,7 @@ commitment and the sole exact-recipient send; no constructor-failure seam is add
 
 V1 remains sole production client-visible representation authority. No delivery
 entry point, Mixin, event, section writer, or chunk-output integration is added.
-Ordinary-update accounting, correction obligations, terminal correction, section-wide
+Production ordinary-update integration, correction obligations, terminal correction, section-wide
 exposure accounting, binding work discovery, exclusive authority, and activation
 remain deferred. A future position-only caller must establish its binding through
 approved existing responsibilities; delivery adds no lookup, repair, rebinding,
@@ -1354,8 +1354,113 @@ accept, own, serialize or send packets. A focused test constructs
 `new ClientboundBlockUpdatePacket(capture.position(), capture.state())` and proves
 exact retained immutable position and concrete state without the world-reading constructor.
 
-Recipient accounting remains unimplemented. There is no recipient lookup, binding,
-rebinding, baseline/interest acquisition, policy/replacement/reveal evaluation,
-disclosure commitment, output, queue or capture retention. No production caller,
+Recipient accounting is implemented separately below. Capture itself performs no recipient
+lookup, binding, rebinding, baseline/interest acquisition, policy/replacement/reveal
+evaluation, disclosure commitment, output, queue or capture retention. No production caller,
 Mixin, V1, writer, full-chunk path or authority switch changes. V1 remains sole
 production representation authority.
+
+
+## Inactive Recipient-Local Authoritative Exposure Accountant
+
+`MinecraftAuthoritativeExposureAccountant` is stateless and has zero production callers:
+
+```java
+AccountingResult accountAuthoritativeExposure(
+        AuthoritativeBlockUpdateCapture capture,
+        ServerPlayer player,
+        MinecraftRepresentationResidency expectedResidency,
+        Optional<BoundCandidate> binding)
+```
+
+The input must be successful capture evidence from the same uninterrupted synchronous
+server-thread operation. The accountant consumes captured position/state/token directly;
+it never rereads mutable block state to reconstruct provenance. Capture's package-scoped
+`origin()` and `hasCurrentCandidate()` are the entire internal seam. The latter checks
+retained candidate association using non-loading getChunkNow/FULL checks, without
+exposing the candidate publicly or extending capture lifetime. No public ownership
+getter, new occurrence/disclosure primitive, epoch, durable permit, or result retention
+is introduced.
+
+### Admission and outcomes
+
+Exact origin runtime, server attachment/root, level, and active mutation observer must
+remain operational. The player must belong to the captured level, the residency must
+cover the captured position, and identity-based lookup must return that exact residency.
+A genuine CLOSED old residency rejects before following a departed player; exit/reentry
+never substitutes a fresh residency. Missing otherwise-open membership is structural.
+
+| Result | Meaning |
+| --- | --- |
+| PROTECTED_VISIBILITY_COMMITTED | Exact current recipient subject committed visible, including idempotent recommitment. |
+| UNPROTECTED_NO_COMMITMENT | Valid tokenless unprotected/air capture and recipient association; no subject touched. |
+| TERMINAL_VISIBLE_ONLY | Exact continuing residency is terminal; protected accounting is inapplicable. No correction delivery or obligation completion is claimed. |
+| Rejected.RESIDENCY_ENDED | Old residency genuinely ended. |
+| Rejected.MISSING_BINDING | Protected accounting lacks a supplied binding; none is acquired. |
+| Rejected.STALE_BINDING | Healthy continuity does not validate the supplied local binding. |
+| Rejected.CANDIDATE_UNAVAILABLE | Retained candidate is already unavailable at accounting admission. |
+
+Terminal classification precedes protected-component access and candidate readiness:
+it states only terminal residency capability, not current authoritative output readiness.
+Neither tokenless nor terminal results manufacture subjects or commit old subjects.
+Independent terminal correction/recovery remains unimplemented. A protected capture
+still requires an existing current watch, which may be absent after terminal disposal;
+this accountant does not solve that separate recovery boundary.
+
+### Protected commitment
+
+OPEN_PROTECTED requires the exact usable residency-owned binder and disclosure lifecycle.
+Owned-watch continuity is checked before treating missing/stale binding as ordinary work.
+The supplied absolute/local position must match capture. `isCurrentBinding` validates
+recipient-local subject ownership and current occurrence; only then are capture token
+identity and mapped protected identity compared. Mapped identity is obtained from the
+captured immutable state, never another world read.
+
+Ownership, exact membership, protected components, continuity, and binding currentness
+are checked again immediately before commitment, including ownership/component checks
+after collaborator queries. Baseline completeness is not consulted: it is a hiding
+prerequisite, not a prerequisite for committing an existing current binding visible.
+No observation, replacement, preparation, `approve`, baseline/binding acquisition,
+rebinding, or subject creation participates.
+
+`disclosure.commitVisibility(binding.subject())` is the first normal irreversible
+recipient-local effect. Normal return yields PROTECTED_VISIBILITY_COMMITTED. Exceptions
+prevent a success result; an already-performed commitment is never compensated. Later
+encoding/send/output failures cannot roll it back. No post-commit world reread or receipt
+acknowledgment is required. Structural containment may itself revoke capability before
+commitment on failing paths.
+
+Commitment remains occurrence/subject-based. O1 -> O2 and A -> air -> A make old bindings
+stale; current captures cannot commit their old subjects. Same protected identity property
+changes before capture preserve token/subject, and accounting uses the exact newly
+captured state. Tokens are not concrete-state versions: a capture retained across mutation,
+yielding, task pumping, callbacks, scheduling, or asynchronous delay is unsupported.
+Repeated checks cannot prove arbitrary reentrancy safe or repair historical evidence.
+
+### Failure scopes and separation
+
+Invalidated continuity or a binding still claiming currentness while contradicting
+trustworthy same-operation capture uses existing chunk invalidation/poisoning and throws.
+Missing owned watches, missing/unusable OPEN components, component replacement, or lost
+exact ownership use existing attachment-first broader failure and throw. Cleanup failure
+escalates through that same policy. Only containment and null protected-component invariant
+handling have narrow RuntimeException handling; unexpected query/collaborator exceptions
+and fatal Errors propagate. Baseline-specific local containment is never repurposed.
+Unaccounted candidate drift after admission is structural; already-completed normal
+terminal containment instead returns the terminal classification.
+
+Accounting results are immediate operation-local facts, not reusable output permissions.
+Future output must still own exact connection admission and consume the captured values
+without breaking the synchronous lifetime. Prepared-position delivery remains separate:
+its own preparer evidence decides whether selected concrete representation exposes the
+subject, including replacements equal to authoritative state. An explicitly authoritative
+accounting call needs no exposure flag and must not be used for a distinct hidden replacement.
+
+Focused tests cover recipient isolation, no baseline requirement, tokenless and terminal
+paths, exact associations, stale occurrences, property changes, structural contradictions,
+revocation during queries, failure propagation, and no world reconstruction/acquisition.
+Compiled-reference tests enforce zero production accountant callers, forbidden-operation
+absence, and the accountant plus existing disconnected delivery as the only main-source
+commitVisibility callers. No packet, writer, Mixin, V1, or existing delivery path changes.
+V1 remains the sole client-visible authority. Dynamic recovery, production accounting
+integration, and all other ADR 0011 activation gates remain separate work.

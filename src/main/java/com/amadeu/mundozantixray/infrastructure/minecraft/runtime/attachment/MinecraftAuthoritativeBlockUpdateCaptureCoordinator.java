@@ -123,6 +123,13 @@ public final class MinecraftAuthoritativeBlockUpdateCaptureCoordinator {
         public BlockPos position() { return position; }
         public BlockState state() { return state; }
         public Optional<AuthoritativeOccurrenceToken> occurrenceToken() { return occurrenceToken; }
+
+        // Only the adjacent accountant consumes provenance; no public ownership capability.
+        MinecraftServerLevelRepresentationRuntime origin() { return origin; }
+
+        boolean hasCurrentCandidate() {
+            return candidate.getPos().contains(position) && live(origin.level(), candidate);
+        }
     }
 
     private static boolean live(ServerLevel level, LevelChunk candidate) {

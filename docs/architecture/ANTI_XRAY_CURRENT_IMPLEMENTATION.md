@@ -312,7 +312,7 @@ return `false`; structural failures and handoff exceptions propagate unchanged.
 No prepared result is retained or reused asynchronously.
 
 The component has zero production callers. V1 remains sole production representation
-authority. Ordinary-update accounting, correction obligations, terminal correction,
+authority. Production ordinary-update integration, correction obligations, terminal correction,
 section-wide exposure accounting, binding work discovery, chunk-output integration,
 exclusive authority, and activation remain deferred. No writer or section serialization
 is involved.
@@ -340,6 +340,47 @@ Capture is operation-local evidence, not durable freshness or authorization. Fut
 packet construction must consume the captured position/state directly within an
 audited uninterrupted synchronous capture -> packet construction -> recipient
 accounting -> handoff operation. Capture constructs no packet and retains no result.
-Recipient accounting remains unimplemented. There is no binding, baseline or interest
-acquisition, disclosure commitment, policy evaluation, world mutation/loading, or
-output. V1 remains the sole production representation authority.
+The disconnected recipient accountant below consumes capture evidence. Capture itself
+performs no binding, baseline or interest acquisition, disclosure commitment, policy
+evaluation, world mutation/loading, or output. V1 remains the sole production
+representation authority.
+
+
+## Inactive Recipient-Local Authoritative Exposure Accounting
+
+`MinecraftAuthoritativeExposureAccountant.accountAuthoritativeExposure(capture,
+player, expectedResidency, Optional<BoundCandidate>)` accounts an already-selected
+authoritative exposure for one exact existing recipient residency. It has zero
+production callers and performs no output. Capture exposes only package-scoped
+origin access and a non-loading candidate-association check to this adjacent consumer;
+its public position/state/token payload is unchanged.
+
+Healthy exact origin/attachment/root/level/observer ownership and exact player/residency
+membership are required. For protected capture in OPEN_PROTECTED, existing binder
+continuity, exact local subject ownership, current binding, captured position,
+protected identity, and token identity must agree. Ownership/components/currentness
+are checked again before `commitVisibility(subject)`, the sole normal irreversible
+accounting effect. Already-visible commitment is idempotent and never rolled back
+because later output fails. Baseline completeness, observation, replacement selection,
+preparation, and `approve` are unnecessary for conservative authoritative commitment.
+
+Tokenless unprotected/air capture returns UNPROTECTED_NO_COMMITMENT without touching
+an old subject or acquiring one. Exact continuing VISIBLE_ONLY returns TERMINAL_VISIBLE_ONLY
+without accessing disposed protected components. That result only classifies terminal
+capability; it does not authorize a correction, report delivery, or satisfy an obligation.
+Independent correction obligations/recovery remain unimplemented. In particular,
+protected capture can be unavailable after terminal watch disposal.
+
+CLOSED/ended residency and stale/missing binding reject ordinarily. Current-binding
+contradiction with trustworthy same-operation capture or invalidated continuity uses
+existing chunk containment. Missing owned watches and unusable/replaced ownership
+use existing broader failure. Structural failures throw; unexpected exceptions and
+fatal Errors propagate. No baseline-specific containment is reused.
+
+Capture and accounting must remain one uninterrupted synchronous server-thread operation.
+No capture-state reconstruction or world block reread occurs. Results are operation-local
+accounting facts, never retained output authority or evidence of receipt. A delayed
+capture, including across a same-identity property change, remains unsupported.
+Prepared-position delivery retains its separate exposure-classification contract.
+V1 remains the sole client-visible authority; packets, writers, Mixins, preparation,
+legacy behavior, and production output paths are unchanged.

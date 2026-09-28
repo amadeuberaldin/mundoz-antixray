@@ -11,7 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,10 +26,14 @@ public final class MinecraftServerLevelRepresentationRuntime
     private final ServerLevel level;
     private final MinecraftAuthoritativeOccurrenceTracker occurrenceTracker;
     private final MinecraftServerLevelAuthoritativeMutationObserver mutationObserver;
-    private final Map<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>>
+    private final Map<ServerPlayer, PlayerResidencies>
             playerResidencies = new IdentityHashMap<>();
     private final List<FailedResidencyCleanup> failedResidencyCleanups =
             new ArrayList<>();
+    private final LinkedHashSet<PlayerResidencies> correctionOrder = new LinkedHashSet<>();
+    private boolean correctionStepActive;
+    private long lastCorrectionTime = -1;
+    private int activeCorrectionAttempts;
     private State state = State.ACTIVE;
 
     MinecraftServerLevelRepresentationRuntime(
@@ -89,8 +94,13 @@ public final class MinecraftServerLevelRepresentationRuntime
         requireServerThread();
         ServerPlayer requiredPlayer = requirePlayerInLevel(player);
         ChunkPos chunk = immutableValidChunk(chunkPosition);
-        Map<ChunkPos, MinecraftRepresentationResidency> residencies =
-                playerResidencies.computeIfAbsent(requiredPlayer, ignored -> new HashMap<>());
+        PlayerResidencies owned = playerResidencies.get(requiredPlayer);
+        if (owned == null) {
+            owned = new PlayerResidencies(requiredPlayer);
+            playerResidencies.put(requiredPlayer, owned);
+            correctionOrder.add(owned);
+        }
+        Map<ChunkPos, MinecraftRepresentationResidency> residencies = owned.residencies;
         if (residencies.containsKey(chunk)) {
             throw new IllegalStateException(
                     "Representation residency already exists: " + chunk
@@ -110,8 +120,8 @@ public final class MinecraftServerLevelRepresentationRuntime
         requireServerThread();
         ServerPlayer requiredPlayer = Objects.requireNonNull(player, "player");
         ChunkPos chunk = immutableValidChunk(chunkPosition);
-        Map<ChunkPos, MinecraftRepresentationResidency> residencies =
-                playerResidencies.get(requiredPlayer);
+        PlayerResidencies owned = playerResidencies.get(requiredPlayer);
+        Map<ChunkPos, MinecraftRepresentationResidency> residencies = owned == null ? null : owned.residencies;
         return residencies == null
                 ? Optional.empty()
                 : Optional.ofNullable(residencies.get(chunk));
@@ -131,6 +141,134 @@ public final class MinecraftServerLevelRepresentationRuntime
     ) {
         requireExactResidency(player, expected);
         expected.requireWholeChunkCorrection();
+    }
+
+    /** Experimental service-time inputs, not production configuration or latency guarantees. */
+    public void requireCorrection(ServerPlayer player, MinecraftRepresentationResidency expected,
+                                  BlockPos position, MinecraftRepresentationResidency.CorrectionTiming timing) {
+        requireExactResidency(player, expected);
+        expected.requireCorrection(position, Objects.requireNonNull(timing, "timing"));
+    }
+
+    public void requireWholeChunkCorrection(ServerPlayer player, MinecraftRepresentationResidency expected,
+                                            MinecraftRepresentationResidency.CorrectionTiming timing) {
+        requireExactResidency(player, expected);
+        expected.requireWholeChunkCorrection(Objects.requireNonNull(timing, "timing"));
+    }
+
+    public void examineCorrection(ServerPlayer player, MinecraftRepresentationResidency expected,
+                                  long now, long proposedDeadline) {
+        requireExactResidency(player, expected);
+        requireCorrectionTime(now);
+        expected.examineCorrection(now, proposedDeadline);
+    }
+
+    public Optional<MinecraftRepresentationResidency.CorrectionAttempt> claimCorrection(
+            ServerPlayer player, MinecraftRepresentationResidency expected, int positionLimit) {
+        requireExactResidency(player, expected);
+        var attempt = expected.claimCorrection(positionLimit);
+        if (attempt.isPresent()) activeCorrectionAttempts++;
+        return attempt;
+    }
+
+    /** Ended old residencies and obsolete attempts cannot affect current ownership. */
+    public boolean completeCorrection(ServerPlayer player, MinecraftRepresentationResidency expected,
+                                      MinecraftRepresentationResidency.CorrectionAttempt attempt,
+                                      MinecraftRepresentationResidency.CorrectionOutcome outcome) {
+        requireServerThread();
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(expected, "expected");
+        Objects.requireNonNull(attempt, "attempt");
+        Objects.requireNonNull(outcome, "outcome");
+        if (expected.correctionSummary().scope()
+                == MinecraftRepresentationResidency.CorrectionObligation.Scope.ENDED) return false;
+        requireExactResidency(player, expected);
+        boolean applied = expected.completeCorrection(attempt, outcome);
+        if (applied) activeCorrectionAttempts--;
+        return applied;
+    }
+
+    /** Validate the owned server before consulting any attachment obtained from the level. */
+    public void requireCorrectionServerThread() {
+        requireServerThread();
+        if (level.getServer() != server) throw new IllegalStateException("Correction level server was replaced");
+    }
+
+    public void beginCorrectionStep(long now) {
+        requireServerThread();
+        requireActive();
+        if (correctionStepActive) throw new IllegalStateException("Nested correction service step");
+        requireCorrectionTime(now);
+        correctionStepActive = true;
+    }
+
+    public void endCorrectionStep() {
+        requireServerThread();
+        correctionStepActive = false;
+    }
+
+    private void requireCorrectionTime(long now) {
+        if (now < 0 || now < lastCorrectionTime) throw new IllegalArgumentException("Service time moved backwards");
+        lastCorrectionTime = now;
+    }
+
+    public int correctionPlayerCount() {
+        requireServerThread();
+        requireActive();
+        return correctionOrder.size();
+    }
+
+    public int activeCorrectionAttempts() {
+        requireServerThread();
+        requireActive();
+        return activeCorrectionAttempts;
+    }
+
+    /** Bounded membership traversal, not a queue of obligations. New members enter at the tail. */
+    public Optional<CorrectionTurn> nextCorrectionTurn(int residencyLimit) {
+        requireServerThread();
+        requireActive();
+        if (!correctionStepActive) throw new IllegalStateException("No correction service step");
+        if (residencyLimit <= 0) throw new IllegalArgumentException("Nonpositive traversal limit");
+        if (correctionOrder.isEmpty()) return Optional.empty();
+        PlayerResidencies owned = correctionOrder.getFirst();
+        correctionOrder.addLast(owned);
+        List<MinecraftRepresentationResidency> candidates = new ArrayList<>();
+        var iterator = owned.residencies.values().iterator();
+        while (candidates.size() < residencyLimit && iterator.hasNext()) candidates.add(iterator.next());
+        return Optional.of(new CorrectionTurn(owned.player, List.copyOf(candidates), owned.deadlineSelections));
+    }
+
+    /** Advances only the exact current member; late traversal results cannot rotate a reentry. */
+    public void rotateCorrectionResidency(ServerPlayer player, MinecraftRepresentationResidency expected) {
+        requireServerThread();
+        requireActive();
+        PlayerResidencies owned = playerResidencies.get(Objects.requireNonNull(player, "player"));
+        if (owned != null && owned.residencies.get(expected.chunkPosition()) == expected) {
+            owned.residencies.putLast(expected.chunkPosition(), expected);
+        }
+    }
+
+    public void recordCorrectionSelection(ServerPlayer player, boolean fair) {
+        requireServerThread();
+        requireActive();
+        PlayerResidencies owned = playerResidencies.get(player);
+        if (owned != null) owned.deadlineSelections = fair ? 0
+                : owned.deadlineSelections == Integer.MAX_VALUE ? Integer.MAX_VALUE : owned.deadlineSelections + 1;
+    }
+
+    private void endCorrectionAttempt(MinecraftRepresentationResidency residency) {
+        if (residency.hasActiveCorrectionAttempt()) activeCorrectionAttempts--;
+    }
+
+    public record CorrectionTurn(ServerPlayer player, List<MinecraftRepresentationResidency> residencies,
+                                 int deadlineSelections) { }
+
+    private static final class PlayerResidencies {
+        private final ServerPlayer player;
+        private final LinkedHashMap<ChunkPos, MinecraftRepresentationResidency> residencies = new LinkedHashMap<>();
+        private int deadlineSelections;
+        private PlayerResidencies(ServerPlayer player) { this.player = player; }
     }
 
     /** Reserves only synchronous baseline work; does not create membership. */
@@ -190,8 +328,8 @@ public final class MinecraftServerLevelRepresentationRuntime
         requireServerThread();
         ServerPlayer requiredPlayer = Objects.requireNonNull(player, "player");
         ChunkPos chunk = immutableValidChunk(chunkPosition);
-        Map<ChunkPos, MinecraftRepresentationResidency> residencies =
-                playerResidencies.get(requiredPlayer);
+        PlayerResidencies owned = playerResidencies.get(requiredPlayer);
+        Map<ChunkPos, MinecraftRepresentationResidency> residencies = owned == null ? null : owned.residencies;
         MinecraftRepresentationResidency residency = residencies == null
                 ? null
                 : residencies.remove(chunk);
@@ -200,8 +338,10 @@ public final class MinecraftServerLevelRepresentationRuntime
         }
         if (residencies.isEmpty()) {
             playerResidencies.remove(requiredPlayer);
+            correctionOrder.remove(owned);
         }
 
+        endCorrectionAttempt(residency);
         if (residency.close() == MinecraftRepresentationResidency.CleanupResult.FAILED) {
             recordCleanupFailure(requiredPlayer, chunk, residency);
             failInternal();
@@ -212,9 +352,9 @@ public final class MinecraftServerLevelRepresentationRuntime
     public void closeAllForPlayerIncarnation(ServerPlayer player) {
         requireServerThread();
         ServerPlayer requiredPlayer = Objects.requireNonNull(player, "player");
-        Map<ChunkPos, MinecraftRepresentationResidency> residencies =
-                playerResidencies.remove(requiredPlayer);
-        if (residencies != null && !closeResidencies(requiredPlayer, residencies)) {
+        PlayerResidencies owned = playerResidencies.remove(requiredPlayer);
+        correctionOrder.remove(owned);
+        if (owned != null && !closeResidencies(requiredPlayer, owned.residencies)) {
             failInternal();
         }
     }
@@ -238,9 +378,9 @@ public final class MinecraftServerLevelRepresentationRuntime
         requireServerThread();
         ChunkPos chunk = immutableValidChunk(chunkPosition);
         boolean cleanupComplete = true;
-        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+        for (Map.Entry<ServerPlayer, PlayerResidencies> entry
                 : playerResidencies.entrySet()) {
-            MinecraftRepresentationResidency residency = entry.getValue().get(chunk);
+            MinecraftRepresentationResidency residency = entry.getValue().residencies.get(chunk);
             if (residency != null
                     && residency.state()
                     == MinecraftRepresentationResidency.State.OPEN_PROTECTED
@@ -291,9 +431,9 @@ public final class MinecraftServerLevelRepresentationRuntime
             return;
         }
         state = State.FAILED;
-        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+        for (Map.Entry<ServerPlayer, PlayerResidencies> entry
                 : playerResidencies.entrySet()) {
-            for (MinecraftRepresentationResidency residency : entry.getValue().values()) {
+            for (MinecraftRepresentationResidency residency : entry.getValue().residencies.values()) {
                 if (residency.state()
                         == MinecraftRepresentationResidency.State.OPEN_PROTECTED) {
                     if (residency.makeVisibleOnly()
@@ -312,11 +452,12 @@ public final class MinecraftServerLevelRepresentationRuntime
 
     private boolean closeAllResidencies() {
         boolean complete = true;
-        for (Map.Entry<ServerPlayer, Map<ChunkPos, MinecraftRepresentationResidency>> entry
+        for (Map.Entry<ServerPlayer, PlayerResidencies> entry
                 : playerResidencies.entrySet()) {
-            complete &= closeResidencies(entry.getKey(), entry.getValue());
+            complete &= closeResidencies(entry.getKey(), entry.getValue().residencies);
         }
         playerResidencies.clear();
+        correctionOrder.clear();
         return complete;
     }
 
@@ -328,6 +469,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         for (Map.Entry<ChunkPos, MinecraftRepresentationResidency> entry
                 : residencies.entrySet()) {
             MinecraftRepresentationResidency residency = entry.getValue();
+            endCorrectionAttempt(residency);
             if (residency.close()
                     == MinecraftRepresentationResidency.CleanupResult.FAILED) {
                 recordCleanupFailure(player, entry.getKey(), residency);

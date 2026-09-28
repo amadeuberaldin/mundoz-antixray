@@ -368,8 +368,8 @@ Tokenless unprotected/air capture returns UNPROTECTED_NO_COMMITMENT without touc
 an old subject or acquiring one. Exact continuing VISIBLE_ONLY returns TERMINAL_VISIBLE_ONLY
 without accessing disposed protected components. That result only classifies terminal
 capability; it does not authorize a correction, report delivery, or satisfy an obligation.
-Independent correction scope is implemented below; servicing/recovery remain unimplemented. In particular,
-protected capture can be unavailable after terminal watch disposal.
+Independent correction scope and a manual fake service are implemented below; real
+servicing/recovery remain unimplemented. In particular, protected capture can be unavailable after terminal watch disposal.
 
 CLOSED/ended residency and stale/missing binding reject ordinarily. Current-binding
 contradiction with trustworthy same-operation capture or invalidated continuity uses
@@ -388,14 +388,14 @@ legacy behavior, and production output paths are unchanged.
 
 ## Disconnected Residency-Owned Correction Obligations
 
-`MinecraftRepresentationResidency` owns immutable correction scope separately from
+`MinecraftRepresentationResidency` exposes immutable correction-scope snapshots separately from
 protected components: `NONE`, `POSITIONS`, `WHOLE_CHUNK`, or `ENDED`. Positions are
 copied absolute coordinates; no world state, capture, binding, subject or output
 permission is retained. Exact-owner, server-thread level-runtime operations latch
 positions or promote to whole-chunk refresh. They have no production callers.
 
-Positional latching is an idempotent union. Whole-chunk scope dominates positions
-and never demotes. Existing terminal containment promotes scope before discarding
+Pending positional latching is an idempotent union. Whole-chunk scope dominates positions
+and never demotes to positional work. Existing terminal containment promotes scope before discarding
 protected components, including when binder cleanup fails. This records outstanding
 work; it does not claim correction delivery or authorize failed-owner recovery.
 
@@ -403,8 +403,38 @@ Genuine exit/shutdown ends correction ownership even when `CLEANUP_FAILED`
 diagnostics survive. Reentry starts independently at `NONE`. Existing failed-binder
 diagnostics and cleanup failure escalation remain unchanged.
 
-There is no service/completion operation, scheduler, deadline, readiness check or
-output. No latency bound is selected, and V1 remains the sole client-visible authority.
-See [runtime readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md#disconnected-residency-owned-correction-obligations)
-for the lifecycle and failure contract. Servicing, terminal delivery and future
-hiding restrictions based on pending required-visible work remain unimplemented.
+## Disconnected Correction Attempt and Service Core
+
+Correction state now separates pending scope from one immutable claimed scope and
+an opaque active attempt. Outstanding work is their union. Exact-owner operations
+on the level runtime claim bounded positional subsets or one whole-chunk scope;
+only the exact active attempt can report success or failure. Re-latching a claimed
+position adds new pending work, so old success cannot erase it. Failure restores the
+claim; duplicate/stale completion changes nothing. A whole-chunk attempt is all-or-nothing:
+any subsequent requirement during it preserves pending whole-chunk work. Success
+never restores protected capability. Exit ends both pending and claimed ownership.
+No numeric epoch or retained protected/world evidence is introduced.
+
+`MinecraftCorrectionService.step(now, budget)` is manually invoked and has no
+production caller. Ordered membership traversal stays inside the existing per-level
+owner. Bounded deadline preference alternates with mandatory fair turns; player and
+residency rotation keep unavailable work from blocking all ready work. Independent
+whole-chunk allowance avoids requiring a whole chunk to fit a positional batch.
+Readiness uses exact ownership/recipient association and non-loading `getChunkNow`
+live-FULL checks; it creates no membership, binding, baseline or occurrence state.
+
+Timing, urgency, lookahead, fairness and count budgets are explicitly supplied
+experimental policy inputs, not public AntiXray configuration or validated production
+values. Earliest timing survives deduplication and retry. Untimed existing debt has
+unknown original age and becomes due when first examined. Reports cover examined
+work and capacity limits, not a proof that all level debt met its deadlines; reporting
+never triggers containment or changes hiding gates.
+
+The injected handoff models fake success/failure only. Immediate completion is staged
+until handoff invocation returns normally; delayed completion must return to the server
+thread. Neither fake success nor disclosure commitment establishes actual delivery.
+No packet, writer, send, tick/event hook, Mixin or activation is added. V1 remains the
+sole client-visible authority. Real output/completion correlation, event coverage,
+production scheduling, measured latency/capacity and pending-work hiding restrictions
+remain future work. See [runtime readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md#disconnected-correction-attempt-and-service-core)
+for progress, fairness and failure details.

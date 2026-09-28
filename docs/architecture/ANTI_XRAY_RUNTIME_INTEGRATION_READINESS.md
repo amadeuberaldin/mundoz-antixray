@@ -1468,7 +1468,7 @@ integration, and all other ADR 0011 activation gates remain separate work.
 
 ## Disconnected Residency-Owned Correction Obligations
 
-Each `MinecraftRepresentationResidency` now owns an immutable correction scope,
+Each `MinecraftRepresentationResidency` exposes immutable correction-scope snapshots,
 independent of its protected binder, disclosure lifecycle and baseline. Scope is
 `NONE`, `POSITIONS`, `WHOLE_CHUNK`, or `ENDED`. Positional scope contains copied,
 immutable absolute block positions in that residency's chunk; it retains no block
@@ -1477,8 +1477,8 @@ state, capture, occurrence token, subject, binding or output authorization.
 `MinecraftServerLevelRepresentationRuntime.requireCorrection(player, expected, position)`
 and `requireWholeChunkCorrection(player, expected)` require the server thread and
 exact current level/player/residency ownership. They acquire no protected state and
-have no production callers. Duplicate latching is idempotent; positional work only
-expands. Whole-chunk promotion dominates positional work and cannot demote. Later
+have no production callers. Duplicate pending latching is idempotent; latching only
+expands scope. Whole-chunk promotion dominates positions and cannot demote to them. Later
 occlusion, disclosure decisions and baseline changes cannot erase latched scope.
 Returned immutable snapshots describe scope only, never current output authority.
 
@@ -1496,13 +1496,113 @@ cleanup, including when `CLEANUP_FAILED` diagnostics remain. Uncertain binder re
 are not retried. A genuine new residency starts independently at `NONE`; old references
 cannot latch work for it. Existing failed-binder diagnostic retention is unchanged.
 
-There is no serviced-work clearing API, scheduler, queue, deadline, attempt state,
-readiness check, packet construction or output in this slice. No latency bound is
-selected. Terminal promotion and exit use preallocated immutable scope values;
-positional expansion is published only after complete construction. Failures propagate
-without claiming successful latching or rolling back existing obligations.
+Terminal promotion and exit publish preallocated scope values before protected cleanup.
+Failures propagate without claiming successful latching or rolling back existing debt.
+Disclosure commitment remains a separate irreversible accounting operation.
 
-Scheduling, readiness, correction delivery, completion/failure correlation and the
-future restriction of hiding by pending required-visible work remain unimplemented.
-Disclosure commitment remains a separate irreversible accounting operation. V1 remains
-the sole client-visible authority; V2 correction state activates no representation output.
+## Disconnected Correction Attempt and Service Core
+
+### Exact progress ownership
+
+The residency owns pending scope, at most one active opaque `CorrectionAttempt`, and
+an earliest timing summary for the outstanding episode. Public scope snapshots describe
+`pending union claimed`; claiming does not make debt disappear. Snapshots are historical
+and never authorize completion. Materializing a positional snapshot costs its full set
+size; service selection uses constant-size summaries and bounded claims instead.
+
+| Operation | Result |
+| --- | --- |
+| Latch position | Copy absolute position into pending; duplicate pending positions are idempotent. A claimed position can independently reappear in pending. |
+| Latch whole chunk / terminal promotion | Pending becomes whole chunk; existing claim remains correlated. |
+| Claim | Move bounded pending positions, or all-or-nothing whole chunk, into one immutable claim with opaque object identity. |
+| Exact success | Remove only that active claim; keep all later pending requirements. |
+| Exact failure | Restore/merge claimed scope before releasing the attempt. Preserve original timing. |
+| Requirement during whole-chunk claim | Keep another whole-chunk requirement pending, including for a positional latch. |
+| Duplicate/stale completion | No progress and no substitution of another attempt or residency. |
+| Genuine exit | End pending and claimed ownership before cleanup; reentry is independent. |
+
+`claimCorrection` and `completeCorrection` are owner-mediated server-thread operations.
+No numeric chunk/residency/per-position version is needed. A claim contains scope only,
+not binding, subject, occurrence, capture, BlockState or LevelChunk authority. Whole-chunk
+success can return scope to `NONE` but never changes `VISIBLE_ONLY` capability.
+There is no partial whole-chunk completion operation.
+
+### Experimental manual service
+
+`MinecraftCorrectionService` belongs to an existing level runtime. Its `step` method
+has no production caller or clock source. The caller supplies monotonic service time,
+urgency/deadline policy, bounded lookahead, maximum consecutive deadline-preferred
+turns, and budgets for player turns, residency examinations, readiness checks, positions,
+positions per attempt, whole-chunk attempts, attempts and total level in-flight claims.
+These are experimental service-policy inputs, **not production defaults/configuration
+or measured safe constants**. No latency, distance or capacity value is selected.
+
+Player identity lookup remains exact. Ordered membership buckets inside the existing
+level owner rotate players and residency candidates; debt is never stored solely in an
+index or queue. New membership enters at the tail. Bounded traversal rediscovers debt
+without a latch notification. There is no additional global ownership registry.
+
+Within a player's bounded window, deadline turns prefer earliest deadlines with stable
+ties. After the supplied maximum preference turns, a mandatory fair turn selects in
+membership order. An unavailable preferred selection consumes preference too; idle,
+active, deferred and budget-ineligible residencies rotate. Ready unselected work retains
+its fair place. Selected work rotates, with at most one attempt per player per step and
+no same-step retry. When a global allowance is exhausted, traversal stops before consuming
+another player's opportunity. Whole-chunk allowance is separate from position allowance;
+positive recurring whole-chunk capacity can therefore service chunks of any block count.
+Exhausting a used scope allowance may conservatively end the step with other allowances
+unused. Budgets are ceilings, not promises to consume every allowance.
+
+Fairness requires recurring usable budgets, resolved attempts and supported finite work.
+It does not prove bounded latency under unlimited arrivals, unavailable data, a permanently
+zero allowance or an unresolved fake handoff. No real workload capacity is claimed.
+Whole-chunk storms remain debt and advance through bounded turns; nothing drops them.
+
+Known earliest age/deadline survives claims, failures, retries and deduplication. New urgency
+can shorten but cannot postpone a deadline. This deliberately conservative per-residency
+episode summary resets only when no debt remains. Untimed existing obligations retain
+unknown original age and are immediately due on first examination; service time is not
+invented as their creation time. No world game-time or wall-clock policy is hidden here.
+Due/overdue and capacity reports describe only examined work, not a global deadline audit.
+Overdue/capacity reporting neither contains ownership nor changes representation gates.
+
+### Readiness, fake handoff and failures
+
+Package-scoped readiness verifies server-thread, exact operational attachment/root/level,
+mutation-owner health, current player/residency identity, usable continuing capability,
+listener association and connection usability. It uses `getChunkNow`, exact level/chunk
+coordinates, FULL status and a repeated live candidate lookup without loading/generating.
+Ownership/component drift is checked even before ordinary deferral returns. No block state
+is reconstructed and no tracking, baseline, binding, occurrence or disclosure state is
+acquired. Genuine exit is stale work; unexplained owner replacement is structural failure.
+A ready result permits fake service selection only, never authoritative output.
+
+Temporary connection/chunk unavailability retains scope and timing. A later manual step
+can discover FULL again without a new latch; same-object reclaim or replacement can permit
+terminal correction selection, but never reopen protected capability. Failed ownership or
+`CLEANUP_FAILED` does not authorize servicing. Existing ownership-failure containment applies
+to structural violations; no baseline helper or new continuity policy is repurposed.
+
+The handoff returns accepted, not-ready or preparation-rejected and may report immediate
+or delayed success/failure. Immediate outcomes remain staged until the invocation returns
+normally. A callback followed by an exception cannot clear the claim. Delayed completion
+must return to the authoritative server thread and match the exact active attempt. There
+is no networking, client acknowledgment or claim that fake success means delivery.
+
+Ordinary fake rejection/failure preserves work. Unexpected runtime exceptions propagate;
+an invocation that throws restores its claim where healthy ownership permits. Fatal Error
+propagates unchanged; unresolved claims remain outstanding and a callback from that failed
+invocation cannot later clear them. Structural failure may retain debt under failed ownership;
+it never becomes empty/success. A per-level guard rejects nested steps across service instances.
+
+### Remaining activation boundaries
+
+No packet, send, writer, Mixin, event registration, tick callback, exposure accounting or
+new `commitVisibility` caller is introduced. Existing disconnected delivery/capture/accounting
+and V1 output are unchanged. Real handoff/write-completion correlation, fresh authoritative
+preparation/accounting, event coverage and periodic servicing are later slices.
+
+Future hiding must respect affected pending positional scope and pending whole-chunk scope;
+overdue/capacity failure cannot silently coexist with unsafe replacement. This slice changes
+no hiding gate and chooses no production containment response. Policy values and capacity
+require runtime measurement and human review. V1 remains the sole client-visible authority.

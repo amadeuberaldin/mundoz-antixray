@@ -171,6 +171,18 @@ public final class MinecraftServerLevelRepresentationRuntime
         return attempt;
     }
 
+    /** Read-only admission for the exact claim; never substitutes a newer attempt. */
+    public boolean isCurrentCorrectionAttempt(ServerPlayer player, MinecraftRepresentationResidency expected,
+                                              MinecraftRepresentationResidency.CorrectionAttempt attempt) {
+        requireServerThread();
+        Objects.requireNonNull(expected, "expected");
+        Objects.requireNonNull(attempt, "attempt");
+        if (expected.correctionSummary().scope()
+                == MinecraftRepresentationResidency.CorrectionObligation.Scope.ENDED) return false;
+        requireExactResidency(player, expected);
+        return expected.isActiveCorrectionAttempt(attempt);
+    }
+
     /** Ended old residencies and obsolete attempts cannot affect current ownership. */
     public boolean completeCorrection(ServerPlayer player, MinecraftRepresentationResidency expected,
                                       MinecraftRepresentationResidency.CorrectionAttempt attempt,

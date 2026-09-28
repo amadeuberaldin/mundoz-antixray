@@ -321,7 +321,8 @@ is involved.
 ## Inactive Authoritative Single-Position Update Capture
 
 `MinecraftAuthoritativeBlockUpdateCaptureCoordinator.capture(ServerLevel, LevelChunk,
-BlockPos)` is disconnected and recipient-independent, with zero production callers.
+BlockPos)` is disconnected and recipient-independent. Its only main-source consumer
+is the disconnected positional correction adapter described below.
 Its privately constructed `AuthoritativeBlockUpdateCapture` exposes only an immutable
 absolute position, the exact canonical concrete BlockState (including properties),
 and an optional authoritative occurrence token. Exact originating level-runtime and
@@ -350,8 +351,8 @@ representation authority.
 
 `MinecraftAuthoritativeExposureAccountant.accountAuthoritativeExposure(capture,
 player, expectedResidency, Optional<BoundCandidate>)` accounts an already-selected
-authoritative exposure for one exact existing recipient residency. It has zero
-production callers and performs no output. Capture exposes only package-scoped
+authoritative exposure for one exact existing recipient residency. Its only main-source
+consumer is the disconnected positional correction adapter; accounting itself performs no output. Capture exposes only package-scoped
 origin access and a non-loading candidate-association check to this adjacent consumer;
 its public position/state/token payload is unchanged.
 
@@ -369,7 +370,8 @@ an old subject or acquiring one. Exact continuing VISIBLE_ONLY returns TERMINAL_
 without accessing disposed protected components. That result only classifies terminal
 capability; it does not authorize a correction, report delivery, or satisfy an obligation.
 Independent correction scope and a manual fake service are implemented below; real
-servicing/recovery remain unimplemented. In particular, protected capture can be unavailable after terminal watch disposal.
+whole-chunk recovery remains unimplemented. Protected capture can be unavailable after
+terminal watch disposal; positional terminal reads use the separate path below.
 
 CLOSED/ended residency and stale/missing binding reject ordinarily. Current-binding
 contradiction with trustworthy same-operation capture or invalidated continuity uses
@@ -430,11 +432,47 @@ unknown original age and becomes due when first examined. Reports cover examined
 work and capacity limits, not a proof that all level debt met its deadlines; reporting
 never triggers containment or changes hiding gates.
 
-The injected handoff models fake success/failure only. Immediate completion is staged
+The service retains its injected semantic handoff and fake test implementation. Immediate completion is staged
 until handoff invocation returns normally; delayed completion must return to the server
 thread. Neither fake success nor disclosure commitment establishes actual delivery.
-No packet, writer, send, tick/event hook, Mixin or activation is added. V1 remains the
-sole client-visible authority. Real output/completion correlation, event coverage,
-production scheduling, measured latency/capacity and pending-work hiding restrictions
-remain future work. See [runtime readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md#disconnected-correction-attempt-and-service-core)
+The service itself contains no packet, writer or send operation and has no tick/event
+hook, Mixin or activation. The optional disconnected positional adapter below supplies
+local-write correlation. V1 remains the sole client-visible authority. Whole-chunk
+output, event coverage, production scheduling, measured latency/capacity and pending-work
+hiding restrictions remain future work. See [runtime readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md#disconnected-correction-attempt-and-service-core)
 for progress, fairness and failure details.
+
+
+## Disconnected Authoritative Positional Correction
+
+`MinecraftAuthoritativePositionCorrectionDelivery` implements the existing handoff
+contract, but has no production caller or registration. It accepts only claimed
+`POSITIONS`. Before each output it validates the exact current residency and opaque
+attempt, operational ownership, listener association and a non-loading live FULL chunk.
+The binding lookup returns only an existing owned snapshot; it does not acquire or repair.
+
+For `OPEN_PROTECTED`, fresh update capture and recipient exposure accounting compose
+within one uninterrupted server-thread operation. Current protected bindings commit
+visibility before output; tokenless air/unprotected state needs no subject. No baseline,
+observation, replacement or preparation policy is evaluated. Missing/stale bindings and
+unwatched protected positions defer, retaining debt. The existing preparer/delivery is unchanged.
+
+For continuing `VISIBLE_ONLY`, a separate fresh authoritative read validates chunk,
+height, section and concrete state without consulting disposed protected components or
+occurrence watches. Capability remains terminal. An old positional claim can complete
+while the terminal whole-chunk requirement stays pending.
+
+Explicit position/state block-update packets use listener `send(packet, ChannelFutureListener)`.
+A package-scoped receipt aggregates all required local write outcomes. Networking callbacks
+only record outcomes and dispatch completion to the server; no captured state, binding,
+subject, occurrence token or chunk is retained by the receipt. Immediate success cannot
+apply before the handoff returns normally. Partial failure restores the complete claim;
+new pending work and urgency survive. Disclosure commitment is never rolled back.
+
+Success means local write completion, not client receipt/application. A missing callback
+or rejected server dispatch cannot fabricate success; unresolved debt remains owned.
+WHOLE_CHUNK output, block-entity synchronization, new binding acquisition and transport
+stall policy are explicitly unsupported. A normal chunk resend is not an authoritative
+fallback because current chunk serialization traverses the V1 representation hook.
+No production scheduling, hiding-gate change, activation or latency constant is introduced.
+V1 remains the sole client-visible authority.

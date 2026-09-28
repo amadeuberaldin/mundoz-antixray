@@ -1290,7 +1290,8 @@ baseline acquisition, or occurrence-interest acquisition capability.
 ## Inactive Authoritative Single-Position Update Capture
 
 `MinecraftAuthoritativeBlockUpdateCaptureCoordinator` is a stateless, disconnected,
-recipient-independent coordinator with zero production callers:
+recipient-independent coordinator whose only main-source consumer is the disconnected
+positional correction adapter:
 
 ```java
 CaptureResult capture(ServerLevel level, LevelChunk candidate, BlockPos position)
@@ -1363,7 +1364,8 @@ production representation authority.
 
 ## Inactive Recipient-Local Authoritative Exposure Accountant
 
-`MinecraftAuthoritativeExposureAccountant` is stateless and has zero production callers:
+`MinecraftAuthoritativeExposureAccountant` is stateless. Its only main-source consumer
+is the disconnected positional correction adapter:
 
 ```java
 AccountingResult accountAuthoritativeExposure(
@@ -1459,7 +1461,7 @@ accounting call needs no exposure flag and must not be used for a distinct hidde
 Focused tests cover recipient isolation, no baseline requirement, tokenless and terminal
 paths, exact associations, stale occurrences, property changes, structural contradictions,
 revocation during queries, failure propagation, and no world reconstruction/acquisition.
-Compiled-reference tests enforce zero production accountant callers, forbidden-operation
+Compiled-reference tests permit only the disconnected positional accountant consumer, enforce forbidden-operation
 absence, and the accountant plus existing disconnected delivery as the only main-source
 commitVisibility callers. No packet, writer, Mixin, V1, or existing delivery path changes.
 V1 remains the sole client-visible authority. Dynamic recovery, production accounting
@@ -1575,7 +1577,8 @@ coordinates, FULL status and a repeated live candidate lookup without loading/ge
 Ownership/component drift is checked even before ordinary deferral returns. No block state
 is reconstructed and no tracking, baseline, binding, occurrence or disclosure state is
 acquired. Genuine exit is stale work; unexplained owner replacement is structural failure.
-A ready result permits fake service selection only, never authoritative output.
+A ready result permits service selection only, never authoritative output. The positional
+adapter below obtains fresh evidence and accounts exposure separately.
 
 Temporary connection/chunk unavailability retains scope and timing. A later manual step
 can discover FULL again without a new latch; same-object reclaim or replacement can permit
@@ -1586,8 +1589,8 @@ to structural violations; no baseline helper or new continuity policy is repurpo
 The handoff returns accepted, not-ready or preparation-rejected and may report immediate
 or delayed success/failure. Immediate outcomes remain staged until the invocation returns
 normally. A callback followed by an exception cannot clear the claim. Delayed completion
-must return to the authoritative server thread and match the exact active attempt. There
-is no networking, client acknowledgment or claim that fake success means delivery.
+must return to the authoritative server thread and match the exact active attempt. The service itself
+contains no networking or client acknowledgment, and fake success does not mean delivery.
 
 Ordinary fake rejection/failure preserves work. Unexpected runtime exceptions propagate;
 an invocation that throws restores its claim where healthy ownership permits. Fatal Error
@@ -1597,12 +1600,88 @@ it never becomes empty/success. A per-level guard rejects nested steps across se
 
 ### Remaining activation boundaries
 
-No packet, send, writer, Mixin, event registration, tick callback, exposure accounting or
-new `commitVisibility` caller is introduced. Existing disconnected delivery/capture/accounting
-and V1 output are unchanged. Real handoff/write-completion correlation, fresh authoritative
-preparation/accounting, event coverage and periodic servicing are later slices.
+The service itself has no packet, send, writer, Mixin, event registration, tick callback
+or exposure accounting. The optional positional adapter below adds fresh preparation and
+local-write correlation without activating the service. Existing delivery/capture/accounting
+semantics and V1 output remain unchanged. Event coverage and periodic servicing remain future work.
 
 Future hiding must respect affected pending positional scope and pending whole-chunk scope;
 overdue/capacity failure cannot silently coexist with unsafe replacement. This slice changes
 no hiding gate and chooses no production containment response. Policy values and capacity
 require runtime measurement and human review. V1 remains the sole client-visible authority.
+
+
+## Disconnected authoritative positional correction handoff
+
+### Supported scope and evidence
+
+`MinecraftAuthoritativePositionCorrectionDelivery` is an optional, unregistered consumer
+of `CorrectionHandoff`; no main-source caller constructs or invokes it. Manual test
+service calls compose it with the existing service. It supports bounded claimed positions,
+not whole-chunk attempts. Unsupported work returns preparation-rejected and remains debt.
+
+`isCurrentCorrectionAttempt(player, residency, attempt)` provides owner-mediated read-only
+admission, using exact attempt identity. `existingBinding(position)` returns the binder's
+existing immutable candidate/token/subject snapshot without acquiring interests, rebinding
+or querying mutable world state. Lookup alone does not establish currentness or output authority.
+
+The OPEN path captures fresh concrete state and composes the existing accountant. It does
+not use observation, replacement selection, the current-binding preparer, or baseline
+acquisition. Protected visibility commits before output; already-visible commitment is
+idempotent. Missing/stale bindings and unwatched protected positions are deferred. No
+subject from an earlier occurrence can authorize the current one.
+
+The terminal path reads authoritative state directly from the non-loading live FULL candidate,
+validates exact height/section association and final concrete-state stability, and never
+reconstructs subjects, watches, binder or disclosure state. `TERMINAL_VISIBLE_ONLY` accounting
+classification is not used as output authorization. Terminal capability cannot reopen.
+Fresh evidence is confined to each uninterrupted prepare/account/send operation; it does
+not survive a prior position's send callback. Endpoint checks detect observed drift, not
+arbitrary intervening callbacks/mutations. Production integration still needs that audit.
+
+### Local write correlation
+
+The adapter sends explicit immutable-position/concrete-state block-update packets through
+`ServerGamePacketListenerImpl.send(Packet<?>, ChannelFutureListener)`. It does not change
+Connection, serializers, packet writers or existing delivery. There is no chunk/section
+packet construction or normal chunk resend fallback.
+
+A package-scoped receipt records one completion slot per required write. All slots must
+succeed and all send invocations must return normally before success can be reported.
+Duplicate callbacks cannot count twice. A failure prevents success, and a rejected or
+throwing handoff cancels its queued receipt. Service completion retains its existing
+normal-return staging: an immediate callback followed by a throw cannot clear the claim.
+Partial batch failure retries the complete claim rather than inventing partial progress.
+
+Netty callbacks record only local outcomes. `MinecraftServer.executeIfPossible` dispatches
+application to the server, where thread and exact owner/attempt checks still apply.
+Dispatch rejection propagates without off-thread completion. If a callback never arrives,
+or dispatch fails asynchronously, the claim stays outstanding; transport-stall policy is
+not implemented. During shutdown, genuine lifecycle exit ends the old residency's work.
+The receipt retains no packet, BlockState, LevelChunk, binding, subject, occurrence token
+or capture. It is correlation bookkeeping, not retained output authorization.
+
+Success proves local write completion only. No client receipt/application acknowledgment
+is claimed. Packet construction, send return and disclosure commitment are insufficient.
+Commitment survives construction, handoff or write failure; retries read fresh state and
+cannot undo visibility. Vanilla's send wrapper may expose a ReportedException rather
+than the original throwable; this adapter propagates what it receives without broad conversion.
+
+### Deferred integration and validation
+
+WHOLE_CHUNK remains all-or-nothing and is rejected by this adapter. A positional attempt
+started before terminal promotion can finish without clearing the pending whole chunk.
+No whole-chunk completion is inferred from terminal capability. Normal chunk packets still
+traverse V1's section representation hook and are not proven authoritative terminal correction.
+Block-entity states are also explicitly deferred until auxiliary synchronization is designed.
+New protected-binding acquisition, transport timeout/overload policy, and failed-owner
+recovery are not implemented here.
+
+Tests cover current and stale attempts, same-position re-latching, recipient isolation,
+terminal disposal/regain, fresh concrete state, commitment surviving failed output,
+partial batches, immediate/delayed/duplicate callbacks, server-thread dispatch and rejection.
+Compiled-reference audits allow only this disconnected capture/accountant consumer, retain
+exactly the existing two direct commitVisibility callers, and prohibit service activation,
+new policy/acquisition work, section/chunk output and hooks. V1 remains sole production
+representation authority. No scheduler registration, hiding-gate enforcement, latency
+constant or production capacity claim is introduced.

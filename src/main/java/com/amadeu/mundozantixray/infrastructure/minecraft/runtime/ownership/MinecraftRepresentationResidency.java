@@ -212,6 +212,10 @@ public final class MinecraftRepresentationResidency {
         return true;
     }
 
+    boolean isActiveCorrectionAttempt(CorrectionAttempt attempt) {
+        return activeCorrectionAttempt != null && activeCorrectionAttempt == attempt;
+    }
+
     boolean hasActiveCorrectionAttempt() { return activeCorrectionAttempt != null; }
 
     private boolean wholeAttempt() {

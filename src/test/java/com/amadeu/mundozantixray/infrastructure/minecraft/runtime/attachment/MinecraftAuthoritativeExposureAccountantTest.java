@@ -586,7 +586,7 @@ class MinecraftAuthoritativeExposureAccountantTest {
     }
 
     @Test
-    void compiledAccountantHasNoProductionCallerOrForbiddenWork() throws Exception {
+    void compiledAccountantHasOnlyApprovedDisconnectedCallerAndNoForbiddenWork() throws Exception {
         String prefix = "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/attachment/";
         String accountantName = prefix + "MinecraftAuthoritativeExposureAccountant";
         String lifecycle = "com/amadeu/mundozantixray/application/representation/RepresentationDisclosureLifecycle";
@@ -603,7 +603,8 @@ class MinecraftAuthoritativeExposureAccountantTest {
                 for (var method : node.methods) {
                     for (var instruction : method.instructions) {
                         if (!(instruction instanceof MethodInsnNode call)) continue;
-                        if (!node.name.startsWith(accountantName)) {
+                        if (!node.name.startsWith(accountantName)
+                                && !node.name.equals(prefix + "MinecraftAuthoritativePositionCorrectionDelivery")) {
                             assertNotEquals(accountantName, call.owner, "Production accountant caller: " + node.name);
                         }
                         if (call.owner.equals(lifecycle) && call.name.equals("commitVisibility")) commitCallers.add(node.name);

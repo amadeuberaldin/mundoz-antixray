@@ -8,12 +8,13 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.Mine
 import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.Objects;
 
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
-/** Non-loading admission for fake attempts only. No result authorizes protected or terminal output. */
+/** Non-loading correction admission. No result authorizes protected or terminal output. */
 final class MinecraftCorrectionReadiness {
     private final MinecraftServerLevelRepresentationRuntime runtime;
 
@@ -55,6 +56,56 @@ final class MinecraftCorrectionReadiness {
         Result result = player.hasDisconnected() || !listener.isAcceptingMessages() ? Result.CONNECTION_UNAVAILABLE
                 : live ? Result.READY : Result.CHUNK_UNAVAILABLE;
         return finish(owner, player, expected, components, listener, result);
+    }
+
+    MinecraftRepresentationResidency.ProtectedState components(MinecraftRepresentationResidency residency) {
+        return protectedComponents(ownership(), residency);
+    }
+
+    void requireComponents(MinecraftRepresentationResidency residency,
+                           MinecraftRepresentationResidency.ProtectedState expected) {
+        var owner = ownership();
+        var actual = protectedComponents(owner, residency);
+        if (actual == null || expected == null || actual.subjectBinder() != expected.subjectBinder()
+                || actual.disclosureLifecycle() != expected.disclosureLifecycle()) {
+            throw owner.failure("Correction protected components changed before output");
+        }
+    }
+
+    void requireContinuity(MinecraftRepresentationResidency residency,
+                           MinecraftRepresentationResidency.ProtectedState components) {
+        var owner = ownership();
+        var problem = components.subjectBinder().continuityFailure();
+        owner.verify();
+        if (problem.isEmpty()) return;
+        if (problem.orElseThrow() != MinecraftResidencySubjectBinder.BindingFailureReason.TRACKER_INVALIDATED) {
+            throw owner.failure("Correction owned occurrence evidence is untrustworthy: " + problem.orElseThrow());
+        }
+        // Same chunk-containment contract as exposure accounting. A missing owned watch
+        // must be detected even when capture would otherwise return UNWATCHED_PROTECTED.
+        try {
+            runtime.invalidateAndPoisonChunk(residency.chunkPosition());
+        } catch (RuntimeException failure) {
+            failOwnership(owner.attachment, owner.root, "Correction continuity containment failed", failure);
+            throw failure;
+        }
+        owner.verify();
+        throw new IllegalStateException("Correction found invalidated occurrence continuity");
+    }
+
+    void requireListener(ServerPlayer player, ServerGamePacketListenerImpl expected) {
+        var owner = ownership();
+        if (player.connection != expected || expected == null || expected.player != player) {
+            throw owner.failure("Correction listener was replaced");
+        }
+    }
+
+    void requireCandidateAssociation(LevelChunk candidate,
+                                     MinecraftRepresentationResidency residency) {
+        var owner = ownership();
+        if (candidate.getLevel() != runtime.level() || !candidate.getPos().equals(residency.chunkPosition())) {
+            throw owner.failure("Correction candidate association changed");
+        }
     }
 
     private Result finish(Ownership owner, ServerPlayer player, MinecraftRepresentationResidency expected,

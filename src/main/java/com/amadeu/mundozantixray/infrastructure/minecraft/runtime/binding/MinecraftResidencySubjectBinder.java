@@ -93,7 +93,7 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
                 AuthoritativeInformationSubject subject = existing != null
                         && existing.occurrenceToken == candidate.occurrenceToken
                         ? existing.subject : AuthoritativeInformationSubject.create();
-                stagedBindings.put(position, new SubjectBinding(candidate.occurrenceToken, subject));
+                stagedBindings.put(position, new SubjectBinding(candidate.positioned.candidate, candidate.occurrenceToken, subject));
                 stagedPositions.add(position);
                 result.add(new BoundCandidate(candidate.positioned.candidate, position,
                         candidate.occurrenceToken, subject));
@@ -133,6 +133,17 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
                 && current.validity() == WatchValidity.CURRENT
                 && current.currentOccurrenceToken().orElse(null) == snapshot.occurrenceToken()
                 && current.currentIdentity().orElse(null) == snapshot.candidate().blockIdentity();
+    }
+
+    /** Existing owned snapshot only; no acquisition, repair, or output authorization.
+     * The caller must validate healthy residency ownership and currentness before use. */
+    public Optional<BoundCandidate> existingBinding(BlockPos position) {
+        BlockPos absolute = Objects.requireNonNull(position, "position").immutable();
+        if (!residencyChunk.contains(absolute)) throw new IllegalArgumentException("Position outside residency");
+        if (state != State.OPEN) return Optional.empty();
+        SubjectBinding binding = bindings.get(absolute);
+        if (binding == null || !ownedPositions.contains(absolute)) return Optional.empty();
+        return Optional.of(new BoundCandidate(binding.candidate, absolute, binding.occurrenceToken, binding.subject));
     }
 
     public State state() {
@@ -361,6 +372,7 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
     }
 
     private record SubjectBinding(
+            MinecraftProtectedSectionCandidate candidate,
             AuthoritativeOccurrenceToken occurrenceToken,
             AuthoritativeInformationSubject subject
     ) {

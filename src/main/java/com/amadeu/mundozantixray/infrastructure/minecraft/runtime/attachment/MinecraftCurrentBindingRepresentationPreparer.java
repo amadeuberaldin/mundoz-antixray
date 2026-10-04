@@ -18,6 +18,7 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftObser
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftObservationPathCollector;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftObservationTargetSampler;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionReplacementCandidateSource;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionBlockRepresentation;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.ReplacementContextMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BoundCandidate;
@@ -86,6 +87,23 @@ public final class MinecraftCurrentBindingRepresentationPreparer {
     }
 
     public Optional<PreparedRepresentation> prepare(
+            ServerLevel level, ServerPlayer player, MinecraftRepresentationResidency expectedResidency,
+            LevelChunk candidate, BoundCandidate binding
+    ) {
+        return prepareDecision(level, player, expectedResidency, candidate, binding)
+                .map(PreparedDecision::position);
+    }
+
+    /** Same current decision, retained for synchronous complete-section composition only. */
+    Optional<MinecraftSectionBlockRepresentation> prepareSectionRepresentation(
+            ServerLevel level, ServerPlayer player, MinecraftRepresentationResidency expectedResidency,
+            LevelChunk candidate, BoundCandidate binding
+    ) {
+        return prepareDecision(level, player, expectedResidency, candidate, binding)
+                .map(PreparedDecision::section);
+    }
+
+    private Optional<PreparedDecision> prepareDecision(
             ServerLevel level, ServerPlayer player, MinecraftRepresentationResidency expectedResidency,
             LevelChunk candidate, BoundCandidate binding
     ) {
@@ -167,7 +185,14 @@ public final class MinecraftCurrentBindingRepresentationPreparer {
         if (concrete.isEmpty()) return Optional.empty();
         BlockState representationState = concrete.orElseThrow();
         // Canonical state identity includes properties; classify only after the final proof.
-        return Optional.of(new PreparedRepresentation(representationState, representationState == authoritative));
+        var local = binding.candidate().position();
+        return Optional.of(new PreparedDecision(
+                new PreparedRepresentation(representationState, representationState == authoritative),
+                new MinecraftSectionBlockRepresentation(local.x(), local.y(), local.z(),
+                        binding.candidate().blockIdentity(), approved)));
+    }
+
+    private record PreparedDecision(PreparedRepresentation position, MinecraftSectionBlockRepresentation section) {
     }
 
     /**

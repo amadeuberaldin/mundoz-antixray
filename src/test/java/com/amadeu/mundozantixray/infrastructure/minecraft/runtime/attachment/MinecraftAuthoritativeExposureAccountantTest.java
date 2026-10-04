@@ -618,7 +618,8 @@ class MinecraftAuthoritativeExposureAccountantTest {
                 }
             }
         }
-        assertEquals(Set.of(accountantName, prefix + "MinecraftCurrentBindingRepresentationDelivery"), commitCallers);
+        assertEquals(Set.of(accountantName, prefix + "MinecraftCurrentBindingRepresentationDelivery",
+                prefix + "MinecraftSectionRepresentationComposer"), commitCallers);
     }
 
     private AccountingResult account(AuthoritativeBlockUpdateCapture capture) {

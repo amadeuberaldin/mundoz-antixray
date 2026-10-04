@@ -572,6 +572,30 @@ class MinecraftCurrentBindingRepresentationPreparerTest {
                 .prepare(f.level(), f.player(), f.residency(), f.chunk(), binding).orElseThrow().representationState());
     }
 
+    @Test
+    void sectionSeamPreservesApprovedDecisionWithoutRepeatingPolicyOrCommitting() {
+        hidden();
+        var result = preparer.prepareSectionRepresentation(f.level(), f.player(), f.residency(), f.chunk(), binding)
+                .orElseThrow();
+        assertEquals(1, result.x());
+        assertEquals(2, result.y());
+        assertEquals(3, result.z());
+        assertEquals(BlockIdentity.DIAMOND_ORE, result.expectedIdentity());
+        assertEquals(ReplacementResult.replaceWith(ReplacementRepresentation.STONE), result.approvedRepresentation());
+        verify(collector, times(1)).collect(f.level(), f.player(), FIRST);
+        verify(reveal, times(1)).evaluate(any(), any(), any());
+        verify(lifecycle, times(1)).approve(eq(binding.subject()), any());
+        verify(lifecycle, never()).commitVisibility(any());
+    }
+
+    @Test
+    void sectionSeamPreservesMonotonicApproval() {
+        lifecycle.commitVisibility(binding.subject());
+        hidden();
+        assertEquals(ReplacementResult.keepVisible(), preparer.prepareSectionRepresentation(
+                f.level(), f.player(), f.residency(), f.chunk(), binding).orElseThrow().approvedRepresentation());
+    }
+
     private Optional<PreparedRepresentation> prepare() {
         return preparer.prepare(f.level(), f.player(), f.residency(), f.chunk(), binding);
     }

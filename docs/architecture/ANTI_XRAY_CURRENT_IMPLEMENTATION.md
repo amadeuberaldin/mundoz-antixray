@@ -204,7 +204,7 @@ marking the attachment `ACTIVE`, and performs child-first cleanup from
 Production tracking membership now creates and ends V2 representation
 residencies. Mutation observation and pre-send baseline acquisition are wired;
 the tracker stays lazy without a global ledger. These
-residencies still have no V2 section serialization or block-update output caller.
+residencies still have no production V2 section serialization or block-update output caller.
 V1 remains the sole client-visible authority. `ServerLevelPlayerRemovalMixin`
 now wraps the exact `ServerPlayer.remove(RemovalReason)` operation inside
 `ServerLevel.removePlayerImmediately(ServerPlayer, RemovalReason)`. Vanilla
@@ -286,10 +286,12 @@ only after the binder still claims the supplied occurrence is current.
 Approval respects existing monotonic visibility but never calls `commitVisibility`.
 No binding lookup, rebinding, baseline acquisition, interests, writer invocation,
 section copy/mutation, serialization, packets, or correction obligations are added.
-Its only caller in main sources is the disconnected position-delivery component;
-there is no production entry-point or Mixin connection. V1 remains sole client-visible
-authority. See the readiness document for failure scopes and the synchronous,
-non-reentrant contract.
+Its public position API is consumed by disconnected position delivery. A package-private
+`prepareSectionRepresentation` seam preserves the same approved replacement decision
+for the disconnected section composer below. Both APIs share preparation and perform
+no commitment or output; there is no production entry-point or Mixin connection.
+V1 remains sole client-visible authority. See the readiness document for failure
+scopes and the synchronous, non-reentrant contract.
 
 ## Inactive Current-Binding Position Delivery
 
@@ -313,10 +315,54 @@ No prepared result is retained or reused asynchronously.
 
 The component has zero production callers. V1 remains sole production representation
 authority. Production ordinary-update integration, correction servicing, terminal correction,
-section-wide exposure accounting, binding work discovery, chunk-output integration,
-exclusive authority, and activation remain deferred. No writer or section serialization
-is involved.
+binding work discovery, production chunk-output integration, exclusive authority, and
+activation remain deferred. Disconnected section-wide accounting is implemented below.
+Position delivery itself does not invoke the section writer or serialize sections.
 
+
+## Inactive Disclosure-Safe Section Composition
+
+`MinecraftSectionRepresentationComposer.composeAndAppend(level, player, residency,
+chunk, sectionIndex, mode, destination)` composes a complete section in one uninterrupted
+server-thread operation. It has zero production callers. V1 remains the sole
+client-visible authority; the packet-output Mixin and section writer are unchanged.
+
+The composer captures a private section copy and uses
+`MinecraftProtectedSectionCandidateInventory` to inventory every protected position.
+For OPEN_PROTECTED, each position must map to an existing exact current binding,
+occurrence and recipient-local subject. Missing/stale coverage rejects output; the
+composer never acquires or repairs bindings. EVALUATED requires a completed baseline
+and uses the preparer's shared package-private section-decision seam. AUTHORITATIVE
+skips observation/replacement and intentionally asks the writer for authoritative bytes.
+Authoritative accounting of existing bindings does not require a hiding baseline.
+
+The existing writer prepares complete bytes before the destination is touched.
+Its actual outcome and actual replaced positions determine exposure: transformed
+output exposes protected candidates outside that set; authoritative output, including
+rejected-transform fallback, exposes the complete protected inventory. Individual
+position exposure flags are not used for whole-section accounting.
+
+Before commitment the composer revalidates exact ownership, protected components,
+bindings/occurrences, live non-loading FULL chunk, section association, serialized-size
+contract and all captured concrete block states. Later reads validate captured evidence;
+they never replace it with a different policy decision or a new subject. All exposed
+subjects are committed before the single append. Earlier commitments survive a later
+commitment failure; the destination is still untouched. Append failure retains all
+commitments and is never retried with fallback bytes.
+
+An already terminal VISIBLE_ONLY residency may use explicit AUTHORITATIVE mode with
+healthy ownership and current FULL availability. ADR 0011 permits this without
+reconstructing discarded subjects because the residency cannot hide again. A transition
+to terminal during an open-residency attempt rejects that attempt. The composer neither
+causes terminal transition as fallback nor clears/claims/completes correction debt.
+
+All collaborators must remain synchronous, read-only and non-reentrant. No staged
+output permission escapes the call. A present outcome means only append returned,
+not packet delivery, client receipt or correction completion. Section serialization
+retains Minecraft 26.2's two counts and state/biome palettes; transformed acceptance
+retains the existing exact authoritative-size requirement for fixed chunk buffers.
+Separate block-entity data, ordinary updates, correction scheduling, whole-chunk
+recovery and production activation are outside this component.
 
 ## Inactive Authoritative Single-Position Update Capture
 

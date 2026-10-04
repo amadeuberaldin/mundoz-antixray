@@ -49,7 +49,7 @@ class MinecraftCorrectionServiceIsolationTest {
             }
         }
         assertEquals(Set.of(PREFIX + "MinecraftCurrentBindingRepresentationDelivery",
-                PREFIX + "MinecraftAuthoritativeExposureAccountant"), accountingCallers);
+                PREFIX + "MinecraftAuthoritativeExposureAccountant", PREFIX + "MinecraftSectionRepresentationComposer"), accountingCallers);
     }
 
     @Test void durableAttemptHasOnlyImmutableScopeAndNoWorldOrProtectedAuthority() {

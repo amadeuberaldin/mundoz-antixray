@@ -25,6 +25,12 @@ superseded as activation instructions. Their investigation details remain useful
 Concrete finite correction-service latency and workload capacity must be selected
 and validated before activation; no architectural tick constant is prescribed.
 
+The disconnected section-output composition is now implemented independently of
+production activation. It closes the internal decision-to-section accounting gap;
+it does not satisfy the remaining gameplay, output-hook, authority or activation
+requirements. It also supplies explicit authoritative section output for later
+whole-chunk recovery without implementing that recovery.
+
 ## System Boundaries
 
 The authoritative world is the Minecraft server state. AntiXray may read that
@@ -1134,9 +1140,11 @@ read-only accessors for exactly:
 A synchronous delivery consumer must recompute preparation for every attempt and
 must not retain a result for queued/asynchronous reuse. The result does not replace
 BoundCandidate or delivery-time ownership, listener-association, and connection-admission
-checks. Empty represents ordinary stale/unavailable work only. Its only caller in
-main sources is disconnected position delivery; no production entry point, including
-the existing pre-send hook, invokes preparation or delivery.
+checks. Empty represents ordinary stale/unavailable work only. Disconnected position
+delivery consumes this public API. The disconnected section composer consumes the
+package-private `prepareSectionRepresentation` seam, which retains the approved
+replacement result through the same preparation implementation. No production entry
+point, including the existing pre-send hook, invokes either preparation API.
 
 ### Ordering and read boundaries
 
@@ -1280,10 +1288,10 @@ commitment and the sole exact-recipient send; no constructor-failure seam is add
 
 V1 remains sole production client-visible representation authority. No delivery
 entry point, Mixin, event, section writer, or chunk-output integration is added.
-Production ordinary-update integration, correction servicing, terminal correction, section-wide
-exposure accounting, binding work discovery, exclusive authority, and activation
-remain deferred. A future position-only caller must establish its binding through
-approved existing responsibilities; delivery adds no lookup, repair, rebinding,
+Production ordinary-update integration, correction servicing, terminal correction,
+binding work discovery, exclusive authority, and activation remain deferred.
+Disconnected section-wide exposure accounting is implemented below. A future
+position-only caller must establish its binding through approved existing responsibilities; delivery adds no lookup, repair, rebinding,
 baseline acquisition, or occurrence-interest acquisition capability.
 
 
@@ -1681,7 +1689,89 @@ Tests cover current and stale attempts, same-position re-latching, recipient iso
 terminal disposal/regain, fresh concrete state, commitment surviving failed output,
 partial batches, immediate/delayed/duplicate callbacks, server-thread dispatch and rejection.
 Compiled-reference audits allow only this disconnected capture/accountant consumer, retain
-exactly the existing two direct commitVisibility callers, and prohibit service activation,
+the three direct commitVisibility callers (position delivery, authoritative accounting,
+and disconnected section composition), and prohibit service activation,
 new policy/acquisition work, section/chunk output and hooks. V1 remains sole production
 representation authority. No scheduler registration, hiding-gate enforcement, latency
 constant or production capacity claim is introduced.
+
+
+## Disconnected Disclosure-Safe Section Composition
+
+`MinecraftSectionRepresentationComposer` has zero production callers. Its sole
+entry point, `composeAndAppend(level, player, expectedResidency, candidate,
+sectionIndex, mode, destination)`, returns an optional selected writer outcome.
+A present outcome means the append returned normally, not packet send, transport
+completion, client receipt or correction completion. Empty means ordinary stale or
+unavailable work without output; structural failures escape.
+
+### Evidence and ordering
+
+1. Validate server-thread execution and exact healthy attachment/root/level/player/
+   residency ownership, non-loading FULL chunk, and vertical section association.
+2. Capture a private section copy and complete protected inventory using the existing
+   protection policy. Retain its concrete block states and authoritative size contract.
+3. For OPEN_PROTECTED, map every protected candidate to its existing exact binding,
+   occurrence token and subject. Check continuity before interpreting an identity
+   disagreement. Never acquire, rebind, reconstruct or repair missing coverage.
+4. In EVALUATED mode, require baseline completion and invoke the preparer's
+   package-private section seam once per protected binding. It uses the same
+   observation/reveal/replacement/lifecycle-approval implementation as position
+   preparation. AUTHORITATIVE skips policy and supplies no replacements to the writer.
+5. Invoke the existing writer on the private snapshot. It returns complete bytes,
+   actual outcome and actual replaced positions; transformed failure or size mismatch
+   can select complete authoritative fallback.
+6. Derive exposure from that actual selection and the complete inventory. Transformed
+   output commits candidates outside actual replaced positions. Authoritative selection
+   commits every protected candidate. Per-position exposure flags are insufficient.
+7. Revalidate the entire binding cohort, protected components, ownership, exact live
+   FULL chunk/section, size and all concrete block states against captured evidence.
+   Validation does not recompute policy or substitute a later state/subject for bytes.
+8. Commit exposed subjects before one append, with no intervening world/policy queries.
+   No permission object escapes for delayed or asynchronous use.
+
+The collaborator contract is synchronous, read-only and non-reentrant, as with the
+existing preparer. Checks reject observed drift; they do not make arbitrary reentrant
+world, observation or ownership mutation safe. Private copying and complete scans are
+bounded by section size, but no production cost or latency target is claimed.
+
+### Modes and failures
+
+EVALUATED accepts only OPEN_PROTECTED with complete baseline and current inventory
+coverage. AUTHORITATIVE in OPEN_PROTECTED still requires complete current bindings
+and commits all protected exposure, but does not need a hiding baseline.
+
+For an already terminal VISIBLE_ONLY residency, explicit AUTHORITATIVE output uses
+ADR 0011's durable no-more-hiding capability without reconstructing discarded subjects.
+It still requires healthy ownership and current FULL availability. An open attempt
+that loses FULL availability, exits or becomes terminal must stop; a later attempt
+starts with fresh evidence. No output result clears pending correction obligations.
+
+Missing/stale bindings and observed section/state drift reject before append. Broken
+ownership/accounting uses existing failure containment; an invalidated tracker or a
+captured identity contradicting a still-current binding poisons the chunk. Writer
+preparation failures leave the destination untouched. Commitment failure also prevents
+append and retains any earlier commitments. Append failure propagates, retains all
+commitments, and never triggers a second fallback append; its destination must be
+discarded by a future caller.
+
+### Validation and remaining work
+
+Composer tests cover transformed/authoritative decode, unchanged authoritative state,
+counts and biomes, actual-output exposure, rejected-transform fallback, monotonic resend,
+recipient isolation, stale occurrence/binding, missing inventory coverage, FULL loss,
+residency exit, failed ownership, terminal restoration, commitment/append failure and
+fixed-buffer completion across multiple sections. Source and compiled-reference audits
+prove zero external production composer callers and no packet/send, scheduler,
+activation, V1 or correction-service integration. Installed Minecraft bytecode tests
+check both section counts/palettes, authoritative size allocation and final buffer fill.
+The baseline Mixin transformation audit also checks the existing output hook. Its
+mutation-wrapper fixture selects the intended method by exact parameter signature;
+no production Mixin is changed.
+
+Production section-output selection, ordinary-update integration, gameplay reveal/
+recovery, exclusive server-session authority and controlled real-server validation
+remain separate V2.0 work. This component is not production hiding authorization.
+Whole-chunk scheduling, new correction-time bindings, block-entity correction,
+transport-stall handling and advanced recovery remain outside this mission. V1 is
+still the sole client-visible representation authority.

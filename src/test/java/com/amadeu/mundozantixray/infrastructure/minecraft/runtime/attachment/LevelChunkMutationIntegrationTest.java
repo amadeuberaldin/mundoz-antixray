@@ -414,6 +414,9 @@ class LevelChunkMutationIntegrationTest {
         var bound = bind(residency, BlockIdentity.DIAMOND_ORE);
         var wrapper = java.util.Arrays.stream(LevelChunk.class.getDeclaredMethods())
                 .filter(m -> m.getName().contains("mundozAntiXray$observeSectionWrite"))
+                .filter(m -> java.util.Arrays.equals(m.getParameterTypes(), new Class<?>[]{
+                        LevelChunkSection.class, int.class, int.class, int.class, BlockState.class,
+                        com.llamalad7.mixinextras.injector.wrapoperation.Operation.class, BlockPos.class}))
                 .findFirst().orElseThrow();
         wrapper.setAccessible(true);
         LevelChunkSection section = mock(LevelChunkSection.class);

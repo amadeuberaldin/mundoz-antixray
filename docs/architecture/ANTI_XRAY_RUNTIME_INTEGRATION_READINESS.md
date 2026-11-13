@@ -1288,7 +1288,7 @@ commitment and the sole exact-recipient send; no constructor-failure seam is add
 
 V1 remains sole production client-visible representation authority. No delivery
 entry point, Mixin, event, section writer, or chunk-output integration is added.
-Production ordinary-update integration, correction servicing, terminal correction,
+Ordinary-update activation, correction servicing, terminal correction,
 binding work discovery, exclusive authority, and activation remain deferred.
 Disconnected section-wide exposure accounting is implemented below. A future
 position-only caller must establish its binding through approved existing responsibilities; delivery adds no lookup, repair, rebinding,
@@ -1297,9 +1297,9 @@ baseline acquisition, or occurrence-interest acquisition capability.
 
 ## Inactive Authoritative Single-Position Update Capture
 
-`MinecraftAuthoritativeBlockUpdateCaptureCoordinator` is a stateless, disconnected,
-recipient-independent coordinator whose only main-source consumer is the disconnected
-positional correction adapter:
+`MinecraftAuthoritativeBlockUpdateCaptureCoordinator` is stateless and recipient-independent.
+Its consumers are the disconnected positional correction adapter and dormant
+ordinary-update coordinator:
 
 ```java
 CaptureResult capture(ServerLevel level, LevelChunk candidate, BlockPos position)
@@ -1372,8 +1372,8 @@ production representation authority.
 
 ## Inactive Recipient-Local Authoritative Exposure Accountant
 
-`MinecraftAuthoritativeExposureAccountant` is stateless. Its only main-source consumer
-is the disconnected positional correction adapter:
+`MinecraftAuthoritativeExposureAccountant` is stateless. Its consumers are the
+disconnected positional correction adapter and dormant ordinary-update coordinator:
 
 ```java
 AccountingResult accountAuthoritativeExposure(
@@ -1469,7 +1469,7 @@ accounting call needs no exposure flag and must not be used for a distinct hidde
 Focused tests cover recipient isolation, no baseline requirement, tokenless and terminal
 paths, exact associations, stale occurrences, property changes, structural contradictions,
 revocation during queries, failure propagation, and no world reconstruction/acquisition.
-Compiled-reference tests permit only the disconnected positional accountant consumer, enforce forbidden-operation
+Compiled-reference tests permit the positional and dormant ordinary-update accountant consumers, enforce forbidden-operation
 absence, and the accountant plus existing disconnected delivery as the only main-source
 commitVisibility callers. No packet, writer, Mixin, V1, or existing delivery path changes.
 V1 remains the sole client-visible authority. Dynamic recovery, production accounting
@@ -1487,7 +1487,8 @@ state, capture, occurrence token, subject, binding or output authorization.
 `MinecraftServerLevelRepresentationRuntime.requireCorrection(player, expected, position)`
 and `requireWholeChunkCorrection(player, expected)` require the server thread and
 exact current level/player/residency ownership. They acquire no protected state and
-have no production callers. Duplicate pending latching is idempotent; latching only
+have no active production callers. The dormant ordinary-update coordinator uses only
+positional latching on failure. Duplicate pending latching is idempotent; latching only
 expands scope. Whole-chunk promotion dominates positions and cannot demote to them. Later
 occlusion, disclosure decisions and baseline changes cannot erase latched scope.
 Returned immutable snapshots describe scope only, never current output authority.
@@ -1688,7 +1689,7 @@ recovery are not implemented here.
 Tests cover current and stale attempts, same-position re-latching, recipient isolation,
 terminal disposal/regain, fresh concrete state, commitment surviving failed output,
 partial batches, immediate/delayed/duplicate callbacks, server-thread dispatch and rejection.
-Compiled-reference audits allow only this disconnected capture/accountant consumer, retain
+Compiled-reference audits allow this disconnected and the dormant ordinary-update capture/accountant consumers, retain
 the three direct commitVisibility callers (position delivery, authoritative accounting,
 and disconnected section composition), and prohibit service activation,
 new policy/acquisition work, section/chunk output and hooks. V1 remains sole production
@@ -1769,9 +1770,85 @@ The baseline Mixin transformation audit also checks the existing output hook. It
 mutation-wrapper fixture selects the intended method by exact parameter signature;
 no production Mixin is changed.
 
-Production section-output selection, ordinary-update integration, gameplay reveal/
+Production section-output selection, ordinary-update activation, gameplay reveal/
 recovery, exclusive server-session authority and controlled real-server validation
 remain separate V2.0 work. This component is not production hiding authorization.
 Whole-chunk scheduling, new correction-time bindings, block-entity correction,
 transport-stall handling and advanced recovery remain outside this mission. V1 is
 still the sole client-visible representation authority.
+
+
+## Dormant V2 Authoritative Ordinary-Update Accounting (V2.0 Blocker 2)
+
+`ServerCommonPacketListenerMixin` wraps the `Connection.send(Packet,
+ChannelFutureListener, boolean)` invocation inside Minecraft 26.2
+`ServerCommonPacketListenerImpl.send(Packet, ChannelFutureListener)`.
+`MinecraftRepresentationRuntimeAccess.mundozAntiXray$isV2RepresentationAuthority()` defaults to false, with no production override or activation
+configuration. ACTIVE foundation ownership is not representation authority. Under
+V1 the wrapper forwards the identical packet, completion listener and flush argument
+exactly once, without packet inspection, attachment lookup, accounting or world reads.
+V1 remains the sole client-visible authority; existing production Mixins are unchanged.
+
+When explicitly exercised with V2 authority in tests,
+`MinecraftOrdinaryBlockUpdateCoordinator` and `MinecraftBlockUpdatePacketAdapter`
+handle single-block and section-block packets at this one recipient boundary.
+Incoming packets provide coordinates only. The coordinator requires the server
+thread, exact existing recipient/residency ownership, FULL availability and current
+section association. It captures fresh authoritative states and occurrence tokens,
+reuses current bindings, and acquires a complete protected-section inventory only on
+a genuine binding miss. It neither creates residencies nor treats a partial position
+list as complete inventory. A-air-A produces a new occurrence and subject.
+
+The adapter privately constructs fresh vanilla packets. Section construction copies
+only listed states and checks them against capture evidence. The coordinator validates
+the complete batch before committing each exposed protected subject through the
+existing exposure accountant, then hands off once. No observation or replacement
+policy runs: V2.0 ordinary updates intentionally disclose authoritative states,
+including previously hidden protected positions. Disclosure is recipient-local,
+monotonic and never rolled back after write failure. Existing VISIBLE_ONLY residencies
+use fresh authoritative output without recreating disposed subjects; unavailable FULL
+or ended residency never permits stale packet fallback.
+
+Flat block-only clientbound bundles are rebuilt and accounted as one batch. Flat
+non-block bundles pass unchanged. Mixed block/non-block, nested, unknown or oversized
+bundles are rejected before handoff. This is deliberate failure containment, not a
+general packet framework; future activation must respect this supported coverage.
+
+Under V2, a completion wrapper forwards the original completion exactly once with the
+same future (including when failure accounting throws), preserving the supplied flush
+argument. Failed preparation/handoff or reported failed writes retain positional
+correction obligations for still-current original residencies. Off-thread failure
+callbacks dispatch only recipient/residency/position metadata to the server thread;
+no state, capture, subject or binding evidence survives into that callback. Shutdown
+queue rejection propagates while still forwarding the original completion; stopped-server
+lifecycle owns cleanup. Until dispatch runs, the failure task retains the obligation
+intent even if another correction completes in the meantime. Transport stalls without
+a completion callback remain a deferred timeout concern. Late
+failure after exit/reentry cannot charge a replacement residency. Successful writes
+neither clear nor relatch correction work, including an in-flight correction attempt.
+There is no recursive send, correction-service scheduling, timeout or success report
+for rejected output. Missing ownership is never repaired on this path.
+
+Normal bound updates perform no complete-section scan or acquisition. Existing
+continuity validation depends on watched-position count: K updated positions can cost
+O(K * W), not O(K). Genuine acquisition misses may scan 4096 positions and copy binder
+state. Focused tests assert normal-path acquisition/capture counts and one acquisition
+for multiple misses in one section. This hot-path cost needs real-server measurement
+before broad rollout; no optimized index is introduced here.
+
+Focused tests cover packet codec round trips, recipient isolation, freshness and
+A-air-A, binding acquisition, terminal/FULL/exit cases, full-batch rejection,
+commit-before-handoff, synchronous/asynchronous failures, callback/flush behavior,
+world immutability and V1 inactivity. `ordinaryUpdateMixinAudit` verifies the installed
+transformation, executes the transformed wrapper, and rejects missing/duplicate target
+invocations. Compiled-reference audits enforce the dormant authority default and the
+single production wrapper caller, while prohibiting scheduler and policy integration.
+
+This completes the minimum authoritative ordinary-update accounting slice, not V2
+activation. Gameplay observation/neighbor exposure, active section output, exclusive
+startup authority selection and real-server validation remain separate V2.0 work.
+The section composer still has zero production callers. Hidden-preserving recipient
+ordinary deltas are explicitly deferred to V2.01, as are targeted binding acquisition,
+continuity indexes and precise correction-coverage optimization unless later evidence
+establishes a correctness need. Whole-chunk recovery and general correction scheduling
+are not added by this mission.

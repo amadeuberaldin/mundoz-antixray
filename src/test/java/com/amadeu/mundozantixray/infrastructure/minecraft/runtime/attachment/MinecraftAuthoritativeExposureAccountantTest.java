@@ -604,7 +604,8 @@ class MinecraftAuthoritativeExposureAccountantTest {
                     for (var instruction : method.instructions) {
                         if (!(instruction instanceof MethodInsnNode call)) continue;
                         if (!node.name.startsWith(accountantName)
-                                && !node.name.equals(prefix + "MinecraftAuthoritativePositionCorrectionDelivery")) {
+                                && !node.name.equals(prefix + "MinecraftAuthoritativePositionCorrectionDelivery")
+                                && !node.name.equals(prefix + "MinecraftOrdinaryBlockUpdateCoordinator")) {
                             assertNotEquals(accountantName, call.owner, "Production accountant caller: " + node.name);
                         }
                         if (call.owner.equals(lifecycle) && call.name.equals("commitVisibility")) commitCallers.add(node.name);

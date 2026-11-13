@@ -189,3 +189,19 @@ tasks.register("baselineMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// Common recipient boundary: installed transform plus missing/extra send-call fixtures.
+tasks.register("ordinaryUpdateMixinAudit", JavaExec) {
+    description = "Audits authoritative ordinary-update accounting and existing Mixins against installed Minecraft."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.OrdinaryUpdateMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("ordinary-update-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

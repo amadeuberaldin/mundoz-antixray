@@ -30,7 +30,10 @@ class MinecraftCorrectionServiceIsolationTest {
                     if (!(insn instanceof MethodInsnNode call)) continue;
                     if (call.owner.startsWith(SERVICE) || call.owner.startsWith(READINESS)) {
                         boolean adapter = node.name.equals(PREFIX + "MinecraftAuthoritativePositionCorrectionDelivery")
-                                || node.name.equals(PREFIX + "MinecraftCorrectionWriteReceipt");
+                                || node.name.equals(PREFIX + "MinecraftCorrectionWriteReceipt")
+                                || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator")
+                                || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator$Owner")
+                                || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator$FailedUpdate");
                         assertTrue(service || (adapter && !call.owner.equals(SERVICE)),
                                 () -> "External production correction caller: " + node.name + "." + method.name);
                     }

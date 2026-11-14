@@ -31,7 +31,7 @@ import java.util.Optional;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
 /**
- * Disconnected complete-section composition. One uninterrupted server-thread call
+ * Disclosure-safe complete-section composition. One uninterrupted server-thread call
  * captures evidence, prepares private bytes, commits selected exposure, then appends.
  * Collaborators must be synchronous, read-only and non-reentrant: no mutation,
  * loading, yielding, task pumping or output. Checks detect observed drift; they do

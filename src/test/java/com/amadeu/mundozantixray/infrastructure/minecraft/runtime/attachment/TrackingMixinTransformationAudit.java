@@ -124,9 +124,21 @@ public final class TrackingMixinTransformationAudit {
     }
 
     private static void requireHook(ClassNode type, String target, String hook) {
-        require(type.methods.stream().filter(method -> method.name.equals(target))
+        require(type.methods.stream().filter(method -> reachable(type, target, new java.util.HashSet<>()).contains(method.name))
                 .flatMap(method -> calls(method).stream())
                 .anyMatch(call -> call.name.contains("mundozAntiXray$" + hook)), "V1 hook missing: " + hook);
+    }
+
+    private static java.util.Set<String> reachable(ClassNode node, String name, java.util.Set<String> found) {
+        if (!found.add(name)) return found;
+        for (var method : node.methods) if (method.name.equals(name)) for (var insn : method.instructions) {
+            if (insn instanceof MethodInsnNode call && call.owner.equals(node.name)) reachable(node, call.name, found);
+            if (insn instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode dynamic) {
+                for (var argument : dynamic.bsmArgs) if (argument instanceof org.objectweb.asm.Handle handle
+                        && handle.getOwner().equals(node.name)) reachable(node, handle.getName(), found);
+            }
+        }
+        return found;
     }
 
     private static ClassNode exported(String name) throws Exception {

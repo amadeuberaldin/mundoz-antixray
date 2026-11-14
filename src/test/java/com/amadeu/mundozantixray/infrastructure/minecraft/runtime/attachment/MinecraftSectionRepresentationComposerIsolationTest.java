@@ -25,29 +25,31 @@ class MinecraftSectionRepresentationComposerIsolationTest {
     private static final String COMPOSER = PREFIX + "MinecraftSectionRepresentationComposer";
     private static final String PREPARER = PREFIX + "MinecraftCurrentBindingRepresentationPreparer";
 
-    @Test void compiledComposerHasZeroExternalProductionReferencesAndNoActivationDependencies() throws Exception {
+    @Test void compiledComposerHasOnlyDormantChunkConsumerAndNoActivationDependencies() throws Exception {
         try (var paths = Files.walk(Path.of("build/classes/java/main"))) {
             for (var path : paths.filter(p -> p.toString().endsWith(".class")).toList()) {
                 var node = new ClassNode();
                 new ClassReader(Files.readAllBytes(path)).accept(node, 0);
                 boolean own = node.name.startsWith(COMPOSER);
-                if (!own) for (var field : node.fields) assertFalse(field.desc.contains(COMPOSER), node.name);
+                boolean allowed = own || node.name.equals(PREFIX + "MinecraftChunkOutputCoordinator")
+                        || node.name.equals(PREFIX + "MinecraftChunkOutputCoordinator$Scope");
+                if (!allowed) for (var field : node.fields) assertFalse(field.desc.contains(COMPOSER), node.name);
                 for (var method : node.methods) {
-                    if (!own) assertFalse(method.desc.contains(COMPOSER), node.name);
+                    if (!allowed) assertFalse(method.desc.contains(COMPOSER), node.name);
                     for (var instruction : method.instructions) {
-                        if (instruction instanceof TypeInsnNode type && !own) {
+                        if (instruction instanceof TypeInsnNode type && !allowed) {
                             assertFalse(type.desc.startsWith(COMPOSER), node.name);
                         }
-                        if (instruction instanceof FieldInsnNode field && !own) {
+                        if (instruction instanceof FieldInsnNode field && !allowed) {
                             assertFalse(field.owner.startsWith(COMPOSER), node.name);
                         }
-                        if (instruction instanceof InvokeDynamicInsnNode dynamic && !own) {
+                        if (instruction instanceof InvokeDynamicInsnNode dynamic && !allowed) {
                             for (var argument : dynamic.bsmArgs) if (argument instanceof org.objectweb.asm.Handle handle) {
                                 assertFalse(handle.getOwner().startsWith(COMPOSER), node.name);
                             }
                         }
                         if (!(instruction instanceof MethodInsnNode call)) continue;
-                        if (call.owner.startsWith(COMPOSER)) assertTrue(own, node.name + "." + method.name);
+                        if (call.owner.startsWith(COMPOSER)) assertTrue(allowed, node.name + "." + method.name);
                         if (call.owner.equals(PREPARER) && call.name.equals("prepareSectionRepresentation")) {
                             assertEquals(COMPOSER, node.name);
                         }
@@ -65,10 +67,11 @@ class MinecraftSectionRepresentationComposerIsolationTest {
         }
     }
 
-    @Test void sourceHasNoExternalComposerUseOrOutputHook() throws Exception {
+    @Test void sourceHasOnlyDormantChunkComposerConsumer() throws Exception {
         try (var paths = Files.walk(Path.of("src/main/java"))) {
             for (var path : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String source = Files.readString(path);
+                if (path.getFileName().toString().equals("MinecraftChunkOutputCoordinator.java")) continue;
                 if (!path.getFileName().toString().equals("MinecraftSectionRepresentationComposer.java")) {
                     assertFalse(source.contains("MinecraftSectionRepresentationComposer"), path.toString());
                 } else {

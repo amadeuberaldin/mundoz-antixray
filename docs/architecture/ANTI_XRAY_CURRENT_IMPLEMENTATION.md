@@ -320,12 +320,13 @@ activation remain deferred. Disconnected section-wide accounting is implemented 
 Position delivery itself does not invoke the section writer or serialize sections.
 
 
-## Inactive Disclosure-Safe Section Composition
+## Dormant Disclosure-Safe Section Composition
 
 `MinecraftSectionRepresentationComposer.composeAndAppend(level, player, residency,
 chunk, sectionIndex, mode, destination)` composes a complete section in one uninterrupted
-server-thread operation. It has zero production callers. V1 remains the sole
-client-visible authority; the packet-output Mixin and section writer are unchanged.
+server-thread operation. Its production caller is the dormant chunk-output coordinator
+described below. V1 remains the sole client-visible authority; the section writer
+contract is unchanged.
 
 The composer captures a private section copy and uses
 `MinecraftProtectedSectionCandidateInventory` to inventory every protected position.
@@ -441,7 +442,8 @@ protected components: `NONE`, `POSITIONS`, `WHOLE_CHUNK`, or `ENDED`. Positions 
 copied absolute coordinates; no world state, capture, binding, subject or output
 permission is retained. Exact-owner, server-thread level-runtime operations latch
 positions or promote to whole-chunk refresh. The dormant ordinary-update coordinator
-uses positional latching on failure; whole-chunk latching has no production caller.
+uses positional latching on failure; the dormant chunk-output coordinator uses
+whole-chunk latching on construction/handoff failure.
 
 Pending positional latching is an idempotent union. Whole-chunk scope dominates positions
 and never demotes to positional work. Existing terminal containment promotes scope before discarding
@@ -594,8 +596,97 @@ single production wrapper caller, while prohibiting scheduler and policy integra
 This completes the minimum authoritative ordinary-update accounting slice, not V2
 activation. Gameplay observation/neighbor exposure, active section output, exclusive
 startup authority selection and real-server validation remain separate V2.0 work.
-The section composer still has zero production callers. Hidden-preserving recipient
+The section composer now has the dormant chunk-output coordinator as its production consumer. Hidden-preserving recipient
 ordinary deltas are explicitly deferred to V2.01, as are targeted binding acquisition,
 continuity indexes and precise correction-coverage optimization unless later evidence
 establishes a correctness need. Whole-chunk recovery and general correction scheduling
 are not added by this mission.
+
+
+## Connected but Dormant Production Chunk Output
+
+`MinecraftChunkOutputCoordinator` connects the existing section composer to the real
+Minecraft 26.2 construction path. This is not activation: the existing
+`mundozAntiXray$isV2RepresentationAuthority()` query still defaults to false, has no
+production override/setter/configuration, and is shared with ordinary-update accounting.
+V1 remains the sole active client-visible authority.
+
+`PlayerChunkSenderMixin` wraps the exact static `sendChunk(connection, level, chunk)`
+method. Under V1 it invokes the original operation, including the existing legacy
+HEAD/RETURN context hooks, unchanged. Under V2 it establishes an exception-safe,
+non-reentrant server-thread scope containing exact connection/player, level, candidate,
+existing residency and expected section layout. The legacy context hooks are suppressed
+only for V2. No residency or baseline is acquired by the new coordinator. Existing
+pre-send baseline acquisition and Fabric attachment wrapper ordering remain intact.
+
+The existing redirect in `ClientboundLevelChunkPacketDataMixin.extractChunkData`
+selects exactly one path: V1's obfuscator, or V2's composer. V2 requires its active
+scope, matching enclosing chunk and destination, exact next section, healthy ownership
+and FULL availability. The composer retains its current evidence, complete private
+preparation, actual-output exposure accounting and commit-before-append contracts.
+Terminal VISIBLE_ONLY or existing correction work selects AUTHORITATIVE mode;
+otherwise the dormant path selects EVALUATED mode. The initial capability and mode
+are pinned for the complete packet. Terminal transition or newly pending correction
+invalidates an evaluated attempt; it cannot switch later sections to another mode.
+Before construction, the scope copies section state and retains existing current binding
+identities. It checks section evidence before composition and checks all section states,
+biomes and binding/occurrence identities again immediately before handoff. Post-append
+lifecycle approvals are compared at handoff to detect intervening disclosure; the
+replacement value used by that probe is never an output decision. This catches A-air-A
+and earlier-section drift even when layout/capability remains unchanged. No policy is
+recomputed and no evidence enters a network callback. This selection is not the future
+system-wide hiding-admission guarantee: observation gaps, service bounds and all other
+ADR 0011 activation gates still need operational implementation and validation.
+
+Vanilla allocates the same authoritative-size array and runs the same complete section
+loop and final buffer-fill check. The original chunk/light packet constructor builds
+heightmaps, block-entity data and light data. There is no second constructor, new
+serializer, palette mutation on the real world, or extra vanilla write after V2 append.
+The sender's existing packet-send invocation is wrapped to require every section and
+the exact composed backing array before one handoff. V2 uses the same listener's
+callback overload with failure-only notification; the common send path still owns
+flush computation and exception wrapping. The ordinary-update hook passes this chunk
+packet through unchanged. V1 retains its original single-argument send operation.
+
+Empty composition, missing/stale binding, wrong section/order, loss of ownership/FULL,
+and incomplete/foreign packet handoff reject output. No unaccounted raw authoritative
+fallback is appended. Construction/handoff failure preserves all prior disclosure
+commitments and retains whole-chunk correction for the exact still-current residency.
+Exceptions propagate: vanilla removed selected chunks from pendingChunks before
+construction, so swallowing an error would incorrectly lose delivery work. Failed
+asynchronous writes dispatch only server/runtime/player/residency metadata to the
+server thread. Exit/reentry cannot transfer an old failure to a new residency; stopped
+server dispatch rejection propagates without off-thread ownership mutation.
+Successful output neither clears nor relatches existing correction work. This mission
+adds no correction claim/completion, scheduler, recovery delivery or transport timeout.
+
+The scope is removed in finally. Nested/reentrant V2 sends are rejected. Like the
+composer, the entire construction operation must remain synchronous and non-reentrant:
+collaborators may not mutate the world, pump tasks, yield or invoke arbitrary callbacks
+between capture and consumption. No prepared authorization survives the operation.
+
+Focused tests and the installed `chunkOutputMixinAudit` cover the constructor/section
+loop, Fabric wrapper chain, V1 path, complete buffer/packet decode, metadata and world
+preservation, disclosure/resends, failure obligations and scope cleanup. The audit
+rejects missing/duplicate section-write and handoff sites. Compiled-reference checks
+allow only the two approved Mixins to call the bridge and prohibit packet construction,
+policy duplication, ownership acquisition, direct Connection sends and service scheduling.
+
+The integration retains existing composer cost: private copies, section-wide scans,
+per-candidate observations and watched-position continuity checks. Layout/size checks
+also run at section boundaries. Operation-wide freshness adds one retained section copy
+per section, complete binding lookups and pre-composition/final state comparison passes;
+this does not remove the preparer's watched-position-dependent continuity cost. These allocations
+and reads require measurement before activation. No O(K) claim or measured production
+budget is made.
+
+Remaining activation blockers include exclusive startup authority (including legacy
+reveal participation), operational dynamic correction/visible-only recovery, a validated
+bounded service and admission contract, and controlled real-server validation. Historical
+baseline completion does not refresh later missing/stale bindings. Resends with such
+bindings currently reject and retain work; AUTHORITATIVE mode on OPEN_PROTECTED still
+requires current bindings. A later activation prerequisite must establish supported
+fresh-inventory/terminal-output handling or explicit output termination. This bridge
+never fabricates continuity or reopens terminal ownership to resolve that limitation.
+V2 is not ready for production activation. Hidden-preserving ordinary updates and
+optimized indexes remain deferred to V2.01; this mission adds neither.

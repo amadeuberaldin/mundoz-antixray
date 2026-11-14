@@ -205,3 +205,19 @@ tasks.register("ordinaryUpdateMixinAudit", JavaExec) {
         workingDir.mkdirs()
     }
 }
+
+// Real chunk constructor/section loop, composed with Fabric and all existing output hooks.
+tasks.register("chunkOutputMixinAudit", JavaExec) {
+    description = "Audits dormant V2 chunk output against installed Minecraft and missing/duplicate output sites."
+    group = "verification"
+    dependsOn tasks.testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.ChunkOutputMixinTransformationAudit"
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    workingDir = layout.buildDirectory.dir("chunk-output-mixin-audit").get().asFile
+    doFirst {
+        workingDir.mkdirs()
+    }
+}

@@ -173,7 +173,12 @@ public final class BaselineMixinTransformationAudit {
         require(variables.equals(List.of(0, 2, 5, 3, 4, 1, 2, 3)), "Exact context/vanilla forwarding changed: " + variables);
         require(sender.methods.stream().flatMap(m -> calls(m).stream()).filter(BaselineMixinTransformationAudit::isSend).count() == 1,
                 "Operation bridge must retain exactly one original invocation");
-        MethodNode send = method(sender, "sendChunk", SEND);
+        MethodNode entry = method(sender, "sendChunk", SEND);
+        MethodNode send = sender.methods.stream().filter(m -> calls(m).stream().anyMatch(c ->
+                c.owner.endsWith("ClientboundLevelChunkWithLightPacket") && c.name.equals("<init>")))
+                .findFirst().orElseThrow();
+        require(reachable(sender, entry, new java.util.HashSet<>()).contains(send.name),
+                "Scoped sender must reach the original construction body");
         var sequence = calls(send).stream().map(c -> c.name).toList();
         int context = java.util.stream.IntStream.range(0, sequence.size())
                 .filter(i -> sequence.get(i).contains("mundozAntiXray$setContext")).findFirst().orElseThrow();

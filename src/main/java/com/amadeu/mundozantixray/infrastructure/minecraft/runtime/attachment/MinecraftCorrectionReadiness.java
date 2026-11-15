@@ -31,6 +31,11 @@ final class MinecraftCorrectionReadiness {
         return current(owner, player, expected);
     }
 
+    boolean currentAttempt(ServerPlayer player, MinecraftRepresentationResidency expected,
+                           MinecraftRepresentationResidency.CorrectionAttempt attempt) {
+        return current(player, expected) && runtime.isCurrentCorrectionAttempt(player, expected, attempt);
+    }
+
     Result check(ServerPlayer player, MinecraftRepresentationResidency expected) {
         Ownership owner = ownership();
         if (!current(owner, player, expected)) return Result.ENDED;

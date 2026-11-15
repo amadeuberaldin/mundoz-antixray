@@ -15,7 +15,7 @@ class MinecraftChunkOutputIsolationTest {
     private static final String PREFIX = "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/attachment/";
     private static final String COORDINATOR = PREFIX + "MinecraftChunkOutputCoordinator";
 
-    @Test void onlyApprovedMixinsCallBridgeAndBridgeNeverConstructsPacketsOrAcquiresOwnership() throws Exception {
+    @Test void onlyApprovedCallersUseBridgeAndOnlyCorrectionConstructsVanillaPacket() throws Exception {
         var callers = new HashSet<String>();
         try (var paths = Files.walk(Path.of("build/classes/java/main"))) {
             for (var path : paths.filter(p -> p.toString().endsWith(".class")).toList()) {
@@ -24,7 +24,10 @@ class MinecraftChunkOutputIsolationTest {
                     if (!(insn instanceof MethodInsnNode call)) continue;
                     if (call.owner.equals(COORDINATOR) && !node.name.startsWith(COORDINATOR)) callers.add(node.name);
                     if (!node.name.startsWith(COORDINATOR)) continue;
-                    assertFalse(call.name.equals("<init>") && call.owner.startsWith("net/minecraft/network/protocol/"));
+                    if (call.name.equals("<init>") && call.owner.startsWith("net/minecraft/network/protocol/")) {
+                        assertEquals("net/minecraft/network/protocol/game/ClientboundLevelChunkWithLightPacket", call.owner);
+                        assertEquals("createCorrectionPacket", method.name);
+                    }
                     assertFalse(Set.of("beginResidency", "ensureBaseline", "bindCompleteInventory", "completeCorrection",
                             "claimCorrection", "setBlockState", "setBlock", "getChunk", "getChunkFuture", "register").contains(call.name),call.name);
                     assertFalse(call.owner.contains("CorrectionService") || call.owner.contains("Observation")
@@ -36,7 +39,8 @@ class MinecraftChunkOutputIsolationTest {
             }
         }
         assertEquals(Set.of("com/amadeu/mundozantixray/mixin/PlayerChunkSenderMixin",
-                "com/amadeu/mundozantixray/mixin/ClientboundLevelChunkPacketDataMixin"),callers);
+                "com/amadeu/mundozantixray/mixin/ClientboundLevelChunkPacketDataMixin",
+                PREFIX + "MinecraftAuthoritativeCorrectionDelivery"),callers);
     }
 
     @Test void networkFailureMetadataDoesNotRetainPreparedEvidence() throws Exception {

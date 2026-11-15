@@ -690,3 +690,51 @@ fresh-inventory/terminal-output handling or explicit output termination. This br
 never fabricates continuity or reopens terminal ownership to resolve that limitation.
 V2 is not ready for production activation. Hidden-preserving ordinary updates and
 optimized indexes remain deferred to V2.01; this mission adds neither.
+
+
+## Dormant operational authoritative correction delivery
+
+`MinecraftAuthoritativeCorrectionDelivery` now composes the existing correction
+service handoff with positional delivery and complete authoritative chunk recovery.
+It has no production registration or caller. `MinecraftCorrectionService.step()`
+remains disconnected. The production V2 authority query still returns false;
+V1 remains the sole active representation authority.
+
+Supported positional claims reuse fresh authoritative capture, exact recipient-local
+accounting and commitment before send. Unsupported positional preparation retains
+its claim and promotes recovery to WHOLE_CHUNK. No partial inventory or new binding
+is invented. Preparation rejection may follow partial positional output; those
+commitments remain irreversible and the cancelled receipt cannot clear the claim.
+
+Whole-chunk recovery deliberately uses terminal VISIBLE_ONLY containment. An OPEN
+residency first publishes terminal whole-chunk debt and returns without output; a
+later service turn claims that scope. This conservative path sacrifices further
+hiding for the residency instead of reconstructing protected evidence. It does not
+invalidate other recipients' valid occurrence knowledge. FULL-loss terminal state
+is never reopened, and unavailable data is checked without loading chunks.
+
+The chunk coordinator uses the existing vanilla `ClientboundLevelChunkWithLightPacket`
+constructor and intercepted section loop inside its existing recipient scope. It
+adds no serializer. Complete section bytes, supported block-entity data, heightmaps
+and lighting use the vanilla packet structure. The scope validates the exact active
+correction attempt as well as existing cross-section freshness before handoff.
+There is no V1 or raw-byte fallback after failed V2 composition.
+
+A one-write receipt seals only after construction and handoff return normally.
+Write callbacks return exact-attempt completion to the server thread. Failure retains
+work; success clears only the claimed attempt. New obligations remain pending.
+Callbacks after exit cannot affect a later residency. Normal chunk sends continue
+using failure-only accounting and do not clear correction obligations.
+
+Remaining activation work: dynamic observation/event coverage, a production service
+driver, validated admission/capacity and finite service/recovery bounds, transport
+stall/nonprogress containment, exclusive startup authority including legacy reveal
+participation, and real-server validation. No timeout, tick registration, observation
+scheduler or activation mechanism is introduced here. A transport callback that never
+arrives still leaves its claim outstanding. Normal OPEN chunk resends with changed
+bindings still reject; their retained recovery debt can now be serviced manually
+through terminal recovery, but production scheduling remains absent.
+
+Hidden-preserving ordinary updates, optimized correction-time binding acquisition,
+precise indexes, specialized block-entity deltas and advanced retry/backoff remain
+deferred. This implementation is not activation readiness.

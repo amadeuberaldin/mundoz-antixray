@@ -19,7 +19,8 @@ import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownersh
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.State.*;
 
 /**
- * Disconnected authoritative-only positional handoff. No production caller or hook.
+ * Authoritative-only positional handoff, reused by dormant correction delivery.
+ * No production registration or service driver.
  * Each position is freshly prepared, accounted and sent in one uninterrupted server-thread
  * operation. Concrete vanilla getters and the explicit-state packet constructor are assumed
  * non-reentrant; endpoint checks do not establish safety for arbitrary mod callbacks.

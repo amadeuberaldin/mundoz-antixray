@@ -19,7 +19,7 @@ class MinecraftPositionCorrectionIsolationTest {
     private static final String RECEIPT = PREFIX + "MinecraftCorrectionWriteReceipt";
     private static final String SERVICE = PREFIX + "MinecraftCorrectionService";
 
-    @Test void compiledAdapterIsUncalledAndOnlyUsesApprovedOutputAndAccounting() throws Exception {
+    @Test void compiledAdapterHasOnlyDormantHandoffCallerAndApprovedOutputAndAccounting() throws Exception {
         int sends = 0, accounting = 0;
         try (var files = Files.walk(Path.of("build/classes/java/main"))) {
             for (var file : files.filter(p -> p.toString().endsWith(".class")).toList()) {
@@ -34,8 +34,8 @@ class MinecraftPositionCorrectionIsolationTest {
                         }
                     }
                     if (!(insn instanceof MethodInsnNode call)) continue;
-                    if (call.owner.equals(DELIVERY)) assertEquals(DELIVERY, node.name, "Activated positional delivery");
-                    if (call.owner.equals(RECEIPT)) assertTrue(adapter, "External receipt owner");
+                    if (call.owner.equals(DELIVERY)) assertTrue(Set.of(DELIVERY, PREFIX + "MinecraftAuthoritativeCorrectionDelivery").contains(node.name), "Unapproved positional delivery caller");
+                    if (call.owner.equals(RECEIPT)) assertTrue(adapter || node.name.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery"), "External receipt owner");
                     if (call.owner.equals(SERVICE) && call.name.equals("step")) assertEquals(SERVICE, node.name);
                     if (!adapter) continue;
                     assertFalse(call.owner.startsWith("net/fabricmc/"));

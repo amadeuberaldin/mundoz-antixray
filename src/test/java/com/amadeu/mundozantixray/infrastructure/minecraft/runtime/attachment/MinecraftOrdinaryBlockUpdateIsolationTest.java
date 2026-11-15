@@ -40,7 +40,8 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
             }
         }
         assertEquals(1, definitions);
-        assertEquals(Set.of(COORDINATOR, PREFIX + "MinecraftChunkOutputCoordinator"), queries);
+        assertEquals(Set.of(COORDINATOR, PREFIX + "MinecraftChunkOutputCoordinator",
+                PREFIX + "MinecraftAuthoritativeCorrectionDelivery"), queries);
     }
 
     @Test void onlyCommonSendHookCallsCoordinatorAndNoHiddenPolicyOrSchedulerWasAdded() throws Exception {

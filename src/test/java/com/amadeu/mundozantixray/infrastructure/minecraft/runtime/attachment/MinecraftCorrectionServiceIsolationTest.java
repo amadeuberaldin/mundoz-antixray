@@ -28,8 +28,13 @@ class MinecraftCorrectionServiceIsolationTest {
                 boolean service = node.name.startsWith(SERVICE) || node.name.startsWith(READINESS);
                 for (var method : node.methods) for (var insn : method.instructions) {
                     if (!(insn instanceof MethodInsnNode call)) continue;
+                    if (call.owner.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery")) {
+                        assertEquals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery",node.name,
+                                "Correction delivery must have no production caller");
+                    }
                     if (call.owner.startsWith(SERVICE) || call.owner.startsWith(READINESS)) {
-                        boolean adapter = node.name.startsWith(PREFIX + "MinecraftChunkOutputCoordinator")
+                        boolean adapter = node.name.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery")
+                                || node.name.startsWith(PREFIX + "MinecraftChunkOutputCoordinator")
                                 || node.name.equals(PREFIX + "MinecraftAuthoritativePositionCorrectionDelivery")
                                 || node.name.equals(PREFIX + "MinecraftCorrectionWriteReceipt")
                                 || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator")

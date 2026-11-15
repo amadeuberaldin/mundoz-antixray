@@ -22,7 +22,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import java.util.Objects;
 
 /** One synchronous, non-reentrant vanilla construction/send operation. No activation,
- * ownership acquisition, policy duplication or correction servicing. The thread-local
+ * ownership acquisition, policy duplication or correction scheduling. The thread-local
  * is only an operation scope, never retained representation ownership. */
 public final class MinecraftChunkOutputCoordinator {
     private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
@@ -42,6 +42,35 @@ public final class MinecraftChunkOutputCoordinator {
     }
 
     public void sendChunk(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk, Runnable original) {
+        sendChunk(connection, level, chunk, original, null, null);
+    }
+
+    /** Terminal correction uses the same vanilla constructor and intercepted section loop.
+     * Completion is write notification only; the caller owns the exact correction claim. */
+    void sendCorrection(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk,
+                        MinecraftRepresentationResidency expected, MinecraftRepresentationResidency.CorrectionAttempt attempt,
+                        ChannelFutureListener completion) {
+        if (!isV2(level) || expected.state() != MinecraftRepresentationResidency.State.VISIBLE_ONLY) {
+            throw rejected("Correction requires V2 terminal authority");
+        }
+        var runtime = ((MinecraftRepresentationRuntimeAccess) level.getServer())
+                .mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElseThrow()
+                .findLevel(level).orElseThrow();
+        if (runtime.findResidency(connection.player, chunk.getPos()).orElse(null) != expected) {
+            throw rejected("Correction residency changed");
+        }
+        sendChunk(connection, level, chunk, () -> {
+            var packet = createCorrectionPacket(level, chunk);
+            handoff(connection, level, chunk, packet, () -> { throw rejected("Correction cannot use V1 output"); });
+        }, Objects.requireNonNull(completion), Objects.requireNonNull(attempt));
+    }
+
+    ClientboundLevelChunkWithLightPacket createCorrectionPacket(ServerLevel level, LevelChunk chunk) {
+        return new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null);
+    }
+
+    private void sendChunk(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk,
+                           Runnable original, ChannelFutureListener completion, MinecraftRepresentationResidency.CorrectionAttempt attempt) {
         if (!isV2(level)) {
             original.run();
             return;
@@ -59,7 +88,7 @@ public final class MinecraftChunkOutputCoordinator {
                 .orElseThrow(() -> rejected("Chunk output requires an existing residency"));
         var failure = new FailedChunk(level.getServer(), runtime, player, residency);
         try {
-            var scope = new Scope(this, connection, level, chunk, residency, readiness, failure);
+            var scope = new Scope(this, connection, level, chunk, residency, readiness, failure, completion, attempt);
             scope.ready();
             scope.capture();
             CURRENT.set(scope);
@@ -131,7 +160,11 @@ public final class MinecraftChunkOutputCoordinator {
         scope.ready();
         scope.handedOff = true; // Also rejects a second handoff if the first throws.
         FailedChunk failure = scope.failure;
-        ChannelFutureListener completion = future -> { if (!future.isSuccess()) failure.writeFailed(); };
+        ChannelFutureListener correctionCompletion = scope.completion;
+        ChannelFutureListener completion = future -> {
+            try { if (!future.isSuccess()) failure.writeFailed(); }
+            finally { if (correctionCompletion != null) correctionCompletion.operationComplete(future); }
+        };
         connection.send(packet, completion);
     }
 
@@ -152,6 +185,8 @@ public final class MinecraftChunkOutputCoordinator {
         final MinecraftRepresentationResidency residency;
         final MinecraftCorrectionReadiness readiness;
         final FailedChunk failure;
+        final ChannelFutureListener completion;
+        final MinecraftRepresentationResidency.CorrectionAttempt attempt;
         final MinecraftRepresentationResidency.ProtectedState components;
         final MinecraftSectionRepresentationComposer.Mode mode;
         final LevelChunkSection[] sections;
@@ -164,7 +199,7 @@ public final class MinecraftChunkOutputCoordinator {
 
         Scope(MinecraftChunkOutputCoordinator coordinator, ServerGamePacketListenerImpl connection, ServerLevel level,
               LevelChunk chunk, MinecraftRepresentationResidency residency, MinecraftCorrectionReadiness readiness,
-              FailedChunk failure) {
+              FailedChunk failure, ChannelFutureListener completion, MinecraftRepresentationResidency.CorrectionAttempt attempt) {
             this.coordinator = coordinator;
             this.connection = connection;
             this.player = connection.player;
@@ -173,6 +208,8 @@ public final class MinecraftChunkOutputCoordinator {
             this.residency = residency;
             this.readiness = readiness;
             this.failure = failure;
+            this.completion = completion;
+            this.attempt = attempt;
             components = residency.protectedState().orElse(null);
             mode = residency.state() == MinecraftRepresentationResidency.State.VISIBLE_ONLY
                     || residency.correctionSummary().scope() != MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE
@@ -207,6 +244,9 @@ public final class MinecraftChunkOutputCoordinator {
         }
 
         void ready() {
+            if (attempt != null && !readiness.currentAttempt(player, residency, attempt)) {
+                throw rejected("Correction claim changed during construction");
+            }
             if (connection.player != player || !isV2(level) || readiness.check(player, residency) != MinecraftCorrectionReadiness.Result.READY) {
                 throw rejected("Chunk output ownership/availability changed");
             }

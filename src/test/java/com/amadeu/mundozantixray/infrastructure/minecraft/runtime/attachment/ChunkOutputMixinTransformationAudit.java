@@ -82,7 +82,8 @@ public final class ChunkOutputMixinTransformationAudit {
         if (!child.waitFor(60, TimeUnit.SECONDS)) { child.destroyForcibly(); throw new AssertionError("Timed out: " + log); }
         String output = Files.readString(log);
         if (failure == null) require(child.exitValue() == 0 && output.contains("CHUNK_OUTPUT_TRANSFORMATION_OK")
-                && output.contains("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK"), output);
+                && output.contains("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK")
+                && output.contains("TRANSFORMED_CORRECTION_DELIVERY_EXECUTED_OK"), output);
         else require(child.exitValue() != 0 && output.contains(hook) && output.contains(failure), output);
     }
 

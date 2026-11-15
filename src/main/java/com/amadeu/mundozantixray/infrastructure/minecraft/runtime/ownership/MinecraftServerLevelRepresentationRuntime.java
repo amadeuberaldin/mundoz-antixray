@@ -317,6 +317,13 @@ public final class MinecraftServerLevelRepresentationRuntime
     public void containBaselineSetupFailure(
             ServerPlayer player, MinecraftRepresentationResidency expected
     ) {
+        containCorrectionEvidenceFailure(player, expected);
+    }
+
+    /** Terminal recipient-local containment; never recreates protected evidence. */
+    public void containCorrectionEvidenceFailure(
+            ServerPlayer player, MinecraftRepresentationResidency expected
+    ) {
         requireExactResidency(player, expected);
         if (expected.makeVisibleOnly() == MinecraftRepresentationResidency.CleanupResult.FAILED) {
             recordCleanupFailure(player, expected.chunkPosition(), expected);

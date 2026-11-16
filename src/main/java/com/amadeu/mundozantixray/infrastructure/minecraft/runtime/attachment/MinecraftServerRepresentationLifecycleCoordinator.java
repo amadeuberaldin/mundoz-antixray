@@ -5,6 +5,7 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.Min
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerRepresentationRuntime;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
@@ -17,11 +18,16 @@ import java.util.Objects;
 
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
-/** Owns Fabric callbacks for representation-runtime structure, not representation output. */
+/** Owns Fabric runtime lifecycle and the authority-gated correction tick callback. */
 public final class MinecraftServerRepresentationLifecycleCoordinator {
     private static final Logger LOGGER = LoggerFactory.getLogger("mundoz_antixray");
 
-    public static void register() {
+    private final Map<MinecraftServer, MinecraftCorrectionTickDriver> correctionDrivers = new IdentityHashMap<>();
+
+    private static boolean registered;
+
+    public static synchronized void register() {
+        if (registered) return;
         MinecraftServerRepresentationLifecycleCoordinator coordinator =
                 new MinecraftServerRepresentationLifecycleCoordinator();
         ServerLifecycleEvents.SERVER_STARTING.register(coordinator::onServerStarting);
@@ -30,6 +36,44 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
         ServerLevelEvents.UNLOAD.register(coordinator::onLevelUnload);
         ServerLifecycleEvents.SERVER_STOPPING.register(coordinator::onServerStopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(coordinator::onServerStopped);
+        ServerTickEvents.END_SERVER_TICK.register(coordinator::onEndServerTick);
+        registered = true;
+    }
+
+    public void onEndServerTick(MinecraftServer server) {
+        Objects.requireNonNull(server, "server");
+        if (!server.isSameThread()) throw new IllegalStateException("Correction tick requires the server thread");
+        if (!(server instanceof MinecraftRepresentationRuntimeAccess access)) {
+            throw new IllegalStateException("MinecraftServer runtime accessor is unavailable");
+        }
+        if (!access.mundozAntiXray$isV2RepresentationAuthority()) return;
+        var snapshot = access.mundozAntiXray$representationRuntimeAttachment().snapshot();
+        var root = snapshot.operationalRoot().orElse(null);
+        if (root == null) {
+            closeDriver(server);
+            if (snapshot.state() == State.STOPPING || snapshot.state() == State.STOPPED) return;
+            throw new IllegalStateException("Selected V2 correction ownership is unavailable");
+        }
+        if (root.server() != server) throw new IllegalStateException("Foreign correction root");
+        var driver = correctionDrivers.get(server);
+        if (driver != null && !driver.owns(root)) {
+            closeDriver(server);
+            throw new IllegalStateException("Correction root changed without lifecycle cleanup");
+        }
+        if (driver == null) {
+            driver = new MinecraftCorrectionTickDriver(root);
+            correctionDrivers.put(server, driver);
+        }
+        try { driver.tick(); }
+        finally {
+            if (access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null) != root
+                    || root.state() != MinecraftServerRepresentationRuntime.State.ACTIVE) closeDriver(server);
+        }
+    }
+
+    private void closeDriver(MinecraftServer server) {
+        var driver = correctionDrivers.remove(server);
+        if (driver != null) driver.close();
     }
 
     public void onServerStarting(MinecraftServer server) {
@@ -40,6 +84,7 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
                     "Representation ownership already started: " + snapshot.state()
             );
         }
+        closeDriver(server);
         attachment.beginStarting(new MinecraftServerRepresentationRuntime(server));
     }
 
@@ -93,6 +138,8 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
     public void onLevelUnload(MinecraftServer server, ServerLevel level) {
         requireLevelServer(server, level);
         MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
+        var driver = correctionDrivers.get(server);
+        if (driver != null) driver.removeLevel(level);
         AttachmentSnapshot snapshot = attachment.snapshot();
         if (snapshot.state() == State.STOPPING) {
             assertShutdownLevelCleanup(snapshot, level);
@@ -122,6 +169,7 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
 
     public void onServerStopping(MinecraftServer server) {
         MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
+        closeDriver(server);
         AttachmentSnapshot snapshot = attachment.snapshot();
         if (snapshot.state() == State.STOPPED) {
             LOGGER.error("Duplicate SERVER_STOPPING after terminal detachment");
@@ -155,6 +203,7 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
 
     public void onServerStopped(MinecraftServer server) {
         MinecraftRepresentationRuntimeAttachment attachment = attachment(server);
+        closeDriver(server);
         AttachmentSnapshot snapshot = attachment.snapshot();
         if (snapshot.state() == State.STOPPED) {
             LOGGER.error("Duplicate SERVER_STOPPED callback");

@@ -20,8 +20,8 @@ import java.util.Set;
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.*;
 
 /**
- * Manually driven, disconnected correction selection with a supplied handoff. There are no
- * production callers or default policy values. Supplied values are experimental inputs,
+ * Correction selection with a supplied handoff, called by the dormant tick driver.
+ * Supplied policy values are experimental inputs,
  * not validated AntiXray configuration. The handoff owns disclosure and packet delivery;
  * selection reports alone do not establish either.
  */

@@ -36,7 +36,7 @@ class MinecraftPositionCorrectionIsolationTest {
                     if (!(insn instanceof MethodInsnNode call)) continue;
                     if (call.owner.equals(DELIVERY)) assertTrue(Set.of(DELIVERY, PREFIX + "MinecraftAuthoritativeCorrectionDelivery").contains(node.name), "Unapproved positional delivery caller");
                     if (call.owner.equals(RECEIPT)) assertTrue(adapter || node.name.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery"), "External receipt owner");
-                    if (call.owner.equals(SERVICE) && call.name.equals("step")) assertEquals(SERVICE, node.name);
+                    if (call.owner.equals(SERVICE) && call.name.equals("step")) assertTrue(Set.of(SERVICE, PREFIX + "MinecraftCorrectionTickDriver").contains(node.name));
                     if (!adapter) continue;
                     assertFalse(call.owner.startsWith("net/fabricmc/"));
                     assertFalse(call.owner.contains("mixin"));

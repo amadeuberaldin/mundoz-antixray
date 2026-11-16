@@ -41,7 +41,7 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
         }
         assertEquals(1, definitions);
         assertEquals(Set.of(COORDINATOR, PREFIX + "MinecraftChunkOutputCoordinator",
-                PREFIX + "MinecraftAuthoritativeCorrectionDelivery"), queries);
+                PREFIX + "MinecraftAuthoritativeCorrectionDelivery", PREFIX + "MinecraftServerRepresentationLifecycleCoordinator"), queries);
     }
 
     @Test void onlyCommonSendHookCallsCoordinatorAndNoHiddenPolicyOrSchedulerWasAdded() throws Exception {
@@ -53,7 +53,7 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
                     if (!(instruction instanceof MethodInsnNode call)) continue;
                     if (call.owner.equals(COORDINATOR) && !node.name.startsWith(COORDINATOR)) consumers.add(node.name);
                     if (call.owner.equals(PREFIX + "MinecraftCorrectionService") && call.name.equals("step")) {
-                        assertEquals(PREFIX + "MinecraftCorrectionService", node.name);
+                        assertTrue(Set.of(PREFIX + "MinecraftCorrectionService", PREFIX + "MinecraftCorrectionTickDriver").contains(node.name));
                     }
                     if (!node.name.startsWith(COORDINATOR)) continue;
                     assertFalse(call.owner.contains("RepresentationPreparer") || call.owner.contains("RepresentationComposer"));

@@ -1950,8 +1950,8 @@ optimized indexes remain deferred to V2.01; this mission adds neither.
 
 `MinecraftAuthoritativeCorrectionDelivery` now composes the existing correction
 service handoff with positional delivery and complete authoritative chunk recovery.
-It has no production registration or caller. `MinecraftCorrectionService.step()`
-remains disconnected. The production V2 authority query still returns false;
+It is now owned by the dormant server-tick correction driver described below.
+The production V2 authority query still returns false;
 V1 remains the sole active representation authority.
 
 Supported positional claims reuse fresh authoritative capture, exact recipient-local
@@ -1987,8 +1987,70 @@ participation, and real-server validation. No timeout, tick registration, observ
 scheduler or activation mechanism is introduced here. A transport callback that never
 arrives still leaves its claim outstanding. Normal OPEN chunk resends with changed
 bindings still reject; their retained recovery debt can now be serviced manually
-through terminal recovery, but production scheduling remains absent.
+through terminal recovery. Correction servicing is now wired to the dormant tick driver;
+dynamic observation producers remain absent.
 
 Hidden-preserving ordinary updates, optimized correction-time binding acquisition,
 precise indexes, specialized block-entity deltas and advanced retry/backoff remain
 deferred. This implementation is not activation readiness.
+
+
+## Dormant server-tick correction driver (Checkpoint 2A)
+
+`MinecraftServerRepresentationLifecycleCoordinator.register()` registers exactly one
+`ServerTickEvents.END_SERVER_TICK` callback; repeated registration is idempotent.
+The callback checks the existing representation-authority query before reading the
+runtime attachment or creating any driver. The production query remains default-false:
+V1 is still the sole active authority, with no correction work or new output under V1.
+
+Each exact server has one lifecycle-owned `MinecraftCorrectionTickDriver`. It retains
+one correction-service/authoritative-delivery pair per exact active level runtime.
+A separate level rotation selects at most two distinct levels per server tick. It
+never replaces the service's existing player/residency selection or claim accounting.
+The vanilla tick identifier only rejects duplicate callbacks (including integer wrap);
+a separate monotonic long counter supplies service time. No world day-time clock is used.
+Level unload removes its cached service; stopping/stopped callbacks close and remove
+the server driver. Unexpected root replacement rejects rather than transferring state.
+Selected runtimes are revalidated immediately before service. Membership references
+are snapshotted, and no live collection iterator survives packet handoff.
+
+Experimental limits per selected level turn:
+
+| Limit | Value |
+| --- | ---: |
+| Player turns | 4 |
+| Residencies examined | 16 |
+| Readiness checks | 4 |
+| Positions claimed | 32 |
+| Positions per attempt | 16 |
+| Whole-chunk attempts | 1 |
+| Attempts started | 2 |
+| Maximum in flight per level | 8 |
+| Deadline lookahead | 4 |
+| Consecutive deadline-preferred selections | 1 |
+
+The urgency proposal is the existing deadline, otherwise current driver time plus
+20 ticks. Existing untimed debt remains immediately due under residency semantics;
+this proposal cannot invent its age or grant it a new grace period. These numbers
+are experimental operation-count limits, not measured performance or latency promises.
+Membership reconciliation still visits registered levels, and continuity checks and
+whole-chunk preparation have data-dependent costs. There is no global admission bound.
+
+Only exceptions from a handoff with still-healthy exact ownership are classified as
+recoverable. The service first restores the failed claim; the driver reports the
+failure and continues another level turn. There is no same-tick retry. Structural
+ownership/service failures and fatal Errors propagate. Successful and asynchronous
+completion remain owned by the existing exact-attempt service receipt and server-thread
+write accounting. New debt and stale callbacks retain the previous safety contracts.
+
+No observation traversal, mutation invalidation, movement/camera tracking, new binding
+enumeration, visibility policy, packet serializer or authority selector is introduced.
+Pre-existing correction work can now progress through controlled V2 tick tests without
+another player event. In normal production the callback remains dormant.
+
+Activation still requires dynamic coverage (Checkpoint 2B), validated bounded admission
+and recovery capacity, stalled-transport/nonprogress containment, exclusive startup
+authority including legacy reveal participation, and real-client/server validation.
+An accepted write whose callback never arrives can still occupy an in-flight slot
+indefinitely. This checkpoint does not solve that Checkpoint 3 blocker and does not
+establish activation readiness.

@@ -20,7 +20,7 @@ import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownersh
 
 /**
  * Authoritative-only positional handoff, reused by dormant correction delivery.
- * No production registration or service driver.
+ * No direct registration; the authority-gated tick driver services the composed handoff.
  * Each position is freshly prepared, accounted and sent in one uninterrupted server-thread
  * operation. Concrete vanilla getters and the explicit-state packet constructor are assumed
  * non-reentrant; endpoint checks do not establish safety for arbitrary mod callbacks.

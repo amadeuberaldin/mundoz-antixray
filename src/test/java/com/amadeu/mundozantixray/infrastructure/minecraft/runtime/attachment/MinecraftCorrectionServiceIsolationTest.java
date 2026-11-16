@@ -29,8 +29,8 @@ class MinecraftCorrectionServiceIsolationTest {
                 for (var method : node.methods) for (var insn : method.instructions) {
                     if (!(insn instanceof MethodInsnNode call)) continue;
                     if (call.owner.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery")) {
-                        assertEquals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery",node.name,
-                                "Correction delivery must have no production caller");
+                        assertTrue(Set.of(PREFIX + "MinecraftAuthoritativeCorrectionDelivery", PREFIX + "MinecraftCorrectionTickDriver").contains(node.name),
+                                "Only the dormant tick driver may construct delivery");
                     }
                     if (call.owner.startsWith(SERVICE) || call.owner.startsWith(READINESS)) {
                         boolean adapter = node.name.equals(PREFIX + "MinecraftAuthoritativeCorrectionDelivery")
@@ -40,7 +40,7 @@ class MinecraftCorrectionServiceIsolationTest {
                                 || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator")
                                 || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator$Owner")
                                 || node.name.equals(PREFIX + "MinecraftOrdinaryBlockUpdateCoordinator$FailedUpdate");
-                        assertTrue(service || (adapter && !call.owner.equals(SERVICE)),
+                        assertTrue(service || node.name.equals(PREFIX + "MinecraftCorrectionTickDriver") || (adapter && !call.owner.equals(SERVICE)),
                                 () -> "External production correction caller: " + node.name + "." + method.name);
                     }
                     if (call.name.equals("commitVisibility")) accountingCallers.add(node.name);

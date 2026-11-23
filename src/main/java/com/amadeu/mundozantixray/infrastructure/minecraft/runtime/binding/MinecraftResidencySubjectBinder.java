@@ -12,10 +12,9 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -29,7 +28,7 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
     private final ChunkPos residencyChunk;
     private final MinecraftAuthoritativeOccurrenceTracker occurrenceTracker;
     private Set<BlockPos> ownedPositions = new HashSet<>();
-    private Map<BlockPos, SubjectBinding> bindings = new HashMap<>();
+    private LinkedHashMap<BlockPos, SubjectBinding> bindings = new LinkedHashMap<>();
 
     private State state = State.OPEN;
     private boolean cleanupPerformed;
@@ -85,7 +84,7 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
             }
 
             List<BoundCandidate> result = new ArrayList<>(validated.size());
-            Map<BlockPos, SubjectBinding> stagedBindings = new HashMap<>(bindings);
+            LinkedHashMap<BlockPos, SubjectBinding> stagedBindings = new LinkedHashMap<>(bindings);
             Set<BlockPos> stagedPositions = new HashSet<>(ownedPositions);
             for (ValidatedCandidate candidate : validated) {
                 BlockPos position = candidate.positioned.authoritativePosition;
@@ -144,6 +143,35 @@ public final class MinecraftResidencySubjectBinder implements AutoCloseable {
         SubjectBinding binding = bindings.get(absolute);
         if (binding == null || !ownedPositions.contains(absolute)) return Optional.empty();
         return Optional.of(new BoundCandidate(binding.candidate, absolute, binding.occurrenceToken, binding.subject));
+    }
+
+    /**
+     * Visits at most min(budget, entry count) existing entries, moving each to the tail.
+     * New entries join the tail; rebinding preserves position in the rotation. Every
+     * entry counts, including stale entries. No acquisition, filtering, collection-wide
+     * continuity check or map copy occurs here. Closing the binder removes all entries.
+     * Results are historical references, NOT authorization: revalidate before use.
+     */
+    public BindingVisit visitExistingBindings(int budget) {
+        if (budget < 0) throw new IllegalArgumentException("Negative binding visit budget");
+        int count = state == State.OPEN ? Math.min(budget, bindings.size()) : 0;
+        var visited = new ArrayList<BoundCandidate>(count);
+        for (int i = 0; i < count; i++) {
+            var entry = bindings.firstEntry();
+            bindings.putLast(entry.getKey(), entry.getValue());
+            var binding = entry.getValue();
+            visited.add(new BoundCandidate(binding.candidate, entry.getKey(),
+                    binding.occurrenceToken, binding.subject));
+        }
+        return new BindingVisit(count, visited);
+    }
+
+    /** Count includes skipped entries when a consumer filters this bounded result. */
+    public record BindingVisit(int examined, List<BoundCandidate> candidates) {
+        public BindingVisit {
+            candidates = List.copyOf(candidates);
+            if (examined < candidates.size()) throw new IllegalArgumentException("Invalid visit count");
+        }
     }
 
     public State state() {

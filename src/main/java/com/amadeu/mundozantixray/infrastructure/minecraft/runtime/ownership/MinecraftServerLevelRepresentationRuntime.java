@@ -4,6 +4,9 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.Minec
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftServerLevelAuthoritativeMutationObserver.ObservationResult;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.occurrence.MinecraftAuthoritativeOccurrenceTracker.WatchSnapshot;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BindingVisit;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BoundCandidate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +34,8 @@ public final class MinecraftServerLevelRepresentationRuntime
     private final List<FailedResidencyCleanup> failedResidencyCleanups =
             new ArrayList<>();
     private final LinkedHashSet<PlayerResidencies> correctionOrder = new LinkedHashSet<>();
+    // Exact residency identity keys; independent of both correction rotations.
+    private final LinkedHashMap<MinecraftRepresentationResidency, ServerPlayer> observationOrder = new LinkedHashMap<>();
     private boolean correctionStepActive;
     private long lastCorrectionTime = -1;
     private int activeCorrectionAttempts;
@@ -110,6 +115,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         MinecraftRepresentationResidency residency =
                 new MinecraftRepresentationResidency(chunk, occurrenceTracker);
         residencies.put(chunk, residency);
+        observationOrder.put(residency, requiredPlayer);
         return residency;
     }
 
@@ -283,6 +289,89 @@ public final class MinecraftServerLevelRepresentationRuntime
         private PlayerResidencies(ServerPlayer player) { this.player = player; }
     }
 
+    /**
+     * Bounded membership examination, including skipped members. New residencies join
+     * the tail and cannot overtake continuing members. No iterator or full membership
+     * snapshot escapes. This is traversal only, not observation or output admission.
+     */
+    public ObservationVisit visitObservationMemberships(int budget) {
+        requireObservationOwner();
+        if (budget < 0) throw new IllegalArgumentException("Negative membership visit budget");
+        int count = Math.min(budget, observationOrder.size());
+        var members = new ArrayList<ObservationMember>(count);
+        for (int i = 0; i < count; i++) {
+            var entry = observationOrder.firstEntry();
+            observationOrder.putLast(entry.getKey(), entry.getValue());
+            var member = new ObservationMember(entry.getValue(), entry.getKey());
+            if (observationEligible(member)) members.add(member);
+        }
+        return new ObservationVisit(count, members);
+    }
+
+    /**
+     * Counts ALL examined bindings, including disclosed/stale ones. No world reads,
+     * inventory acquisition, correction production or collection-wide continuity scan.
+     * Callers must independently prove current authoritative availability before future
+     * evaluation/output; these references never grant lasting authorization.
+     */
+    public BindingVisit visitObservationCandidates(ObservationMember member, int budget) {
+        requireObservationOwner();
+        Objects.requireNonNull(member, "member");
+        if (budget < 0) throw new IllegalArgumentException("Negative binding visit budget");
+        if (!observationEligible(member)) return new BindingVisit(0, List.of());
+        var components = member.residency().protectedState().orElseThrow();
+        var visited = components.subjectBinder().visitExistingBindings(budget);
+        var candidates = new ArrayList<BoundCandidate>();
+        for (var binding : visited.candidates()) {
+            if (isCurrentObservationCandidate(member, binding)) candidates.add(binding);
+        }
+        return new BindingVisit(visited.examined(), candidates);
+    }
+
+    /** Revalidate exact membership, subject and occurrence immediately before consumption. */
+    public boolean isCurrentObservationCandidate(ObservationMember member, BoundCandidate binding) {
+        requireObservationOwner();
+        Objects.requireNonNull(member, "member");
+        Objects.requireNonNull(binding, "binding");
+        if (!observationEligible(member)) return false;
+        var components = member.residency().protectedState().orElseThrow();
+        return components.subjectBinder().isCurrentBinding(binding)
+                && !components.disclosureLifecycle().isVisibilityCommitted(binding.subject());
+    }
+
+    private boolean observationEligible(ObservationMember member) {
+        var residency = member.residency();
+        return member.player().level() == level && !member.player().hasDisconnected()
+                && findResidency(member.player(), residency.chunkPosition()).orElse(null) == residency
+                && residency.state() == MinecraftRepresentationResidency.State.OPEN_PROTECTED
+                && residency.baselineComplete()
+                && residency.correctionSummary().scope() == MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE
+                && residency.protectedState().orElseThrow().subjectBinder().state() == MinecraftResidencySubjectBinder.State.OPEN;
+    }
+
+    private void requireObservationOwner() {
+        requireServerThread();
+        requireActive();
+        if (level.getServer() != server || mutationObserver.state()
+                != MinecraftServerLevelAuthoritativeMutationObserver.State.ACTIVE) {
+            throw new IllegalStateException("Observation traversal ownership is unavailable");
+        }
+    }
+
+    public record ObservationMember(ServerPlayer player, MinecraftRepresentationResidency residency) {
+        public ObservationMember {
+            Objects.requireNonNull(player, "player");
+            Objects.requireNonNull(residency, "residency");
+        }
+    }
+
+    public record ObservationVisit(int examined, List<ObservationMember> members) {
+        public ObservationVisit {
+            members = List.copyOf(members);
+            if (examined < members.size()) throw new IllegalArgumentException("Invalid visit count");
+        }
+    }
+
     /** Reserves only synchronous baseline work; does not create membership. */
     public boolean beginBaseline(
             ServerPlayer player, MinecraftRepresentationResidency expected,
@@ -360,6 +449,7 @@ public final class MinecraftServerLevelRepresentationRuntime
             correctionOrder.remove(owned);
         }
 
+        observationOrder.remove(residency);
         endCorrectionAttempt(residency);
         if (residency.close() == MinecraftRepresentationResidency.CleanupResult.FAILED) {
             recordCleanupFailure(requiredPlayer, chunk, residency);
@@ -477,6 +567,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         }
         playerResidencies.clear();
         correctionOrder.clear();
+        observationOrder.clear();
         return complete;
     }
 
@@ -488,6 +579,7 @@ public final class MinecraftServerLevelRepresentationRuntime
         for (Map.Entry<ChunkPos, MinecraftRepresentationResidency> entry
                 : residencies.entrySet()) {
             MinecraftRepresentationResidency residency = entry.getValue();
+            observationOrder.remove(residency);
             endCorrectionAttempt(residency);
             if (residency.close()
                     == MinecraftRepresentationResidency.CleanupResult.FAILED) {

@@ -1980,8 +1980,8 @@ work; success clears only the claimed attempt. New obligations remain pending.
 Callbacks after exit cannot affect a later residency. Normal chunk sends continue
 using failure-only accounting and do not clear correction obligations.
 
-Remaining activation work: dynamic observation/event coverage, a production service
-driver, validated admission/capacity and finite service/recovery bounds, transport
+Remaining activation work: dynamic observation/event coverage, validated admission/capacity
+and finite service/recovery bounds, transport
 stall/nonprogress containment, exclusive startup authority including legacy reveal
 participation, and real-server validation. No timeout, tick registration, observation
 scheduler or activation mechanism is introduced here. A transport callback that never
@@ -2054,3 +2054,61 @@ authority including legacy reveal participation, and real-client/server validati
 An accepted write whose callback never arrives can still occupy an in-flight slot
 indefinitely. This checkpoint does not solve that Checkpoint 3 blocker and does not
 establish activation readiness.
+
+
+## Bounded protected-candidate traversal (Checkpoint 2B.1)
+
+Observation traversal is available for explicit internal callers but has no tick,
+Mixin or output consumer. V1 remains the sole active authority and the existing
+V2 authority definition is unchanged and false. Checkpoint 2A correction servicing
+is unchanged; these APIs do not share its player or residency rotation.
+
+`MinecraftResidencySubjectBinder.visitExistingBindings(budget)` rotates existing
+binding entries in insertion order using the existing map, now a `LinkedHashMap`.
+It examines at most `min(budget, entry count)` entries, including stale entries.
+New bindings join the tail; rebinding an existing position preserves its place.
+The existing complete-inventory transaction retains its prior copy-and-publish
+behavior, preserving traversal order on successful publication and leaving it
+unchanged on failure. Traversal itself never inventories a section, acquires an
+occurrence, copies the full map, or runs a collection-wide continuity check.
+Binder close removes its entries and releases watches through the existing path.
+
+`RepresentationDisclosureLifecycle.isVisibilityCommitted(subject)` reads the
+existing identity-based set. It neither commits nor duplicates disclosure state.
+Disclosed bindings/watches remain owned for continuity and resend accounting.
+
+`MinecraftServerLevelRepresentationRuntime.visitObservationMemberships(budget)`
+uses an independent ordered map of exact residency-to-recipient references.
+Each examined membership counts, including missing-baseline, disconnected,
+dimension-departed, terminal or correction-pending members. New residencies join
+the tail; exact exit, player cleanup and level/server cleanup remove references.
+No live iterator survives a call. Continuing members cannot be overtaken by
+repeated arrivals, although growing membership increases the rotation period.
+There is no workload-independent latency guarantee.
+
+`visitObservationCandidates(member, budget)` filters a bounded binder visit using
+exact residency membership, OPEN_PROTECTED capability, baseline, binder health,
+absence of correction debt, current occurrence/binding identity and recipient-local
+disclosure. Its examined count includes every stale or disclosed entry filtered out.
+An ineligible membership examines zero bindings. Zero budgets do not advance;
+negative budgets reject. Result lists are immutable bounded copies, not complete
+inventories and never authorization snapshots. `isCurrentObservationCandidate`
+rechecks the same eligibility and current subject before consumption. Future callers
+must still prove attachment ownership and live authoritative FULL/section availability
+when evaluating or producing output; traversal reads no world/chunk data and does not
+replace those contracts. Existing FULL-loss containment makes traversal ineligible.
+
+Per-turn work is proportional to the supplied visit counts, with expected constant
+hash lookups and ordered-map moves per entry. It does not depend on unvisited map
+size through scans or copies. Additional retained memory is one membership reference
+entry per existing residency and ordered links on existing bindings; no spatial
+index or per-ordinary-block state exists. Lifecycle cleanup and complete inventory
+acquisition retain their existing collection-sized work outside traversal turns.
+
+This slice performs no rays, distance scheduling, camera/movement tracking, mutation
+invalidation, gap policy, correction production, packet send, or production callback
+registration. Remaining Checkpoint 2B work includes bounded path collection, approved
+durable observation-gap evidence and dynamic observation-to-correction integration.
+Admission/capacity, transport-stall containment, exclusive startup authority and
+real-server validation remain activation prerequisites. Traversal is not activation
+readiness and does not weaken ADR 0010/0011.

@@ -21,6 +21,21 @@ class RepresentationDisclosureLifecycleTest {
             ReplacementResult.keepVisible();
 
     @Test
+    void commitmentQueryIsReadOnlyExactAndResidencyLocal() {
+        var first = new RepresentationDisclosureLifecycle();
+        var second = new RepresentationDisclosureLifecycle();
+        var subject = AuthoritativeInformationSubject.create();
+        var other = AuthoritativeInformationSubject.create();
+        assertEquals(false, first.isVisibilityCommitted(subject));
+        assertSame(REPLACE, first.approve(subject, REPLACE));
+        first.commitVisibility(subject);
+        assertEquals(true, first.isVisibilityCommitted(subject));
+        assertEquals(false, first.isVisibilityCommitted(other));
+        assertEquals(false, second.isVisibilityCommitted(subject));
+        assertThrows(NullPointerException.class, () -> first.isVisibilityCommitted(null));
+    }
+
+    @Test
     void undisclosedSubjectPreservesDesiredReplacement() {
         RepresentationDisclosureLifecycle lifecycle =
                 new RepresentationDisclosureLifecycle();

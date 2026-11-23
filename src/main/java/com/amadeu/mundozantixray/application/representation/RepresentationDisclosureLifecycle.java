@@ -27,6 +27,11 @@ public final class RepresentationDisclosureLifecycle {
                 : desiredRepresentation;
     }
 
+    /** Read-only, exact-subject query in this residency's existing commitment set. */
+    public boolean isVisibilityCommitted(AuthoritativeInformationSubject subject) {
+        return visibilityCommitted.contains(Objects.requireNonNull(subject, "subject"));
+    }
+
     /**
      * Irrevocably commits this subject to authoritative visibility for the
      * current residency, whether the following output attempt succeeds or

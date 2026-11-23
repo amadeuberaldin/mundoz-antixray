@@ -2107,8 +2107,64 @@ acquisition retain their existing collection-sized work outside traversal turns.
 
 This slice performs no rays, distance scheduling, camera/movement tracking, mutation
 invalidation, gap policy, correction production, packet send, or production callback
-registration. Remaining Checkpoint 2B work includes bounded path collection, approved
+registration. Remaining Checkpoint 2B work includes approved
 durable observation-gap evidence and dynamic observation-to-correction integration.
 Admission/capacity, transport-stall containment, exclusive startup authority and
 real-server validation remain activation prerequisites. Traversal is not activation
 readiness and does not weaken ADR 0010/0011.
+
+### Checkpoint 2B.2 — bounded collection contract and numerical audit
+
+Bounded collection is available through `MinecraftObservationPathCollector` but does
+not activate dynamic observation. A caller supplies a nonnegative finite `long`
+voxel-visit budget. Each sample is admitted separately; actual visits across all
+samples share the budget. Complete results expose contexts, including any existing
+world UNKNOWN facts. Incomplete results expose no contexts and cannot be evaluated
+as complete NOT_OBSERVED evidence. The compatibility list API throws on incomplete
+collection and uses an experimental 8,192-visit ceiling.
+
+**Reservation proof for installed Minecraft 26.2.** `BlockGetter.traverseBlocks`
+uses adjusted start `lerp(-1e-7, origin, sample)` and end
+`lerp(-1e-7, sample, origin)` per axis, then reciprocal phase increment
+`h = sign(end-start)/(end-start)`, or `Double.MAX_VALUE` for a zero axis.
+The collector computes those exact doubles in constant time, with no preliminary
+voxel traversal. Nonfinite or non-int-representable coordinates/arithmetic are rejected
+rather than converted to observation evidence. This numeric validity check is not a
+recipient-distance limit; normal Minecraft world coordinates are representable.
+
+Adjusted coordinates in the accepted int interval imply nonzero `h` is at least
+approximately 2^-32; the implementation additionally requires `h >= 2^-34` and
+finite. Initial phase is nonnegative (the fractional-coordinate calculation may
+round to one). Vanilla selects the minimum phase only while some phase is <= 1.
+For `h < 1`, the rounded addition to a selected phase has absolute error at most
+2^-52, hence advances by at least `h/2`. For `h >= 1`, at most two selections
+can occur. Therefore `ceil(nextUp(2/h)) + 1` bounds each axis's selections,
+including the final boundary crossing and zero-axis duplicate visits. One initial
+callback plus the sum of the three axis bounds safely bounds a sample. Coincident
+origin/sample vectors cause zero callbacks. Ties do not change the per-axis bound.
+The outward `nextUp` covers quotient rounding; the bounded integer-coordinate domain
+keeps all bound arithmetic within `long`. An installed-bytecode fingerprint test pins
+the reviewed traversal and Mth arithmetic; changes require re-auditing this proof.
+Differential fixtures also cover numeric boundaries and unchanged vanilla facts.
+
+Reservation and consumption are distinct: unreadable cells may terminate early,
+while target-excluded callbacks still consume visits. Insufficient remaining budget
+returns incomplete before that sample performs any visits. Earlier partial contexts
+are discarded. `requiredSampleVisits` explains the immediate admission failure;
+`restartVisitBudget` sums all sample bounds, giving a sufficient fresh-attempt budget
+for the same input geometry regardless of changed world facts. This sum is metadata,
+not whole-collection admission. No repeated automatic insufficient retry, stored
+world snapshot or prepared packet exists. Future scheduling must provide a sufficient
+turn or explicitly contain/defer work; it must not treat exhaustion as hiding evidence.
+
+Work and allocations are bounded by the supplied visits plus at most four arithmetic
+reservations. This is not a global memory/capacity guarantee: callers must choose
+appropriate finite budgets, and enormous explicitly admitted paths remain expensive.
+No maximum reveal radius or camera-facing rule was added. UNKNOWN after an apparent
+occluder, long-cave visibility and monotonic disclosure semantics remain unchanged.
+
+Remaining dependencies are approved durable observation-gap evidence, dynamic
+observation-to-correction integration, admission/capacity and transport-stall
+containment, exclusive startup authority, and real-server validation. Current samples
+cannot reconstruct transient visibility between samples. No observation scheduler,
+mutation producer or activation is included; V2 remains dormant and V1 remains active.

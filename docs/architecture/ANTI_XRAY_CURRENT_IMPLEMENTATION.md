@@ -853,8 +853,45 @@ acquisition retain their existing collection-sized work outside traversal turns.
 
 This slice performs no rays, distance scheduling, camera/movement tracking, mutation
 invalidation, gap policy, correction production, packet send, or production callback
-registration. Remaining Checkpoint 2B work includes bounded path collection, approved
+registration. Remaining Checkpoint 2B work includes approved
 durable observation-gap evidence and dynamic observation-to-correction integration.
 Admission/capacity, transport-stall containment, exclusive startup authority and
 real-server validation remain activation prerequisites. Traversal is not activation
 readiness and does not weaken ADR 0010/0011.
+
+### Checkpoint 2B.2 — bounded observation-path collection
+
+`MinecraftObservationPathCollector.collect(level, player, target, visitBudget)` now
+returns either `CompleteCollection` or `IncompleteCollection`. The complete result
+alone exposes immutable observation contexts. Incomplete results contain only actual
+visits consumed, the next sample's required reservation, and a sufficient budget for
+restarting the entire collection with the same origin/target. They contain no partial
+facts, world snapshots or continuation. `requireComplete()` throws on incompleteness;
+it cannot turn budget exhaustion into world UNKNOWN or NOT_OBSERVED.
+
+Each of the existing at-most-four samples (center, then applicable X/Y/Z face samples)
+requires its own conservative constant-time reservation before vanilla traversal.
+All samples share one caller budget; unused reservation after an early UNKNOWN exit
+is available to later samples. Every voxel callback counts, including target cells
+excluded from classification and unreadable terminating cells. Traversal never stops
+merely on an occluder: subsequent UNKNOWN still prevents a hidden decision. World
+reads remain non-loading. Allocations scale with actual admitted visits, not world
+or section size. The numeric reservation and installed-bytecode audit are described
+in runtime readiness.
+
+The existing list-returning overload is a narrow compatibility adapter with an
+8,192-visit ceiling. Oversized collection throws `IncompleteCollectionException`;
+existing preparation failure containment or shadow failure handling applies, not a
+synthetic observation. Explicit callers can reserve `restartVisitBudget()` and retry
+from fresh world data. That number is sufficient even if earlier UNKNOWN exits no
+longer occur; changed observer/target inputs require a new reservation. No automatic
+retry or cross-tick snapshot is introduced.
+
+The policy, target sampling, origin inclusion and target exclusion are unchanged.
+Open paths at 70 blocks, beyond 80 blocks and behind the observer remain observable;
+yaw, pitch, FOV and distance do not decide visibility. The compatibility budget is
+not a reveal radius or validated production capacity value. V1 remains the sole
+active authority. This adds no scheduling, movement/mutation hooks, correction
+production, packet output or activation. Durable observation-gap evidence and dynamic
+observation integration remain absent; periodic current samples alone cannot recover
+brief historical exposure.

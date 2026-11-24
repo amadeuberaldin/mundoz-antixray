@@ -1889,8 +1889,8 @@ lifecycle approvals are compared at handoff to detect intervening disclosure; th
 replacement value used by that probe is never an output decision. This catches A-air-A
 and earlier-section drift even when layout/capability remains unchanged. No policy is
 recomputed and no evidence enters a network callback. This selection is not the future
-system-wide hiding-admission guarantee: observation gaps, service bounds and all other
-ADR 0011 activation gates still need operational implementation and validation.
+system-wide hiding-admission guarantee: sampled observation coverage, service bounds
+and all other ADR 0011 activation gates still need operational implementation and validation.
 
 Vanilla allocates the same authoritative-size array and runs the same complete section
 loop and final buffer-fill check. The original chunk/light packet constructor builds
@@ -2107,8 +2107,8 @@ acquisition retain their existing collection-sized work outside traversal turns.
 
 This slice performs no rays, distance scheduling, camera/movement tracking, mutation
 invalidation, gap policy, correction production, packet send, or production callback
-registration. Remaining Checkpoint 2B work includes approved
-durable observation-gap evidence and dynamic observation-to-correction integration.
+registration. Remaining Checkpoint 2B work includes bounded current-state observation
+coverage and dynamic observation-to-correction integration under revised ADR 0011.
 Admission/capacity, transport-stall containment, exclusive startup authority and
 real-server validation remain activation prerequisites. Traversal is not activation
 readiness and does not weaken ADR 0010/0011.
@@ -2163,8 +2163,35 @@ appropriate finite budgets, and enormous explicitly admitted paths remain expens
 No maximum reveal radius or camera-facing rule was added. UNKNOWN after an apparent
 occluder, long-cave visibility and monotonic disclosure semantics remain unchanged.
 
-Remaining dependencies are approved durable observation-gap evidence, dynamic
-observation-to-correction integration, admission/capacity and transport-stall
-containment, exclusive startup authority, and real-server validation. Current samples
-cannot reconstruct transient visibility between samples. No observation scheduler,
+Remaining dependencies are bounded sampled observation-to-correction integration,
+admission/capacity and transport-stall containment, exclusive startup authority, and
+real-server validation. Revised ADR 0011 accepts undetected transient exposure; it
+does not require historical reconstruction or permit forgetting detected positives.
+No observation scheduler,
 mutation producer or activation is included; V2 remains dormant and V1 remains active.
+
+### Sampled observation contract revision (documentation only)
+
+Revised [ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md)
+selects bounded periodic evaluation of current world state for active recipient-local
+residencies, with optional mutation-driven prioritization. No historical geometry
+journal, movement ledger or world reconstruction is required. Entirely unsampled
+transient exposures may be missed; every detected positive, committed disclosure and
+pending correction retains its irreversible lifecycle meaning. Genuine world UNKNOWN
+still fails visible under the existing policy; budget-incomplete evaluation is neither
+UNKNOWN nor NOT_OBSERVED. No fixed visibility radius, FOV or direction rule is added.
+
+This changes the contract, not the implementation. Current observation traversal
+still excludes correction-pending memberships; future integration must allow coverage
+of other eligible subjects during pending/in-flight correction. Tracking exit, not a
+chunk-boundary crossing or resend, ends residency ownership. Existing occurrence
+tracking, recipient-local disclosure and failure containment remain unchanged.
+
+Before activation, persistent-visibility detection and correction delivery need
+validated bounded latency under admitted CPU/memory workloads. Quantitative bounds
+await capacity testing. Incomplete/oversized paths, including the compatibility
+ceiling's current throwing behavior, require an explicit operational policy; targeted
+fail-visible fallback for exhaustion is not approved by this revision. Correction
+recovery, memory admission, transport stalls, exclusive authority and real-server
+validation remain prerequisites. No runtime scheduling or V2 activation occurred;
+V1 remains the sole active authority.

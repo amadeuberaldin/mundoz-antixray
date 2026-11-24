@@ -16,6 +16,10 @@ remain unchanged; this ADR specifies when their results may control output.
 
 ## Context
 
+The following implementation context records the original decision. Current runtime
+progress is described in the implementation/readiness documents. The sampled
+observation revision below changes temporal coverage, not occurrence or output safety.
+
 Production tracking creates residencies, and authoritative mutation observation
 and FULL-loss handling protect retained continuity. Production baseline acquisition,
 V2 representation output, and V2 dynamic reveal are still missing. Implemented
@@ -23,39 +27,69 @@ observation collection and pure reveal coordination do not themselves deliver
 corrections. The V1 radius-four post-break revealer only addresses the acting player
 and cannot establish V2 coverage for movement, cameras, other players, or resends.
 
-A current NOT_OBSERVED sample cannot prove that a target was never required-visible
-between samples. A later occluded view cannot erase an earlier disclosure obligation.
-Independent hiding authorities also cannot safely share a residency without sharing
-its disclosure history. These are correctness prerequisites, not later optimizations.
+A current NOT_OBSERVED sample cannot prove that a target was never observable
+between samples. This revision deliberately accepts that limitation: an entirely
+undetected transient exposure is not guaranteed to be recorded. A later occluded
+view still cannot erase a detected reveal obligation or committed disclosure.
+Independent hiding authorities cannot safely share a residency without sharing
+its disclosure state.
 
-## Decision: Dynamic Correction
+## Decision: Sampled Observation and Dynamic Correction
 
-V2 may hide a protected authoritative occurrence only if the runtime guarantees
-that every transition making that occurrence required-visible can eventually
-produce authoritative client-visible correction for every affected residency.
-Required-visible includes accepted observed/unknown outcomes, an existing disclosure
-commitment, and inability to continue proving safe hiding. It also includes loss
-of protected-output capability; that case may require correction of a whole chunk.
-
-The minimum model is hybrid: event-driven invalidation/accounting plus mandatory
-bounded periodic coverage on the authoritative server thread. Events can prioritize
-work and record changes; periodic service prevents dependence on another mutation.
+Observation evaluates current Minecraft world state for protected candidates in
+active recipient-local chunk residencies. Mandatory bounded periodic evaluation
+provides ordinary coverage on the authoritative server thread. World mutation
+events may prioritize evaluation; a mutation is not proof of recipient visibility.
 Neither an event-only radius scan nor sampling only at chunk transmission is enough.
-No optimized reverse index, exact hidden-position cache, or new domain model is
-required. Conservative recomputation and redundant authoritative corrections are valid.
 
-### Latched obligations and observation gaps
+No historical geometry journal, player movement ledger or historical world
+reconstruction is required or selected. Sampled observation replaces the previous
+requirement to prove safe hiding throughout every intervening observation gap or
+conservatively correct merely because that history is unavailable. The previous
+contract demanded complete temporal coverage (or conservative correction), not a
+particular journal implementation. That temporal guarantee is intentionally removed.
 
-Once a hidden occurrence becomes required-visible, its correction obligation stays
-pending even if subsequent observations would permit hiding. Additional events may
-widen the work but must not reset its age or postpone its existing deadline.
-If the runtime cannot prove safe hiding throughout an observation gap, it must latch
-a conservative correction. Merely sampling NOT_OBSERVED again is not such proof.
-An implementation without complete intervening-change knowledge must conservatively
-correct the affected scope through periodic service rather than renew hiding on
-that sample alone. Brief required-visible transitions must therefore not disappear
-between samples. This can reveal more information than optimized observation;
-valid visible information takes priority.
+The current-eye origin, sampling and path policy of ADRs 0008/0009 are unchanged.
+There is no fixed visibility radius, FOV or camera-direction restriction. Distance
+may affect scheduling, never establish NOT_OBSERVED. Tracking bounds candidate
+ownership, not visibility: crossing a chunk boundary is not tracking exit, and a
+resend does not begin a new residency. Genuine exit, dimension departure and
+connection termination retain ADR 0010 cleanup semantics. No discovery history is
+persisted across ended residencies; valid local disclosure commitments remain required.
+
+V2 may hide only with current accepted observation and all ownership, disclosure,
+output and operational prerequisites below. It must provide bounded detection of
+persistent legitimate visibility under an admitted workload, and bounded delivery
+of latched corrections. Required-visible includes detected positive observations,
+genuine world UNKNOWN under the accepted policy, existing disclosure commitments,
+and loss of protected-output capability. Capability loss may require whole-chunk
+correction. Absence of historical samples alone is not capability loss.
+
+### Observation, disclosure and work are distinct
+
+| Condition | Meaning and required handling |
+| --- | --- |
+| Undetected transient exposure | Exposure begins and ends between evaluations without a detected positive result. Detection is not guaranteed; a later complete current NOT_OBSERVED result does not prove historical non-observation, but may permit hiding subject to all other gates. |
+| Detected positive observation | A complete accepted evaluation returns OBSERVED for the exact valid occurrence/residency. Durably latch its reveal obligation; re-occlusion, rescheduling and budget pressure cannot erase it. |
+| Committed disclosure | Irreversible recipient-local authorization to expose the exact subject. No later output may hide it during valid continuity, regardless of send success. This is not proof of receipt. |
+| Pending correction | Durable delivery debt, distinct from commitment and queue membership. It persists until resolved under the correction lifecycle below. |
+| Genuine world UNKNOWN | Unavailable required path information in a completed collection retains ADR 0008's fail-visible meaning, including UNKNOWN after an apparent occluder. Output still requires trustworthy authoritative state and accounting. |
+| Budget-incomplete evaluation | Computation did not complete. It supplies no NOT_OBSERVED evidence and is not synthetic world UNKNOWN. Preserve unfinished work for sufficient bounded service or an explicitly approved containment policy; do not silently mark evaluation complete. |
+
+### Irreversible detected reveals and continuing coverage
+
+Every detected positive observation must remain irreversible for its valid
+occurrence/residency. Its correction obligation stays pending even if subsequent
+observations permit hiding. Commitment-before-output remains mandatory; this ADR
+does not select a new early-commit implementation. Additional events may widen work
+but must not reset its age or postpone its existing deadline.
+
+Observation must continue for other eligible subjects while correction work is
+pending or in flight. A pending correction must not suspend the whole residency's
+ordinary observation coverage. Disclosed subjects need no repeated visibility
+classification, but their continuity and resend accounting remain authoritative.
+No optimized reverse index, exact hidden-position cache or duplicate disclosure
+state is required. Conservative recomputation and redundant safe corrections are valid.
 
 A pending obligation is distinct from disclosure commitment and from a queued task.
 Queue replacement, rescheduling, and later policy results cannot erase it. It is
@@ -76,8 +110,12 @@ prove that a client's previously hidden representation has been corrected.
 Dynamic correction must make bounded, starvation-free progress while the residency,
 connection, ownership, and authoritative data remain usable. Before activation,
 the implementation must select and validate a finite maximum service latency,
-measured against advancing server execution, covering detection/coverage, scheduling,
-and authoritative output handoff. This ADR selects no numeric tick constant.
+measured against advancing server execution: detection of persistent legitimate
+visibility under an admitted workload, then scheduling and authoritative handoff of
+latched corrections. Quantitative guarantees are deferred to capacity testing and
+must be validated before activation. Periodic evaluation cannot guarantee detection
+of arbitrarily short exposures; no fixed duration defines a missed transient here.
+This ADR selects no numeric tick constant.
 Transport delivery and a stopped server cannot have a server-tick guarantee.
 
 The implementation must validate its supported workload and admission limits so
@@ -99,15 +137,15 @@ pretending the healthy-service preconditions still hold.
 
 | Input | Required coverage |
 | --- | --- |
-| Player movement | Reevaluate affected continuing residencies without waiting for mutation; latch unsafe observation gaps. |
-| Active camera, eye position, or other observation-input changes | Same guarantee, including camera changes without player movement; do not invent new field-of-view semantics. |
-| Geometry, break, placement, neighbor changes | Cover all affected resident observers, not only the changed position or acting player. Radius four alone is insufficient. |
+| Player movement | Periodically evaluate current origins for continuing residencies without waiting for mutation; retain every detected positive result. No historical movement reconstruction is required. |
+| Active camera, eye position, or other observation-input changes | Same sampled coverage for the current camera eye position, including origin changes without player movement; yaw/pitch/FOV are not observation prerequisites. |
+| Geometry, break, placement, neighbor changes | Events may prioritize current evaluation; periodic coverage includes affected resident observers, not only the changed position or acting player. Radius four alone is insufficient. |
 | Another player's or non-player mutation | Same coverage as any authoritative geometry change; mutation ownership does not identify the only recipient. |
 | Ordinary authoritative single-block/section update | Account for each recipient's exposed occurrence before output; also cover changed observation geometry. |
 | Chunk resend or readiness requeue | Retain residency, obligations, and disclosure; evaluate current inputs and never replay stale hiding bytes. |
 | FULL loss/restoration | Preserve terminal VISIBLE_ONLY and the correction obligation described below. |
 | Transition to VISIBLE_ONLY for any containment reason | Correct potentially hidden data when trustworthy authoritative output is possible; never reopen replacement. |
-| Tracking membership retained | Continue periodic coverage even if there are no subsequent events or sends. |
+| Tracking membership retained | Continue periodic coverage even without subsequent events or sends, including other eligible subjects during pending corrections. Crossing a chunk boundary does not end retained membership. |
 | Actual tracking exit/reentry | End/cancel old residency work; reentry creates fresh state and baseline. Resend is not exit. |
 | Player removal/dimension departure/disconnect | Exact ownership cleanup ends affected residencies and their pending delivery work; no transfer to a new player incarnation. |
 | Unknown observation or unavailable authoritative state | Fail visible when a valid authoritative state exists; otherwise retain correction and use non-loading recovery or output abortion. |
@@ -221,14 +259,19 @@ Before V2 may replace even one client-visible block, prove all of:
 - complete trustworthy baseline for the represented scope, current authoritative
   occurrence, and current residency-local binding immediately before consumption;
 - current accepted observation result permitting hiding, with no pending required
-  disclosure/correction or unproven observation gap;
+  disclosure/correction; budget-incomplete collection
+  cannot supply this observation result;
 - accepted safe replacement and disclosure lifecycle approval;
 - valid isolated representation preparation, exact exposure accounting, and
   commitment-before-output for every exposed protected subject;
 - operational explicit reveal, ordinary-update accounting, dynamic reevaluation,
   visible-only recovery, and monotonic resend paths;
-- a finite selected and validated correction-service/recovery bound, starvation-free
-  scheduling, and sufficient admission/service capacity for the supported workload;
+- finite selected and validated persistent-visibility detection, correction-service
+  and recovery bounds, starvation-free scheduling, and sufficient CPU/memory
+  admission and service capacity for the supported workload;
+- explicit handling of incomplete and oversized observation paths, including initial
+  chunk preparation and the compatibility collection ceiling; no endless insufficient
+  retry or accidental interpretation as NOT_OBSERVED;
 - exclusive, exception-safe recipient context and installed-boundary validation,
   including packet validity, failure containment, and server/client reveal scenarios;
 - explicit approval of V2 behavior differences and runtime activation.
@@ -261,7 +304,8 @@ replacement wording does not authorize simultaneous independent V1/V2 authoritie
 Those documents remain available for their investigation and decomposition value.
 
 Rejected: event-only post-break coverage; unbounded best-effort queues; resetting
-pending deadlines on new events; forgetting brief required-visible transitions;
+pending deadlines on new events; forgetting detected positive observations or
+latched corrections; treating budget incompleteness as NOT_OBSERVED;
 re-hiding after send failure; loading chunks to clear correction work; reopening
 VISIBLE_ONLY; runtime fallback to V1 hiding; and activating initial hiding before
 reveal/update correctness is proven.
@@ -277,5 +321,9 @@ Mixins. No static global mutable representation ownership is introduced.
 Concrete service latency, per-tick budgets, admission limits, queue layout, event
 hooks, and safe packet adapters remain implementation choices. They must be selected
 and validated before activation; they cannot weaken this contract. No fixed tick
-count, optimized index, new observation semantics, or transport acknowledgment is
-selected here. This ADR authorizes no runtime implementation or V2 output.
+count, optimized index, changed path policy, or transport acknowledgment is
+selected here. Oversized-path handling (including the 8,192-visit compatibility
+ceiling), correction recovery, memory admission and operational latency remain
+explicit activation dependencies. This revision does not approve targeted fail-visible
+fallback for budget exhaustion or any other unresolved operational fallback policy.
+This ADR authorizes no runtime implementation or V2 output.

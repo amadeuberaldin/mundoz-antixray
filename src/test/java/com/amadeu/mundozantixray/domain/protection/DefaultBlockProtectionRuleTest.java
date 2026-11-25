@@ -32,19 +32,19 @@ class DefaultBlockProtectionRuleTest {
                     Map.entry(BlockIdentity.DEEPSLATE_DIAMOND_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.NETHER_GOLD_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.NETHER_QUARTZ_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.ANCIENT_DEBRIS, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.LAVA, ProtectionCategory.UNDERGROUND_VISIBILITY)
+                    Map.entry(BlockIdentity.ANCIENT_DEBRIS, ProtectionCategory.RESOURCE)
             );
 
     private final DefaultBlockProtectionRule rule =
             new DefaultBlockProtectionRule();
 
     @Test
-    void acceptedIdentitiesExactlyMatchDomainEnum() {
+    void exactlyNineteenOresAreProtected() {
         assertEquals(
                 EnumSet.copyOf(EXPECTED_CATEGORIES.keySet()),
-                EnumSet.allOf(BlockIdentity.class)
+                EnumSet.complementOf(EnumSet.of(BlockIdentity.LAVA))
         );
+        assertEquals(19, EXPECTED_CATEGORIES.size());
     }
 
     @Test
@@ -52,7 +52,7 @@ class DefaultBlockProtectionRuleTest {
         for (BlockIdentity identity : EnumSet.allOf(BlockIdentity.class)) {
             assertEquals(
                     EXPECTED_CATEGORIES.get(identity),
-                    rule.categoryFor(identity).orElseThrow(),
+                    rule.categoryFor(identity).orElse(null),
                     identity.name()
             );
         }

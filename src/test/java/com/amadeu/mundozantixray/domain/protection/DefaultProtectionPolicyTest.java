@@ -12,10 +12,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DefaultProtectionPolicyTest {
-    @Test void everyAcceptedIdentityIsProtected() {
+    @Test void onlyApprovedOreIdentitiesAreProtected() {
         var policy = new DefaultProtectionPolicy(new DefaultBlockProtectionRule());
         for (BlockIdentity identity : EnumSet.allOf(BlockIdentity.class)) {
-            assertEquals(ProtectionDecision.PROTECTED, policy.evaluate(identity), identity.name());
+            assertEquals(identity == BlockIdentity.LAVA ? ProtectionDecision.NOT_PROTECTED
+                    : ProtectionDecision.PROTECTED, policy.evaluate(identity), identity.name());
         }
     }
 

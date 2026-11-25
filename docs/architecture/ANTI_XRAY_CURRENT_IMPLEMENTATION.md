@@ -26,6 +26,43 @@ resends, commitment-before-output or geometric activation gates describe the pre
 contract, not additional requirements of ADR 0012. No new exposure policy, mutation
 producer, activation or component removal has been implemented by A1.
 
+## Checkpoint A2.1: isolated ore adjacency policy
+
+`DefaultBlockProtectionRule` now protects exactly the 19 ADR 0012 ores, excluding
+lava. Existing `BlockIdentity`, Minecraft identity mapping and protection contracts
+are reused; mapping lava still does not imply protection. Generation/player placement
+is not an input to classification.
+
+`AdjacencyExposurePolicy.shouldObfuscate` consumes a protection decision and a
+predicate supplying current qualifying-neighbor facts for NORTH, SOUTH, EAST, WEST,
+UP and DOWN. It evaluates zero neighbors for nonprotected targets and at most six
+for protected targets, stopping on the first qualifying face. It retains no history,
+allocates no per-evaluation collections, and neither selects replacements nor
+constitutes runtime output authorization. False facts must mean known nonqualifying
+neighbors; missing-data policy is unresolved, not encoded as false or synthetic air.
+
+`MinecraftExposureBlockClassifier` uses an immutable explicit allowlist of 39 block
+identities: three air variants, WATER, ordinary glass/panes, tinted glass, and all
+16 stained glass and 16 stained pane colors. Minecraft 26.2 exposes stained variants
+through `Blocks.STAINED_GLASS` / `STAINED_GLASS_PANE` ColorCollection accessors.
+Liquid source/flowing/falling states retain WATER or LAVA block identity. All WATER
+levels qualify, all LAVA levels do not. Waterlogged blocks qualify only by independently
+approved block identity. No collision, light transmission or generic fluid predicate
+is used. Installed fluid conversion APIs and actual-state tests verify this distinction.
+
+Both new classes have zero runtime consumers. No packet, mutation, scheduler,
+replacement-selection or V1 code changes are introduced. The shared protection-rule
+change does affect existing V2 inventory/preparation consumers and optional shadow
+protection decisions: lava is now NOT_PROTECTED there. Shadow mismatch diagnostics
+can consequently differ; shadow cannot change V1 output. Existing geometric shadow
+results are not an adjacency comparison and have not been rewired to this policy.
+
+V1 section-output/decode characterization preserves air/water/glass behavior and
+confirms the intentional new exclusions of lava, representative non-approved
+non-occluding blocks and waterlogged non-approved blocks. V1 itself retains its
+legacy predicate and broader targets. This is not full gameplay equivalence or a
+characterization of the 729-position reveal scan.
+
 ## Implementation record
 
 ## Overview

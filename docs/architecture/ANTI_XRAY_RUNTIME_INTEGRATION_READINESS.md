@@ -33,6 +33,22 @@ replacement fallback, retry/stalled writes and unsupported corrections remain ex
 owner decisions. No default fallback policy or quantitative performance guarantee is
 selected here. Test against stable V1 and this integration branch separately.
 
+## Checkpoint A2.1 status
+
+The isolated ore-only protection rule, stateless six-face eligibility policy and
+explicit Minecraft neighbor classifier are implemented. The new adjacency classes
+have no runtime callers. V1 remains active and the V2 authority query is default-false.
+Existing optional shadow/default-protection consumers now exclude lava; this changes
+classification/diagnostics, not V1 output. The older geometric consumers have not been
+converted into a new adjacency runtime by this checkpoint.
+
+Next, characterize replacement behavior and design private chunk preparation around
+current adjacency inputs. Cross-chunk reads, unavailable neighbors/world boundaries,
+mutation-driven delivery and V1's incidental radius-four repair behavior still need
+their dedicated integration checkpoints. No unavailable-data, overload or failed-send
+fallback is approved by these isolated policies. There is no measured performance
+claim or activation readiness.
+
 ## Historical implementation and investigation record
 
 The remainder preserves earlier audits and implemented-component details. Statements

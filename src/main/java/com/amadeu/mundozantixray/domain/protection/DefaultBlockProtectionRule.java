@@ -29,8 +29,7 @@ public final class DefaultBlockProtectionRule
             Map.entry(BlockIdentity.DEEPSLATE_DIAMOND_ORE, ProtectionCategory.RESOURCE),
             Map.entry(BlockIdentity.NETHER_GOLD_ORE, ProtectionCategory.RESOURCE),
             Map.entry(BlockIdentity.NETHER_QUARTZ_ORE, ProtectionCategory.RESOURCE),
-            Map.entry(BlockIdentity.ANCIENT_DEBRIS, ProtectionCategory.RESOURCE),
-            Map.entry(BlockIdentity.LAVA, ProtectionCategory.UNDERGROUND_VISIBILITY)
+            Map.entry(BlockIdentity.ANCIENT_DEBRIS, ProtectionCategory.RESOURCE)
     );
 
     @Override

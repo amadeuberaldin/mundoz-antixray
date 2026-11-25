@@ -1,12 +1,54 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Current readiness — Checkpoint A1
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) supersedes the previous observation/disclosure activation contract.
+V1 is the sole active authority. The approved stateless adjacency architecture is
+not implemented and is not activation-ready. Existing dormant output, correction
+and geometric components require reassessment; passing their old tests is not proof
+of the new gameplay contract.
+
+The finite implementation order is:
+
+1. Record the approved contract (A1, documentation only).
+2. Characterize V1 and implement isolated ore/adjacency classification, including
+   source/flowing water and lava, all approved glass and waterlogged exclusions.
+3. Adapt private initial/resend output to current-state decisions without discovery
+   commitments or residual geometric collector calls.
+4. Connect bounded local mutation work to tracking-aware correction delivery; prove
+   the smaller dependency model against V1's 729-position incidental repair behavior.
+5. Resolve and validate capacity, unavailable-data and delivery-failure policies;
+   establish exclusive authority and obtain approval for controlled server testing.
+
+Reuse the existing correction driver only as appropriate to pending event delivery.
+Do not build a second scheduler or retain geometric observation traversal, path
+budgets, the 8,192-visit ceiling, discovery sets or disclosure-driven terminal states
+as new-runtime requirements. Occurrence and residency machinery must justify itself
+through current delivery safety, not historical ore knowledge.
+
+Activation still requires valid private serialization, exact current output ownership,
+tracking cleanup, stale-callback isolation, bounded work, correct multiplayer revelation
+and real-server validation. Queue/admission limits, overflow, missing world data,
+replacement fallback, retry/stalled writes and unsupported corrections remain explicit
+owner decisions. No default fallback policy or quantitative performance guarantee is
+selected here. Test against stable V1 and this integration branch separately.
+
+## Historical implementation and investigation record
+
+The remainder preserves earlier audits and implemented-component details. Statements
+below prescribing observation/disclosure semantics, terminal recovery or activation
+order are historical and superseded by ADR 0012; code descriptions remain evidence
+about the existing implementation. None authorizes activation or requires retaining
+that architecture. Current world/packet safety and unresolved decisions are specified
+by ADR 0012 rather than inherited wholesale from the old roadmap.
+
 ## Purpose
 
 This document audits the active v1 runtime and maps the inactive v2 slices to
 their eventual runtime boundaries. It defines readiness work only. The active
 runtime, packets, palettes, chunks, mixins, and gameplay remain unchanged.
 
-## Current Contract and Dependency Order
+## Former Contract and Dependency Order
 
 [ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md) extends
 ADR 0010 and is authoritative for dynamic correction, disclosure accounting,

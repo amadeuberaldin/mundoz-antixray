@@ -1,5 +1,12 @@
 # MundoZ AntiXray Replacement Strategy
 
+## Historical guidance status
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) defines the approved future architecture. The original flow and
+replacement guidance below is historical; it does not select operational fallback
+policies or require broader visibility processing for the new runtime. V1 remains
+active. Unavailable-data, overload and delivery-failure choices remain unresolved.
+
 ## Purpose
 
 Define how hidden blocks are represented to players.

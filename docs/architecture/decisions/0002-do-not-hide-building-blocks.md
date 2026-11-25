@@ -1,5 +1,11 @@
 # ADR 0002 - Selective AntiXray Protection
 
+## Checkpoint A1 status
+
+Protected scope amended: only the 19 ore targets in ADR 0012 are protected. Lava is no longer protected. Building/geode exclusions remain valid; the original lava category below is historical.
+
+See [ADR 0012](0012-v1-derived-stateless-antixray.md). No runtime behavior changes in this checkpoint.
+
 ## Status
 
 Accepted

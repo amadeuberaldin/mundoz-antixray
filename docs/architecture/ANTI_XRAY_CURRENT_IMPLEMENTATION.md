@@ -1,5 +1,33 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A1: approved direction versus existing code
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) is the authoritative future architecture. It approves ore-only,
+six-neighbor exposure, explicit water/glass categories, lava exclusion, stateless
+resends and bounded event-driven revelation. It prohibits discovery commitments
+and geometric/periodic observation in the future AntiXray runtime.
+
+This checkpoint changes documentation only:
+
+- **Active V1:** broad non-occluding/nonempty-fluid exposure (including lava),
+  broader targets including lava/geodes/tuff slabs, private section output and
+  actor-only radius-four post-break revelation remain unchanged.
+- **Existing dormant V2:** geometric preparation, disclosure commitments, occurrence
+  bindings and their accounting/recovery machinery remain implemented. The authority
+  query stays default-false. Existing tests establish those old contracts, not
+  compliance with the new architecture.
+- **Approved future runtime:** adapt private serialization and necessary delivery
+  ownership/claims; remove discovery duties and geometric dependencies. Do not carry
+  old lifecycle machinery forward solely to preserve superseded guarantees.
+
+The following sections retain historical implementation detail and incremental
+readiness statements. Any references to required periodic observation, monotonic
+resends, commitment-before-output or geometric activation gates describe the previous
+contract, not additional requirements of ADR 0012. No new exposure policy, mutation
+producer, activation or component removal has been implemented by A1.
+
+## Implementation record
+
 ## Overview
 
 This document describes the current v1 implementation.

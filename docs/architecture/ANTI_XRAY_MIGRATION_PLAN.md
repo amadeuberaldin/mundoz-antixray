@@ -1,19 +1,20 @@
 # MundoZ AntiXray Migration Plan
 
-## Historical Status — Superseded Activation Guidance
+## Current migration authority
 
-This original migration plan is retained for historical decomposition value.
-Its behavior-reproduction objective and gradual replacement order below are not
-current activation instructions. Accepted observation/protection decisions and
-[ADR 0011](decisions/0011-dynamic-reveal-and-representation-authority.md) govern V2.
-V1 remains unchanged until separately approved activation; V2 need not reproduce
-V1 adjacency semantics or its arbitrary replacement fallback.
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) governs the V1-derived stateless migration. Modernize proven ore
+adjacency gameplay with the approved target, lava/water and glass corrections.
+Remove geometric and discovery-history requirements from the future runtime; retain
+only demonstrated delivery safeguards. Existing Java remains unchanged in A1.
 
-Gradual implementation means independently reviewed inactive slices, not simultaneous
-V1/V2 hiding authority. Authority is exclusive for a server session, with no runtime
-switch or automatic V1 fallback after V2 failure. Hiding must follow guaranteed
-dynamic reveal/update correctness. Use the current dependency order in
+Follow the finite checkpoint order in
 [Runtime Integration Readiness](ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md).
+V1 remains active until separately approved exclusive activation. No merge of hiding
+authorities, hot switch or automatic runtime fallback to V1 is authorized.
+
+The original plan below is historical decomposition material. “Preserve behavior”
+does not restore V1's rejected non-ore targets or its broad fluid/transparency rule,
+and does not require retaining the superseded geometric V2 architecture.
 
 ## Goal (Historical)
 

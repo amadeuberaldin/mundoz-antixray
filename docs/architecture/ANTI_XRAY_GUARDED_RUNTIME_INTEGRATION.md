@@ -1,5 +1,11 @@
 # Guarded AntiXray Runtime Integration
 
+## Checkpoint A1 applicability
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) defines the approved future AntiXray contract. This document
+preserves existing dormant/shadow implementation details; its geometric policy and
+disclosure dependencies are not required future architecture. V1 remains active.
+
 ## Status
 
 The v2 runtime integration is observational and opt-in. The active v1

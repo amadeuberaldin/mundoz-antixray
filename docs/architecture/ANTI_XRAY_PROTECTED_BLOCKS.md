@@ -1,7 +1,8 @@
 # MundoZ AntiXray Protected Blocks
 
-This document defines which blocks are protected by AntiXray
-and why they belong to the protection domain.
+This document summarizes the approved future ore-only scope in
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md). Exactly the 19 resource targets below qualify.
+Current V1 and dormant V2 classifications have not yet been changed.
 
 The list is based on the v1 implementation and refined
 according to production experience.
@@ -42,23 +43,15 @@ These resources affect progression and economy.
 
 ---
 
-# Underground Visibility
+# Excluded Blocks
+
+The approved future architecture excludes the following blocks (active V1 is unchanged):
 
 ## Lava
 
-Protected:
+- LAVA, source and flowing states.
 
-- LAVA
-
-Reason:
-
-Lava exposure can reveal underground spaces and reduce exploration risk.
-
----
-
-# Excluded Blocks
-
-The following blocks were removed from protection:
+Lava is neither a protected target nor a qualifying exposure neighbor.
 
 ## Geode blocks
 
@@ -80,6 +73,7 @@ They are part of natural exploration and should remain visually correct.
 ## Structure blocks
 
 - TUFF_SLAB
+- Trial-chamber structure blocks and ordinary building materials
 
 Reason:
 
@@ -91,9 +85,10 @@ Hiding them damages normal gameplay.
 
 # Migration Notes
 
-The following blocks existed in v1 but are intentionally removed
-from v2 protection:
+The following blocks exist in V1 but are excluded from the approved future
+protection scope (this documentation does not change code):
 
+- LAVA
 - AMETHYST_BLOCK
 - BUDDING_AMETHYST
 - AMETHYST_CLUSTER

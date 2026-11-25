@@ -1,5 +1,11 @@
 # MundoZ AntiXray Architecture
 
+## Current architecture authority
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) defines the approved V1-derived, stateless, event-driven architecture.
+V1 remains active; dormant geometric V2 code is not the required future design.
+No runtime implementation or activation occurs in Checkpoint A1.
+
 ## Vision
 
 MundoZ AntiXray prevents unfair resource discovery by controlling
@@ -40,7 +46,7 @@ The domain decides:
 - what blocks are hidden;
 - when a block should be revealed;
 - which replacement block is acceptable;
-- visibility rules.
+- six-face adjacency exposure rules for the approved ore targets.
 
 The domain does not know:
 
@@ -51,6 +57,12 @@ The domain does not know:
 - FriendlyByteBuf.
 
 ---
+
+# Application and Bootstrap Responsibilities
+
+Application coordinates chunk representation, local reveal work and correction.
+Bootstrap owns platform registration and exclusive implementation authority.
+Neither requires a generalized observation framework or another platform.
 
 # Infrastructure Responsibilities
 
@@ -71,8 +83,9 @@ AntiXray must never change the actual world.
 
 ## Fail safe
 
-If obfuscation cannot be performed safely,
-the original chunk data must be sent.
+Never produce invalid output or mutate the world to recover. Overload, unavailable
+data, replacement failure and failed-delivery policies require explicit resolution
+under ADR 0012; this guide does not mandate a blanket authoritative fallback.
 
 ## Client representation only
 
@@ -90,12 +103,15 @@ Version 2 restructures the same behavior using domain-driven design principles.
 
 # Future Evolution
 
-MundoZ AntiXray is designed as the first step toward
-a broader player observation model.
+Modernize proven V1 gameplay with explicit ore-only adjacency and fluid/glass rules.
+Recalculate initial and later chunk representation from current state. Retain no
+ore-discovery history or monotonic disclosure commitments. Reuse only ownership and
+pending-work safeguards necessary for current, valid delivery.
 
-The long-term goal is not only hiding resources,
-but understanding which world information belongs
-to each player's observable representation.
+Completed mutations drive bounded local reveal work, shared across appropriate
+tracking recipients. Tick servicing of pending work is permitted; periodic ore
+scans, geometric observation and movement history are not required or selected.
 
-AntiXray is the first security policy built on top
-of this concept.
+Minecraft-independent policy improves future adaptability without speculative
+interfaces, factories or a multi-platform framework. See ADR 0012 for component
+reuse, unresolved operational choices and the implementation sequence.

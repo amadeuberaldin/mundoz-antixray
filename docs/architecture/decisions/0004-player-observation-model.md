@@ -1,5 +1,11 @@
 # ADR 0004 - Player Observation Model
 
+## Checkpoint A1 status
+
+Historical broader-observation direction, not a prerequisite for the approved AntiXray runtime. ADR 0012 governs AntiXray; this text does not require camera, distance or geometric observation work.
+
+See [ADR 0012](0012-v1-derived-stateless-antixray.md). No runtime behavior changes in this checkpoint.
+
 ## Context
 
 Minecraft clients currently receive world information

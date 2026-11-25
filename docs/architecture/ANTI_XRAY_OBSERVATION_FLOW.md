@@ -1,5 +1,12 @@
 # MundoZ Observation Flow
 
+## Historical design status
+
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) supersedes this guide wherever it prescribes geometric observation,
+broad fluid/transparency exposure, discovery history or additional protected targets.
+The original design below is retained for reference, not as required future runtime
+structure. The approved architecture is stateless, ore-only and event-driven.
+
 The world state is authoritative.
 
 Players never receive the world state directly.

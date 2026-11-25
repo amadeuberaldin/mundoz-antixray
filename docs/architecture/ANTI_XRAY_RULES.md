@@ -1,28 +1,21 @@
-# Anti-Xray Rules
+# AntiXray Rules
 
-## Hidden resources
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) is authoritative for the approved future architecture.
+These rules are not yet implemented; V1 remains active.
 
-Resources completely hidden inside terrain can be obfuscated.
+- Protect exactly the 19 ore targets listed in ADR 0012, including Ancient Debris.
+- Do not protect lava, geode/structure blocks or ordinary building materials.
+- Exposure is an OR across six face-adjacent neighbors: air variants, source/flowing
+  WATER blocks, ordinary/stained glass, ordinary/stained panes and tinted glass.
+- Source/flowing lava does not qualify and never vetoes another qualifying neighbor.
+- Waterlogging qualifies only if the actual block independently belongs to an
+  approved category. Neither nonempty fluid nor generic non-occlusion is sufficient.
+- Recompute every chunk preparation from current world state, including resends.
+- Keep no ore-discovery history or monotonic disclosure commitments.
+- Process dynamic revelation through bounded local mutation work for appropriate
+  tracking recipients. No periodic ore scanning or geometric observation.
+- Never modify the authoritative world. Preserve valid private output and delivery
+  ownership; pending delivery work is not discovery history.
 
-## Exposed resources
-
-Resources touching:
-- air;
-- fluids;
-- transparent blocks;
-
-must remain visible.
-
-## Building blocks
-
-Player construction blocks should not be hidden.
-
-Reason:
-visual correctness is more important than hiding uncommon blocks.
-
-## Player placed blocks
-
-Blocks commonly used for construction must not be hidden.
-
-Reason:
-The system must preserve building visual correctness.
+Overload, unavailable-world-data and failed-delivery policies remain unresolved as
+listed in ADR 0012. These rules do not invent fallback behavior.

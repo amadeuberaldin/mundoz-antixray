@@ -1,5 +1,11 @@
 # ADR 0006 - AntiXray As Observation Policy
 
+## Checkpoint A1 status
+
+Superseded for the future AntiXray runtime by ADR 0012. The body below is preserved as decision and implementation history, including its former accepted status; it is not an additional current requirement.
+
+See [ADR 0012](0012-v1-derived-stateless-antixray.md). No runtime behavior changes in this checkpoint.
+
 ## Context
 
 AntiXray started as a block filtering system.

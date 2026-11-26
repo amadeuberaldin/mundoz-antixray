@@ -26,6 +26,47 @@ resends, commitment-before-output or geometric activation gates describe the pre
 contract, not additional requirements of ADR 0012. No new exposure policy, mutation
 producer, activation or component removal has been implemented by A1.
 
+## Checkpoint A2.2b: isolated deterministic section replacement
+
+`DefaultReplacementPolicy` owns one immutable, explicit priority: Stone;
+Deepslate Y/X/Z; Netherrack; End Stone; Tuff; Basalt Y/X/Z; Blackstone; Granite;
+Diorite; Andesite. The ten materials correspond to fourteen concrete
+`ReplacementRepresentation` values. Enum declaration order and ordinals do not
+select priority. Existing DEEPSLATE and new BASALT identify their default Y states;
+X/Z have explicit values. `ReplacementRepresentationMapper` preserves each exact
+approved state in both directions, without a general state registry or fluid,
+world-generation, dimension, height or player dependency.
+
+`MinecraftSectionReplacementCandidateSource.selectFrom(section)` is an isolated
+once-per-section operation returning an optional concrete state. It uses the same
+domain selection policy as existing context evaluation, with early termination and
+at most fourteen availability-predicate evaluations. This is not a constant-time
+primitive-operation or CPU guarantee: each `section.maybeHas` may inspect palette
+entries. Selection adds no position scan, palette copy/compaction, temporary candidate
+collection, state insertion or serialization. Constant approved state references and
+compatibility enumeration order are reused. Small result/optional and predicate
+objects are not claimed allocation-free.
+
+`maybeHas` retains its installed semantics: local palettes can contain unused states;
+a global palette conservatively returns true even for an absent state. Neither is
+proof of an actual position using the chosen material. Default Y is preferred to X,
+then Z, but material priority comes first. Thus nondefault Deepslate beats Netherrack,
+unlike V1's default-only preferred checks. New materials are appended after V1's
+five material priorities. No arbitrary solid-block fallback is added. Empty selection
+explicitly means no approved candidate; future private preparation is approved to
+retain authoritative output in that case, a fail-open protection limitation. This
+checkpoint does not connect that fallback or change writer failure handling.
+
+The new selector has no production-output caller. Existing `candidatesFrom` remains
+list-returning compatibility enumeration derived from the single policy order. Its
+expanded candidates and orientation-preserving mappings affect dormant current-binding
+preparation and optional shadow evaluation; shadow diagnostics may differ. Their
+geometric/lifecycle dependencies are not incorporated into the future stateless
+selector, nor is the selector wired into that composer. Existing fixed-buffer and
+private-writer safeguards remain unchanged. Active V1 and default-false V2 authority
+are unchanged. No adjacency preparation, packet delivery or dynamic revelation is
+integrated.
+
 ## Checkpoint A2.1: isolated ore adjacency policy
 
 `DefaultBlockProtectionRule` now protects exactly the 19 ADR 0012 ores, excluding

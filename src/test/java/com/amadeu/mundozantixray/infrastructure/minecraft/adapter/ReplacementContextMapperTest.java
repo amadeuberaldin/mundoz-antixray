@@ -60,6 +60,16 @@ class ReplacementContextMapperTest {
     }
 
     @Test
+    void differentOrientationsRemainDifferentRepresentations() {
+        var x = Blocks.DEEPSLATE.defaultBlockState().setValue(
+                net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X);
+        var z = Blocks.DEEPSLATE.defaultBlockState().setValue(
+                net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
+        assertEquals(List.of(ReplacementRepresentation.DEEPSLATE_X, ReplacementRepresentation.DEEPSLATE_Z),
+                mapper.mapAvailableRepresentations(List.of(x, z, x)));
+    }
+
+    @Test
     void resultIsImmutable() {
         List<ReplacementRepresentation> representations =
                 mapper.mapAvailableRepresentations(

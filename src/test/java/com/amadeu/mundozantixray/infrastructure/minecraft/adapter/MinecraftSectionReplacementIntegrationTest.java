@@ -62,6 +62,23 @@ class MinecraftSectionReplacementIntegrationTest {
     }
 
     @Test
+    void compatibilityFlowPreservesEveryConcreteRepresentation() {
+        for (var representation : com.amadeu.mundozantixray.domain.model.ReplacementRepresentation.values()) {
+            BlockState state = ReplacementRepresentationMapper.map(representation);
+            assertSame(state, replacementService.replacementFor(Blocks.DIAMOND_ORE.defaultBlockState(),
+                    candidateSource.candidatesMatching(state::equals)));
+        }
+    }
+
+    @Test
+    void nondefaultDeepslateBeatsLowerPriorityNetherrack() {
+        BlockState x = Blocks.DEEPSLATE.defaultBlockState().setValue(
+                net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X);
+        assertSame(x, replacementService.replacementFor(Blocks.DIAMOND_ORE.defaultBlockState(),
+                candidatesFrom(Set.of(x, Blocks.NETHERRACK.defaultBlockState()))));
+    }
+
+    @Test
     void sectionWithoutAcceptedCandidateKeepsOriginalVisible() {
         BlockState original = Blocks.ANCIENT_DEBRIS.defaultBlockState();
 

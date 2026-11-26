@@ -19,6 +19,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.Strategy;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
@@ -45,6 +47,39 @@ class MinecraftSectionRepresentationWriterTest {
     static {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+    }
+
+    @ParameterizedTest
+    @EnumSource(ReplacementRepresentation.class)
+    void selectedConcreteStateRoundTripsInExactFixedBuffer(ReplacementRepresentation representation) {
+        BlockState replacement = ReplacementRepresentationMapper.map(representation);
+        LevelChunkSection authoritative = section(replacement);
+        authoritative.setBlockState(X, Y, Z, Blocks.DIAMOND_ORE.defaultBlockState(), false);
+        authoritative.recalcBlockCounts();
+        byte[] before = serialize(authoritative);
+        BlockState selected = new MinecraftSectionReplacementCandidateSource().selectFrom(authoritative).orElseThrow();
+        assertSame(replacement, selected);
+        var decision = ReplacementResult.replaceWith(ReplacementRepresentationMapper.map(selected).orElseThrow());
+        var writer = writer(new MinecraftDesiredBlockStateMapper());
+        var prepared = writer.prepare(authoritative,
+                List.of(new MinecraftSectionBlockRepresentation(X, Y, Z, BlockIdentity.DIAMOND_ORE, decision)));
+        FriendlyByteBuf destination = new FriendlyByteBuf(Unpooled.wrappedBuffer(new byte[before.length]));
+        destination.clear();
+        try {
+            writer.append(prepared, destination);
+            assertEquals(before.length, destination.writerIndex());
+            assertEquals(before.length, destination.capacity());
+            byte[] output = ByteBufUtil.getBytes(destination);
+            var decoded = decode(output, authoritative);
+            assertSame(selected, decoded.getBlockState(X, Y, Z));
+            assertSame(selected, decoded.getBlockState(0, 0, 0));
+            assertEquals(4096, unsignedShort(output, 0));
+            assertEquals(0, unsignedShort(output, 2));
+            assertArrayEquals(before, serialize(authoritative));
+            assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), authoritative.getBlockState(X, Y, Z));
+        } finally {
+            destination.release();
+        }
     }
 
     @Test

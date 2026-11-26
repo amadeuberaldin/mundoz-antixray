@@ -29,9 +29,34 @@ through current delivery safety, not historical ore knowledge.
 Activation still requires valid private serialization, exact current output ownership,
 tracking cleanup, stale-callback isolation, bounded work, correct multiplayer revelation
 and real-server validation. Queue/admission limits, overflow, missing world data,
-replacement fallback, retry/stalled writes and unsupported corrections remain explicit
-owner decisions. No default fallback policy or quantitative performance guarantee is
-selected here. Test against stable V1 and this integration branch separately.
+replacement failures beyond the approved no-candidate case below, retry/stalled writes
+and unsupported corrections remain explicit owner decisions. No general fallback policy
+or quantitative performance guarantee is selected here. Test against stable V1 and this integration branch separately.
+
+## Checkpoint A2.2b status
+
+The isolated section replacement selector is implemented with one explicit domain
+priority: Stone; Deepslate Y/X/Z; Netherrack; End Stone; Tuff; Basalt Y/X/Z;
+Blackstone; Granite; Diorite; Andesite. Its fourteen concrete choices preserve exact
+states through existing mappers. Material priority precedes orientation priority;
+nondefault Deepslate now wins over lower-priority materials. Existing dormant/shadow
+compatibility consumers also receive the expanded choices. V1 output is unchanged.
+
+The new `selectFrom` operation stops at the first `maybeHas` match and performs at
+most fourteen availability-predicate evaluations, not fourteen primitive operations.
+It creates no candidate collection or full-section scan. Local unused entries and
+conservative global-palette matches remain valid inputs to this availability contract;
+no occurrence proof or palette compaction is implied. There is no arbitrary solid
+fallback and no runtime dependency on generation tags or ore provenance.
+
+Empty selection is explicit. Future private preparation is approved to use authoritative
+output when no approved candidate exists; this is a fail-open protection limitation,
+not a hidden-state guarantee. Runtime fallback integration and existing writer failure
+policies are unchanged. The new operation has zero production-output callers. Next
+integration must invoke it once per stateless section preparation and retain valid
+fixed-buffer output; no changed palette-size behavior is authorized by this checkpoint.
+Unavailable-neighbor handling remains unresolved. V2 remains default-false; adjacency
+preparation, event-driven revelation and activation remain future checkpoints.
 
 ## Checkpoint A2.1 status
 

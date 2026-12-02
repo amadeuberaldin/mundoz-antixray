@@ -3,8 +3,8 @@
 ## Current readiness — Checkpoint A1
 
 [ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) supersedes the previous observation/disclosure activation contract.
-V1 is the sole active authority. The approved stateless adjacency architecture is
-not implemented and is not activation-ready. Existing dormant output, correction
+V1 is the sole active authority. The approved stateless adjacency architecture now has isolated preparation
+components, but is not connected to production output or activation-ready. Existing dormant output, correction
 and geometric components require reassessment; passing their old tests is not proof
 of the new gameplay contract.
 
@@ -28,10 +28,34 @@ through current delivery safety, not historical ore knowledge.
 
 Activation still requires valid private serialization, exact current output ownership,
 tracking cleanup, stale-callback isolation, bounded work, correct multiplayer revelation
-and real-server validation. Queue/admission limits, overflow, missing world data,
-replacement failures beyond the approved no-candidate case below, retry/stalled writes
+and real-server validation. Queue/admission limits, overflow, unavailable data outside the preparation policy
+below, recovery beyond the approved preparation fallbacks, retry/stalled writes
 and unsupported corrections remain explicit owner decisions. No general fallback policy
 or quantitative performance guarantee is selected here. Test against stable V1 and this integration branch separately.
+
+## Checkpoint A2.2c.2 readiness: isolated stateless preparation
+
+The stateless adjacency preparer is implemented but disconnected from chunk output.
+It uses one lazy private copy and one application-level position traversal when
+needed, with no per-position replacement list. Current authoritative exposure is
+independent of recipients and historical discovery. The new evidence API preserves
+an ore on unavailable adjacency, preserves known exposure despite missing facts,
+and treats known world-height boundaries as non-exposing. Missing neighboring data
+is not fabricated as air or solid terrain; malformed inputs reject explicitly.
+
+A shared immutable serialized payload supports exact-size private preparation and
+append. Existing geometric prepared results retain their complete metadata contract.
+Transformation failures retain the writer's authoritative fallback; structural/read
+failures, authoritative serialization failure, fatal errors and append failure do
+not become silently successful output. No packet-sizing or palette-compaction change
+is included. Operation-count tests do not establish production performance.
+
+V1 is still the sole active authority; V2 remains default-false. Production integration,
+A3 event-driven revelation and ordinary-update interaction, bounded admission and
+failed-delivery policies, exclusive activation, and controlled multiplayer/Xray
+validation remain outstanding. There is no new scheduler or monitoring. Future
+integration must preserve native chunk tracking, non-loading world access and
+fresh delivery ownership without restoring ore-discovery history.
 
 ## Checkpoint A2.2b status
 
@@ -55,8 +79,9 @@ not a hidden-state guarantee. Runtime fallback integration and existing writer f
 policies are unchanged. The new operation has zero production-output callers. Next
 integration must invoke it once per stateless section preparation and retain valid
 fixed-buffer output; no changed palette-size behavior is authorized by this checkpoint.
-Unavailable-neighbor handling remains unresolved. V2 remains default-false; adjacency
-preparation, event-driven revelation and activation remain future checkpoints.
+A2.2c.2 below the current-readiness summary supplies isolated adjacency preparation
+and its unavailable-neighbor policy. V2 remains default-false; production output,
+event-driven revelation and activation remain future checkpoints.
 
 ## Checkpoint A2.1 status
 
@@ -67,11 +92,11 @@ Existing optional shadow/default-protection consumers now exclude lava; this cha
 classification/diagnostics, not V1 output. The older geometric consumers have not been
 converted into a new adjacency runtime by this checkpoint.
 
-Next, characterize replacement behavior and design private chunk preparation around
-current adjacency inputs. Cross-chunk reads, unavailable neighbors/world boundaries,
-mutation-driven delivery and V1's incidental radius-four repair behavior still need
-their dedicated integration checkpoints. No unavailable-data, overload or failed-send
-fallback is approved by these isolated policies. There is no measured performance
+Subsequent A2.2b/A2.2c.2 sections record replacement selection and private preparation,
+including cross-chunk reads and unavailable-neighbor/world-boundary decisions.
+Mutation-driven delivery and V1's incidental radius-four repair behavior still need
+their dedicated integration checkpoint. No overload or failed-send fallback is approved
+by these isolated policies. There is no measured performance
 claim or activation readiness.
 
 ## Historical implementation and investigation record

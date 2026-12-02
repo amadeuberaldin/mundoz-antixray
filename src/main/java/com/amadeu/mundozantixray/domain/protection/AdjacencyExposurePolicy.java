@@ -4,10 +4,29 @@ import com.amadeu.mundozantixray.domain.model.ProtectionDecision;
 
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.function.Function;
 
 /** Stateless ADR 0012 eligibility, not replacement selection or output authorization. */
 public final class AdjacencyExposurePolicy {
     public enum Face { NORTH, SOUTH, EAST, WEST, UP, DOWN }
+
+    public enum Evidence { EXPOSING, NON_EXPOSING, UNAVAILABLE }
+    public enum Evaluation { EXPOSED, ENCLOSED, INSUFFICIENT_EVIDENCE, NOT_PROTECTED }
+    private static final Face[] FACES = Face.values();
+
+    /** Current facts only. Missing evidence never establishes enclosure. */
+    public Evaluation evaluateEvidence(ProtectionDecision protection, Function<Face, Evidence> neighbors) {
+        Objects.requireNonNull(protection, "protection");
+        Objects.requireNonNull(neighbors, "neighbors");
+        if (protection != ProtectionDecision.PROTECTED) return Evaluation.NOT_PROTECTED;
+        boolean unavailable = false;
+        for (Face face : FACES) {
+            Evidence evidence = Objects.requireNonNull(neighbors.apply(face), "neighbor evidence");
+            if (evidence == Evidence.EXPOSING) return Evaluation.EXPOSED;
+            unavailable |= evidence == Evidence.UNAVAILABLE;
+        }
+        return unavailable ? Evaluation.INSUFFICIENT_EVIDENCE : Evaluation.ENCLOSED;
+    }
 
     /**
      * The predicate supplies current, available exposure facts for the requested face.

@@ -26,6 +26,56 @@ resends, commitment-before-output or geometric activation gates describe the pre
 contract, not additional requirements of ADR 0012. No new exposure policy, mutation
 producer, activation or component removal has been implemented by A1.
 
+## Checkpoint A2.2c.2: disconnected stateless section preparation
+
+`MinecraftAdjacencySectionPreparer.prepare(level, chunk, sectionIndex)` implements
+ADR 0012 preparation without a player, binding, geometric context or disclosure
+lifecycle. It validates the server thread, exact live FULL source, coordinates and
+section/build-height association before palette inspection. It reuses protection,
+explicit exposure classification and deterministic replacement selection.
+
+The evidence-based adjacency API distinguishes exposing, non-exposing and
+unavailable facts. Known exposure wins even after unavailable facts. Only complete
+non-exposing evidence permits replacement; insufficient evidence preserves the
+affected authoritative ore, not the entire section. Known world-height boundaries
+are non-exposing, preserving V1 behavior. Missing or inaccessible horizontal chunks
+are unavailable; malformed/foreign chunks and sections are structural errors.
+The original boolean adjacency API remains unchanged.
+
+Reads use authoritative sections and non-loading `getChunkNow`, with at most four
+lazily resolved cardinal chunk references held only during the synchronous call.
+No diagonal lookup, chunk loading, tickets, task pumping or persistent cache is used.
+No-target palette checks and no-candidate paths skip the position traversal. A
+participating section selects once (at most fourteen availability-predicate checks),
+then evaluates at most 4,096 positions and six faces per protected position, stopping
+on known exposure. The first enclosed ore triggers the only private section copy;
+subsequent replacements write directly to it. With no required replacements there
+is no section copy. There are no replacement-position records, inventories or lists.
+Minecraft copying, palette checks, count recalculation and serialization are separate
+internal work; these operation bounds are not measured performance improvements.
+
+`MinecraftSerializedSection` owns complete bytes and the selected outcome without
+replaced-position metadata. The writer has one exact-size serialization implementation.
+Fresh serializer-owned arrays transfer internally; public byte access is defensive.
+The old `PreparedMinecraftSectionRepresentation` wraps this payload while retaining
+its complete replaced-position set and existing outcome contract. Old composer and
+writer consumers retain their disclosure-accounting semantics.
+
+Private copy/write/count/serialization runtime failures use authoritative fallback.
+Both transformed size growth and shrinkage reject transformation. Source/adjacency
+validation and read failures are outside these catches. Authoritative serialization
+failures and fatal errors propagate. Preparation never modifies a destination;
+append failure propagates without alternate serialization. No palette compaction or
+packet-sizing policy changes are introduced. Authoritative blocks and biomes remain
+unchanged.
+
+This path has no production-output caller. V1 remains active and the V2 authority
+query remains default-false. No mutation producer, discovery history, periodic scan,
+monitoring or packet integration is added. Future A3 work still needs bounded,
+coalesced mutation dependencies, current tracking recipients, ordinary-update
+characterization and delivery safety, including loss of V1's incidental 729-position
+repair scan. No such work is implemented here.
+
 ## Checkpoint A2.2b: isolated deterministic section replacement
 
 `DefaultReplacementPolicy` owns one immutable, explicit priority: Stone;
@@ -91,8 +141,9 @@ levels qualify, all LAVA levels do not. Waterlogged blocks qualify only by indep
 approved block identity. No collision, light transmission or generic fluid predicate
 is used. Installed fluid conversion APIs and actual-state tests verify this distinction.
 
-Both new classes have zero runtime consumers. No packet, mutation, scheduler,
-replacement-selection or V1 code changes are introduced. The shared protection-rule
+Neither adjacency class is connected to production output. A2.2c.2 now reuses
+them in disconnected stateless preparation. A2.1 introduced no packet, mutation,
+scheduler, replacement-selection or V1 code changes. The shared protection-rule
 change does affect existing V2 inventory/preparation consumers and optional shadow
 protection decisions: lava is now NOT_PROTECTED there. Shadow mismatch diagnostics
 can consequently differ; shadow cannot change V1 output. Existing geometric shadow

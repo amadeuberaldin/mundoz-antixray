@@ -62,4 +62,32 @@ class AdjacencyExposurePolicyTest {
         assertThrows(NullPointerException.class, () -> policy.shouldObfuscate(null, f -> false));
         assertThrows(NullPointerException.class, () -> policy.shouldObfuscate(ProtectionDecision.PROTECTED, null));
     }
+    @ParameterizedTest @EnumSource(Face.class)
+    void evidenceExposureWinsOverEarlierUnavailableFaces(Face exposed) {
+        var visits = new AtomicInteger();
+        assertEquals(AdjacencyExposurePolicy.Evaluation.EXPOSED,
+                policy.evaluateEvidence(ProtectionDecision.PROTECTED, face -> {
+                    visits.incrementAndGet();
+                    return face == exposed ? AdjacencyExposurePolicy.Evidence.EXPOSING
+                            : AdjacencyExposurePolicy.Evidence.UNAVAILABLE;
+                }));
+        assertEquals(exposed.ordinal() + 1, visits.get());
+    }
+
+    @Test void evidenceDistinguishesEnclosedUnknownAndUnprotected() {
+        var visits = new AtomicInteger();
+        assertEquals(AdjacencyExposurePolicy.Evaluation.INSUFFICIENT_EVIDENCE,
+                policy.evaluateEvidence(ProtectionDecision.PROTECTED, f -> {
+                    visits.incrementAndGet();
+                    return f == Face.NORTH ? AdjacencyExposurePolicy.Evidence.UNAVAILABLE
+                            : AdjacencyExposurePolicy.Evidence.NON_EXPOSING;
+                }));
+        assertEquals(6, visits.get());
+        assertEquals(AdjacencyExposurePolicy.Evaluation.ENCLOSED,
+                policy.evaluateEvidence(ProtectionDecision.PROTECTED, f -> AdjacencyExposurePolicy.Evidence.NON_EXPOSING));
+        assertEquals(AdjacencyExposurePolicy.Evaluation.NOT_PROTECTED,
+                policy.evaluateEvidence(ProtectionDecision.NOT_PROTECTED, f -> { fail(); return null; }));
+        assertThrows(NullPointerException.class,
+                () -> policy.evaluateEvidence(ProtectionDecision.PROTECTED, f -> null));
+    }
 }

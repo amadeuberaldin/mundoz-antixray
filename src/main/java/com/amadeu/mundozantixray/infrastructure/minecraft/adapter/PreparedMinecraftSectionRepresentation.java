@@ -9,8 +9,7 @@ public final class PreparedMinecraftSectionRepresentation {
         AUTHORITATIVE
     }
 
-    private final byte[] serializedBytes;
-    private final Outcome outcome;
+    private final MinecraftSerializedSection payload;
     private final Set<MinecraftSectionBlockPosition> replacedPositions;
 
     PreparedMinecraftSectionRepresentation(
@@ -18,11 +17,13 @@ public final class PreparedMinecraftSectionRepresentation {
             Outcome outcome,
             Set<MinecraftSectionBlockPosition> replacedPositions
     ) {
-        this.serializedBytes = Objects.requireNonNull(
-                serializedBytes,
-                "serializedBytes"
-        ).clone();
-        this.outcome = Objects.requireNonNull(outcome, "outcome");
+        this(MinecraftSerializedSection.copyOf(serializedBytes, outcome), replacedPositions);
+    }
+
+    PreparedMinecraftSectionRepresentation(MinecraftSerializedSection payload,
+            Set<MinecraftSectionBlockPosition> replacedPositions) {
+        this.payload = Objects.requireNonNull(payload, "payload");
+        Outcome outcome = payload.outcome();
         this.replacedPositions = Set.copyOf(
                 Objects.requireNonNull(replacedPositions, "replacedPositions")
         );
@@ -40,7 +41,7 @@ public final class PreparedMinecraftSectionRepresentation {
     }
 
     public Outcome outcome() {
-        return outcome;
+        return payload.outcome();
     }
 
     /**
@@ -53,10 +54,10 @@ public final class PreparedMinecraftSectionRepresentation {
     }
 
     public byte[] serializedBytes() {
-        return serializedBytes.clone();
+        return payload.serializedBytes();
     }
 
-    byte[] bytesForAppend() {
-        return serializedBytes;
+    MinecraftSerializedSection payload() {
+        return payload;
     }
 }

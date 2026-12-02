@@ -51,8 +51,7 @@ public final class MinecraftSectionRepresentationWriter {
 
         return transformedRepresentation.orElseGet(
                 () -> new PreparedMinecraftSectionRepresentation(
-                        serializeAuthoritative(authoritativeSection),
-                        PreparedMinecraftSectionRepresentation.Outcome.AUTHORITATIVE,
+                        prepareAuthoritative(authoritativeSection),
                         Set.of()
                 )
         );
@@ -65,7 +64,7 @@ public final class MinecraftSectionRepresentationWriter {
         Objects.requireNonNull(preparedRepresentation, "preparedRepresentation");
         Objects.requireNonNull(destination, "destination");
 
-        destination.writeBytes(preparedRepresentation.bytesForAppend());
+        appendSerialized(preparedRepresentation.payload(), destination);
     }
 
     private Optional<PreparedMinecraftSectionRepresentation> transformedRepresentation(
@@ -136,22 +135,40 @@ public final class MinecraftSectionRepresentationWriter {
 
         transformed.recalcBlockCounts();
         return Optional.of(new PreparedMinecraftSectionRepresentation(
-                serializeExact(
-                        transformed,
-                        authoritativeSection.getSerializedSize()
-                ),
-                PreparedMinecraftSectionRepresentation.Outcome.TRANSFORMED,
+                serialize(transformed, authoritativeSection.getSerializedSize(),
+                        PreparedMinecraftSectionRepresentation.Outcome.TRANSFORMED),
                 replacedPositions
         ));
     }
 
-    private static byte[] serializeAuthoritative(
-            LevelChunkSection authoritativeSection
-    ) {
-        return serializeExact(
-                authoritativeSection,
-                authoritativeSection.getSerializedSize()
-        );
+    public void appendSerialized(MinecraftSerializedSection prepared, FriendlyByteBuf destination) {
+        Objects.requireNonNull(prepared, "prepared").appendTo(destination);
+    }
+
+    public MinecraftSerializedSection prepareAuthoritative(LevelChunkSection authoritative) {
+        Objects.requireNonNull(authoritative, "authoritative");
+        return serialize(authoritative, authoritative.getSerializedSize(),
+                PreparedMinecraftSectionRepresentation.Outcome.AUTHORITATIVE);
+    }
+
+    // The preparer alone supplies its private copy; structural misuse is outside fallback.
+    MinecraftSerializedSection preparePrivate(LevelChunkSection authoritative, LevelChunkSection transformed) {
+        Objects.requireNonNull(authoritative, "authoritative");
+        Objects.requireNonNull(transformed, "transformed");
+        if (authoritative == transformed) throw new IllegalArgumentException("Transformation must be private");
+        int expectedSize = authoritative.getSerializedSize();
+        try {
+            transformed.recalcBlockCounts();
+            return serialize(transformed, expectedSize,
+                    PreparedMinecraftSectionRepresentation.Outcome.TRANSFORMED);
+        } catch (RuntimeException transformationFailure) {
+            return prepareAuthoritative(authoritative);
+        }
+    }
+
+    private static MinecraftSerializedSection serialize(LevelChunkSection section, int expectedSize,
+            PreparedMinecraftSectionRepresentation.Outcome outcome) {
+        return MinecraftSerializedSection.takeSerializedBytes(serializeExact(section, expectedSize), outcome);
     }
 
     private static byte[] serializeExact(

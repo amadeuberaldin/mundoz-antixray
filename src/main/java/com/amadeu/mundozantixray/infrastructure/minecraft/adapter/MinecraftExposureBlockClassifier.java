@@ -51,6 +51,16 @@ public final class MinecraftExposureBlockClassifier {
             Blocks.STAINED_GLASS_PANE.black()
     );
 
+    /** Neighbor revelation only; changed-position notification remains Minecraft's responsibility. */
+    public boolean createsExposure(BlockState oldState, BlockState newState) {
+        Objects.requireNonNull(oldState, "oldState");
+        Objects.requireNonNull(newState, "newState");
+        if (oldState == newState) return false;
+        if (oldState.getBlock() == newState.getBlock()) return false;
+        if (!exposes(newState)) return false;
+        return !exposes(oldState);
+    }
+
     /** Requires an actual available state; null is not an exposure/fallback category. */
     public boolean exposes(BlockState state) {
         return EXPOSING_BLOCKS.contains(Objects.requireNonNull(state, "state").getBlock());

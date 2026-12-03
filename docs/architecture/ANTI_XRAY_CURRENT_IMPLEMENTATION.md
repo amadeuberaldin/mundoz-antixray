@@ -1,5 +1,61 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.2 — disconnected mutation relevance and local revelation
+
+`MinecraftExposureBlockClassifier.createsExposure(oldState, newState)` rejects
+canonical no-ops, then same-block property changes, then non-exposing new states,
+then already-exposing old states. It reuses the explicit exposure classification.
+Rejected neighboring work performs no world reads, candidate-position allocation,
+queue admission, recipient lookup or packet construction.
+
+`MinecraftLocalRevelationEvaluator` evaluates only the six face neighbors of an
+admitted mutation, never P or diagonals. It reads each available target freshly,
+rejects non-protected blocks before adjacency, and reuses the evidence policy.
+Only known exposed targets are returned. Enclosed targets, insufficient evidence
+and unavailable targets produce no revelation; malformed structures reject.
+Known exposure wins over unavailable neighbors. Known world-height boundaries
+remain non-exposing, and candidates outside the build height are skipped.
+Initial section preparation still preserves ores with insufficient evidence.
+
+P remains synchronized by ordinary notified Minecraft updates; these can disclose
+enclosed ores, including placement, identity replacement and property updates.
+There is no delta obfuscation, placement provenance or automatic synchronization
+of deliberately silent writes. Future hook integration must address notification
+limitations separately. Admission describes a past storage transition, not proof
+of current exposure: brief exposure ending before evaluation is not reconstructed.
+Unavailable evidence can leave a reveal unresolved until a later relevant event or
+fresh chunk preparation; no retry or availability-triggered work is introduced.
+
+Package-private `MinecraftAuthoritativeAdjacencyAccess` shares the section reader's
+server-thread, source/shape validation and non-loading FULL access. Initial
+preparation retains one reader/four lazily resolved cardinal references per call,
+no per-position reader allocation, one traversal and at most one private copy.
+Local evaluation creates readers only for protected targets, retaining references
+only within the synchronous call. Face order remains NORTH, SOUTH, EAST, WEST, UP,
+DOWN; prioritizing P would require remapping the existing face contract or an extra
+preliminary read. Historical mutation state is never used as exposure evidence.
+
+An admitted mutation evaluates at most six target states and six adjacency facts
+per protected target: at most 42 block-state reads. Boundary facts need no read;
+early exposure stops evaluation. At most six target chunk lookups and two lazy
+cardinal lookups per protected target are possible (18 `getChunkNow` calls as a
+conservative bound: one position can border at most two horizontal chunks); there are no loading calls or scans. Results contain at most
+six immutable positions, allocated only for positives, with bounded list storage;
+no authoritative state is retained. Delivery must revalidate current state and
+ownership. These are source-level operation bounds, not measured JVM performance.
+
+V1's radius-four 729-position scan can incidentally repair unrelated exposed ores;
+the local evaluator deliberately does not select them. Existing legacy scanners,
+occurrence/disclosure machinery, correction and output paths are unchanged. The
+four A3.1b guards are unchanged; V1 remains active, authority remains default-false,
+and independent shadow diagnostics remain supported. These components have no
+production mutation, scheduling or delivery caller.
+
+Bounded pending work, coalescing, chunk ownership/cleanup, native tracking recipients,
+batch recipient lookup, ordinary update ordering, delivery failure/retry/overload
+and stale completion isolation remain future integration decisions. No discovery
+history, monitoring, activation or A3.3 integration is included.
+
 ## Checkpoint A3.1b — authority-gated foundation admission
 
 Foundation ownership being `ACTIVE` does not authorize V2 processing. Four native

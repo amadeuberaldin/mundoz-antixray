@@ -433,6 +433,33 @@ class LevelChunkMutationIntegrationTest {
         assertEquals(1, writes.get());
         assertFalse(binder(residency).isCurrentBinding(bound));
         assertTrue(binder(residency).isCurrentBinding(bind(residency, BlockIdentity.GOLD_ORE)));
+        Fixture inactive = fixture();
+        var access = (MinecraftRepresentationRuntimeAccess) inactive.server;
+        when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+        var position = mock(BlockPos.MutableBlockPos.class);
+        var chunks = inactive.level.getChunkSource();
+        clearInvocations(inactive.server, chunks, inactive.root);
+        AtomicInteger inactiveWrites = new AtomicInteger();
+        com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockState> passthrough = arguments -> {
+            assertArrayEquals(new Object[]{section, 1, 2, 3, NEW}, arguments);
+            inactiveWrites.incrementAndGet(); return OLD;
+        };
+        assertSame(OLD, wrapper.invoke(inactive.chunk, section, 1, 2, 3, NEW, passthrough, position));
+        for (Throwable failure : List.of(new IllegalStateException("native"), new AssertionError("native"))) {
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockState> throwing = arguments -> {
+                inactiveWrites.incrementAndGet();
+                if (failure instanceof Error e) throw e;
+                throw (RuntimeException) failure;
+            };
+            var wrapped = assertThrows(java.lang.reflect.InvocationTargetException.class,
+                    () -> wrapper.invoke(inactive.chunk, section, 1, 2, 3, NEW, throwing, position));
+            assertSame(failure, wrapped.getCause());
+        }
+        assertEquals(3, inactiveWrites.get());
+        verifyNoInteractions(position, chunks, inactive.root);
+        verify(inactive.server, never()).isSameThread();
+        verify(access, never()).mundozAntiXray$representationRuntimeAttachment();
+        System.out.println("TRANSFORMED_INACTIVE_MUTATION_BYPASS_OK");
         System.out.println("TRANSFORMED_MUTATION_WRAPPER_EXECUTED_OK");
     }
 
@@ -448,6 +475,7 @@ class LevelChunkMutationIntegrationTest {
         MinecraftServer server = mock(MinecraftServer.class,
                 withSettings().extraInterfaces(MinecraftRepresentationRuntimeAccess.class));
         when(server.isSameThread()).thenReturn(true);
+        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         ServerLevel level = mock(ServerLevel.class);
         when(level.getServer()).thenReturn(server);
         LevelChunk chunk = mock(LevelChunk.class);

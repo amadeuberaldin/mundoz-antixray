@@ -34,6 +34,12 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mockStatic;
 
 class ShadowValidationEnabledRuntimeTest {
+    @Test
+    void diagnosticsDoNotAdmitDormantFoundationWork() throws Throwable {
+        com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.PlayerChunkSenderBaselineIntegrationTest
+                .verifyInactiveFoundationWithDiagnostics();
+    }
+
     static {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

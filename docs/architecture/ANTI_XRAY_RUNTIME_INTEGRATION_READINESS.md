@@ -1,5 +1,39 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.1b — authority-gated foundation admission
+
+Foundation ownership being `ACTIVE` does not authorize V2 processing. Four native
+entry points now query the existing default-false representation authority before
+V2-specific work:
+
+- `LevelChunkMutationMixin`: before the capturing supplier and mutation coordinator.
+- `ChunkMapTrackingMixin`: before wrapping added/removed consumers.
+- `PlayerChunkSenderBaselineMixin`: before baseline/inventory/binding acquisition.
+- `ChunkMapAvailabilityMixin`: before old/new FULL status capture and coordination.
+
+Under V1, each boundary directly invokes the original operation once, with its
+original arguments, result and exception propagation. Tracking creates no V2
+residencies; baseline sends acquire no protected inventories, bindings or occurrence
+interests. Mutation processing performs no immutable position capture, live-chunk
+lookup or occurrence/containment bookkeeping. The authoritative V2 branches and
+coordinator contracts remain unchanged. Descriptions of these operational paths
+below apply only after authority admission, or to direct controlled component tests.
+
+Explicit shadow evaluation and shadow validation remain independent startup-fixed
+diagnostics under V1; neither requires these four foundation paths. Validation-only
+mode does not enable shadow evaluation or foundation admission. Server/level
+attachment initialization, unload/player-removal/shutdown cleanup and existing tick
+authority checks remain intact, including cleanup of empty ownership.
+
+Residual work includes Mixin dispatch, level/server access, the authority query and
+native operation invocation (including its varargs/boxing boundary), plus existing
+lifecycle initialization, cleanup and unrelated send wrappers. Eliminated operations
+are source-level facts, not measured JVM allocation or performance guarantees.
+Runtime authority switching is unsupported: future exclusive startup authority must
+be selected before tracking and baseline admission. V1 remains active; the stateless
+section preparer remains disconnected from production output. This checkpoint adds
+no revelation, output integration or activation controls.
+
 ## Current readiness — Checkpoint A1
 
 [ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) supersedes the previous observation/disclosure activation contract.
@@ -777,9 +811,9 @@ diagnostic root remains attached until `SERVER_STOPPED`, which logs terminal
 failures and transitions to `STOPPED`, removing that live reference.
 
 Attachment `ACTIVE` means only that representation ownership infrastructure is
-structurally available. The tracking hook described below now creates and ends
+structurally available. Under V2 authority, the tracking hook creates and ends
 production residencies, and the mutation hook supplies eligible writes.
-Pre-send baseline acquisition now owns production watch acquisition. There is
+Under V2 authority, pre-send baseline acquisition owns production watch acquisition. There is
 still no V2 serialization, block-update output, or client-visible V2 behavior.
 V1 remains the sole client-visible authority.
 

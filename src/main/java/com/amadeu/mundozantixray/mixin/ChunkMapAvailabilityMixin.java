@@ -1,5 +1,6 @@
 package com.amadeu.mundozantixray.mixin;
 
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationAvailabilityCoordinator;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -32,6 +33,12 @@ public abstract class ChunkMapAvailabilityMixin {
     private void mundozAntiXray$updateAvailability(
             ChunkHolder holder, int ticketLevel, Operation<Void> original
     ) {
+        // Foundation ownership alone does not authorize operational V2 work.
+        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()) {
+            original.call(holder, ticketLevel);
+            return;
+        }
         FullChunkStatus oldStatus = holder.getFullStatus();
         original.call(holder, ticketLevel);
         FullChunkStatus newStatus = holder.getFullStatus();

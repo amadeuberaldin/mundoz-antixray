@@ -103,8 +103,9 @@ public final class MutationMixinTransformationAudit {
         require(calls(set).stream().noneMatch(MutationMixinTransformationAudit::isWrite), "Unwrapped section write");
         MethodNode wrapper = chunk.methods.stream().filter(m -> m.name.equals(wrappers.getFirst().name))
                 .findFirst().orElseThrow();
-        require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("observeSectionWrite")),
-                "Wrapper must only delegate to infrastructure");
+        require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("getLevel", "getServer",
+                        "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "valueOf", "valueOf", "call", "observeSectionWrite")),
+                "Wrapper must bypass directly when inactive and delegate only after authority admission");
         require(wrapper.tryCatchBlocks.isEmpty(), "Mixin-specific recovery is forbidden");
         require(chunk.methods.stream().flatMap(m -> calls(m).stream())
                 .filter(MutationMixinTransformationAudit::isWrite).count() == 1,

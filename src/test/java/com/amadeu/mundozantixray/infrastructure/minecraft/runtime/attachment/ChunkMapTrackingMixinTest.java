@@ -64,6 +64,13 @@ class ChunkMapTrackingMixinTest {
     private final ChunkTrackingView oldView = mock(ChunkTrackingView.class);
     private final ChunkTrackingView newView = mock(ChunkTrackingView.class);
 
+    ChunkMapTrackingMixinTest() {
+        MinecraftServer server = mock(MinecraftServer.class,
+                withSettings().extraInterfaces(MinecraftRepresentationRuntimeAccess.class));
+        when(level.getServer()).thenReturn(server);
+        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
+    }
+
     @ParameterizedTest
     @EnumSource(Result.class)
     void everyNormalResultCallsOriginalConsumersExactlyOnceInOrder(Result result) throws Throwable {
@@ -89,7 +96,9 @@ class ChunkMapTrackingMixinTest {
         order.verify(adapter).onTrackingRemoved(same(level), same(player), same(CHUNK));
         order.verify(removed).accept(same(CHUNK));
         verifyNoMoreInteractions(adapter, added, removed);
-        verifyNoInteractions(player, level);
+        verifyNoInteractions(player);
+        verify(level).getServer();
+        verifyNoMoreInteractions(level);
     }
 
     @Test
@@ -283,6 +292,42 @@ class ChunkMapTrackingMixinTest {
         assertEquals(0, original.getSuppressed().length);
     }
 
+    @Test
+    void inactiveTrackingPreservesConsumersWithoutCreatingResidencies() throws Throwable {
+        var f = activeFixture();
+        var access = (MinecraftRepresentationRuntimeAccess) level.getServer();
+        when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+        var tracking = spy(new MinecraftRepresentationTrackingAdapter());
+        Consumer<ChunkPos> added = consumer(), removed = consumer();
+        AtomicInteger calls = new AtomicInteger();
+        invoke(mixin(tracking), oldView, newView, added, removed, arguments -> {
+            calls.incrementAndGet();
+            assertArrayEquals(new Object[]{oldView, newView, added, removed}, arguments);
+            callback(arguments, 2).accept(CHUNK);
+            callback(arguments, 3).accept(CHUNK);
+            return null;
+        });
+        assertEquals(1, calls.get());
+        verify(added).accept(CHUNK); verify(removed).accept(CHUNK);
+        verifyNoInteractions(tracking);
+        assertTrue(f.runtime.findResidency(player, CHUNK).isEmpty());
+        f.root.close(); // Empty cleanup still works after native membership changes.
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {false, true})
+    void inactiveTrackingPropagatesOriginalFailure(boolean fatal) throws Exception {
+        when(((MinecraftRepresentationRuntimeAccess) level.getServer()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+        Throwable failure = fatal ? new AssertionError("native") : new IllegalStateException("native");
+        var mixin = mixin(adapter);
+        AtomicInteger calls = new AtomicInteger();
+        assertSame(failure, assertThrows(Throwable.class, () -> invoke(mixin, oldView, newView, consumer(), consumer(), args -> {
+            calls.incrementAndGet();
+            if (failure instanceof Error e) throw e;
+            throw (RuntimeException) failure;
+        })));
+        assertEquals(1, calls.get()); verifyNoInteractions(adapter);
+    }
+
     private void recordAdapterEvents(List<String> events) {
         when(adapter.onTrackingAdded(any(), any(), any())).thenAnswer(call -> {
             events.add("adapter +" + call.getArgument(2));
@@ -298,6 +343,7 @@ class ChunkMapTrackingMixinTest {
         MinecraftServer server = mock(MinecraftServer.class,
                 withSettings().extraInterfaces(MinecraftRepresentationRuntimeAccess.class));
         when(server.isSameThread()).thenReturn(true);
+        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         when(level.getServer()).thenReturn(server);
         when(player.level()).thenReturn(level);
         var attachment = new MinecraftRepresentationRuntimeAttachment(server);

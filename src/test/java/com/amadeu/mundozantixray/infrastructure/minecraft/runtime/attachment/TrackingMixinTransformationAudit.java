@@ -108,8 +108,8 @@ public final class TrackingMixinTransformationAudit {
         MethodNode wrapper = chunkMap.methods.stream()
                 .filter(method -> method.name.equals(wrappers.getFirst().name)).findFirst().orElseThrow();
         require(calls(wrapper).stream().filter(call -> call.owner.equals(
-                "com/llamalad7/mixinextras/injector/wrapoperation/Operation") && call.name.equals("call")).count() == 1,
-                "Wrapper must call the supplied Operation exactly once");
+                "com/llamalad7/mixinextras/injector/wrapoperation/Operation") && call.name.equals("call")).count() == 2,
+                "Expected one original-operation call site per mutually exclusive authority branch");
         require(chunkMap.methods.stream().flatMap(method -> calls(method).stream())
                 .filter(TrackingMixinTransformationAudit::isDifference).count() == 1,
                 "Operation must retain exactly one original static difference invocation");

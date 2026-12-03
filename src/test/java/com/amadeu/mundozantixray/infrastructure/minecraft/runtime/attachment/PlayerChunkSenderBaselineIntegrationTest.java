@@ -31,13 +31,50 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /** Executes the mechanical boundary with real ownership; also run through Fabric's transformed class. */
-class PlayerChunkSenderBaselineIntegrationTest {
+public class PlayerChunkSenderBaselineIntegrationTest {
+    /** Reuses the same inactive-boundary assertions in independently configured diagnostic JVMs. */
+    public static void verifyInactiveFoundationWithDiagnostics() throws Throwable {
+        new PlayerChunkSenderBaselineIntegrationTest().inactiveBaselinePreservesSendWithoutAcquiringState();
+        new ChunkMapTrackingMixinTest().inactiveTrackingPreservesConsumersWithoutCreatingResidencies();
+        new ChunkMapAvailabilityMixinTest().inactiveAvailabilityDoesNotCaptureStatusOrCoordinate();
+    }
+
     private boolean transformed;
+
+    @Test
+    void inactiveBaselinePreservesSendWithoutAcquiringState() throws Exception {
+        var f = fixture();
+        var boundary = boundary(f.coordinator());
+        var connection = mock(ServerGamePacketListenerImpl.class);
+        AtomicInteger calls = new AtomicInteger();
+        invoke(boundary, connection, f, args -> {
+            assertArrayEquals(new Object[]{connection, f.level(), f.chunk()}, args);
+            calls.incrementAndGet(); return null;
+        });
+        assertEquals(1, calls.get());
+        verifyNoInteractions(f.inventory(), f.tracker());
+        assertFalse(f.residency().baselineComplete());
+        verify((MinecraftRepresentationRuntimeAccess) f.server(), never()).mundozAntiXray$representationRuntimeAttachment();
+        for (Throwable failure : List.of(new IllegalStateException("native"), new AssertionError("native"))) {
+            assertSame(failure, assertThrows(Throwable.class, () -> invoke(boundary, connection, f, args -> {
+                calls.incrementAndGet();
+                if (failure instanceof Error e) throw e;
+                throw (RuntimeException) failure;
+            })));
+        }
+        assertEquals(3, calls.get()); verifyNoInteractions(f.inventory(), f.tracker());
+    }
+
+    private static Fixture authoritativeFixture() {
+        var f = MinecraftResidencyBaselineCoordinatorTest.fixture();
+        when(((MinecraftRepresentationRuntimeAccess) f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
+        return f;
+    }
 
     @ParameterizedTest
     @EnumSource(Result.class)
     void everyNormalResultContinuesExactVanillaOnce(Result result) throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var coordinator = mock(MinecraftResidencyBaselineCoordinator.class);
         var connection = mock(ServerGamePacketListenerImpl.class);
         // The enclosing argument, not connection.player, supplies the exact player.
@@ -63,7 +100,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void establishesBeforeSendAndResendPreservesInterestsSubjectsAndDisclosure() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var boundary = boundary(f.coordinator());
         var connection = mock(ServerGamePacketListenerImpl.class);
         AtomicInteger sends = new AtomicInteger();
@@ -94,7 +131,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void notReadyStillSendsAndLaterOpportunityUsesSameResidency() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var boundary = boundary(f.coordinator());
         when(f.cache().getChunkNow(CHUNK.x(), CHUNK.z())).thenReturn(null);
         AtomicInteger sends = new AtomicInteger();
@@ -118,7 +155,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void localContainmentContinuesSendAndNeverReopens() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         doThrow(new IllegalStateException("injected local scan failure")).when(f.inventory()).inventory(f.sections()[2]);
         var boundary = boundary(f.coordinator());
         AtomicInteger sends = new AtomicInteger();
@@ -136,7 +173,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void fullLossRestorationAndResendCannotReacquire() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var boundary = boundary(f.coordinator());
         AtomicInteger sends = new AtomicInteger();
         Operation<Void> vanilla = args -> { sends.incrementAndGet(); return null; };
@@ -157,7 +194,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
     @ParameterizedTest
     @ValueSource(strings = {"missing", "foreignPlayer", "foreignLevel"})
     void resolutionInconsistencyUsesExistingOwnershipFailureAndDoesNotCreateMembership(String kind) throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         switch (kind) {
             case "missing" -> f.runtime().endResidency(f.player(), CHUNK);
             case "foreignPlayer" -> when(f.player().level()).thenReturn(mock(ServerLevel.class));
@@ -178,7 +215,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void wrongThreadStillThrowsBeforeLookupAndVanilla() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         when(f.server().isSameThread()).thenReturn(false);
         var boundary = boundary(f.coordinator());
         clearInvocations(f.server());
@@ -192,7 +229,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void escapingCoordinatorFailureIsNeverCaughtOrReinterpreted(boolean fatal) throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var coordinator = mock(MinecraftResidencyBaselineCoordinator.class);
         Throwable failure = fatal ? new AssertionError("injected fatal failure") : new IllegalStateException("contract");
         when(coordinator.ensureBaseline(f.level(), f.player(), f.chunk())).thenThrow(failure);
@@ -204,7 +241,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
 
     @Test
     void vanillaFailureIsNotRetriedAndDoesNotResetBaseline() throws Exception {
-        var f = fixture();
+        var f = authoritativeFixture();
         var boundary = boundary(f.coordinator());
         RuntimeException failure = new IllegalStateException("injected vanilla failure");
         AtomicInteger sends = new AtomicInteger();
@@ -218,6 +255,7 @@ class PlayerChunkSenderBaselineIntegrationTest {
     public static void verifyTransformedWrapper() throws Exception {
         var test = new PlayerChunkSenderBaselineIntegrationTest();
         test.transformed = true;
+        test.inactiveBaselinePreservesSendWithoutAcquiringState();
         for (var result : Result.values()) test.everyNormalResultContinuesExactVanillaOnce(result);
         test.establishesBeforeSendAndResendPreservesInterestsSubjectsAndDisclosure();
         test.notReadyStillSendsAndLaterOpportunityUsesSameResidency();
@@ -230,10 +268,10 @@ class PlayerChunkSenderBaselineIntegrationTest {
         test.escapingCoordinatorFailureIsNeverCaughtOrReinterpreted(false);
         test.escapingCoordinatorFailureIsNeverCaughtOrReinterpreted(true);
         test.vanillaFailureIsNotRetriedAndDoesNotResetBaseline();
-        test.delayedReadinessThroughInstalledSenderPreservesResidencyAndV1Context();
+        test.delayedReadinessThroughInstalledSenderSkipsBaselineAndPreservesV1Context();
     }
 
-    private void delayedReadinessThroughInstalledSenderPreservesResidencyAndV1Context() throws Exception {
+    private void delayedReadinessThroughInstalledSenderSkipsBaselineAndPreservesV1Context() throws Exception {
         var f = fixture();
         var coordinator = spy(f.coordinator());
         var sender = (PlayerChunkSender) boundary(coordinator).instance();
@@ -268,14 +306,9 @@ class PlayerChunkSenderBaselineIntegrationTest {
         ready.setAccessible(true);
         ready.invoke(map, mock(net.minecraft.server.level.ChunkHolder.class), f.chunk());
         assertTrue(sender.isPending(CHUNK.pack()));
-        doAnswer(call -> {
-            assertNull(AntiXrayContext.get(), "Baseline must precede V1 transmission context");
-            assertSame(f.residency(), f.runtime().findResidency(f.player(), CHUNK).orElseThrow());
-            return call.callRealMethod();
-        }).when(coordinator).ensureBaseline(f.level(), f.player(), f.chunk());
         try (var packets = mockConstruction(net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket.class,
                 (packet, context) -> {
-                    assertTrue(f.residency().baselineComplete(), "Complete before chunk packet construction");
+                    assertFalse(f.residency().baselineComplete(), "V1 must not acquire a V2 baseline");
                     assertSame(f.chunk(), context.arguments().getFirst());
                     assertEquals(new AntiXrayContext.Context(f.player(), f.level(), f.chunk()), AntiXrayContext.get());
                 })) {
@@ -292,9 +325,8 @@ class PlayerChunkSenderBaselineIntegrationTest {
         }
         assertNull(AntiXrayContext.get());
         assertSame(f.residency(), f.runtime().findResidency(f.player(), CHUNK).orElseThrow());
-        verify(coordinator, times(2)).ensureBaseline(f.level(), f.player(), f.chunk());
-        verify(f.tracker(), times(1)).acquire(eq(FIRST), any());
-        verify(f.inventory(), times(3)).inventory(any());
+        verifyNoInteractions(coordinator, f.tracker(), f.inventory());
+        assertFalse(f.residency().baselineComplete());
     }
 
     private static void setField(Class<?> type, Object target, String name, Object value) throws Exception {

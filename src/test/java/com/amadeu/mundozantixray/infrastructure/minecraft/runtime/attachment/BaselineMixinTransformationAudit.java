@@ -163,14 +163,14 @@ public final class BaselineMixinTransformationAudit {
         MethodNode fabric = sender.methods.stream().filter(m -> m.name.startsWith("wrapOperation$")
                 && m.name.endsWith("sendInitialAttachmentData")).findFirst().orElseThrow();
         require(calls(fabric).getFirst().name.equals("call"), "Fabric must call original before attachment sync work");
-        require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("ensureBaseline", "call")),
-                "Wrapper must coordinate then invoke vanilla once, without other policy/output calls");
+        require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("getServer", "mundozAntiXray$isV2RepresentationAuthority",
+                        "call", "ensureBaseline", "call")),
+                "Inactive bypass and authoritative coordination must each retain native delivery");
         require(wrapper.tryCatchBlocks.isEmpty(), "Mixin-specific recovery is forbidden");
-        require(Arrays.stream(wrapper.instructions.toArray()).noneMatch(i -> i instanceof org.objectweb.asm.tree.JumpInsnNode
-                || i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode), "No conditional delivery or synthetic lambda capture");
+        require(Arrays.stream(wrapper.instructions.toArray()).noneMatch(i -> i instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode), "No synthetic lambda capture");
         var variables = Arrays.stream(wrapper.instructions.toArray()).filter(VarInsnNode.class::isInstance)
                 .map(VarInsnNode.class::cast).map(v -> v.var).toList();
-        require(variables.equals(List.of(0, 2, 5, 3, 4, 1, 2, 3)), "Exact context/vanilla forwarding changed: " + variables);
+        require(variables.equals(List.of(2, 7, 7, 7, 6, 6, 4, 1, 2, 3, 0, 2, 5, 3, 4, 1, 2, 3)), "Exact context/vanilla forwarding changed: " + variables);
         require(sender.methods.stream().flatMap(m -> calls(m).stream()).filter(BaselineMixinTransformationAudit::isSend).count() == 1,
                 "Operation bridge must retain exactly one original invocation");
         MethodNode entry = method(sender, "sendChunk", SEND);

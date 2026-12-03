@@ -109,8 +109,8 @@ public final class AvailabilityMixinTransformationAudit {
         MethodNode wrapper = chunkMap.methods.stream()
                 .filter(method -> method.name.equals(wrappers.getFirst().name)).findFirst().orElseThrow();
         require(calls(wrapper).stream().filter(call -> call.owner.equals(
-                "com/llamalad7/mixinextras/injector/wrapoperation/Operation") && call.name.equals("call")).count() == 1,
-                "Wrapper must call the supplied Operation exactly once");
+                "com/llamalad7/mixinextras/injector/wrapoperation/Operation") && call.name.equals("call")).count() == 2,
+                "Expected one original-operation call site per mutually exclusive authority branch");
         require(chunkMap.methods.stream().flatMap(method -> calls(method).stream())
                 .filter(AvailabilityMixinTransformationAudit::isDifference).count() == 1,
                 "Operation must retain exactly one original static difference invocation");
@@ -127,7 +127,8 @@ public final class AvailabilityMixinTransformationAudit {
         MethodNode availability = chunkMap.methods.stream()
                 .filter(method -> method.name.equals(availabilityCalls.getFirst().name)).findFirst().orElseThrow();
         var sequence = calls(availability).stream().map(call -> call.name).toList();
-        require(sequence.equals(List.of("getFullStatus", "valueOf", "call", "getFullStatus", "getPos",
+        require(sequence.equals(List.of("getServer", "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "call",
+                        "getFullStatus", "valueOf", "call", "getFullStatus", "getPos",
                         "onFullStatusTransition")), "Unexpected wrapper ordering: " + sequence);
         require(availability.tryCatchBlocks.isEmpty(), "Wrapper must not contain exceptions");
         var allCalls = chunkMap.methods.stream().flatMap(method -> calls(method).stream()).toList();

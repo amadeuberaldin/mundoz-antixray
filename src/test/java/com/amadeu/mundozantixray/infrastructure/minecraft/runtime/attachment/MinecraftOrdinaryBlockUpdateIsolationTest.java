@@ -19,6 +19,33 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
     private static final String ACCESS = PREFIX + "MinecraftRepresentationRuntimeAccess";
     private static final String AUTHORITY = "mundozAntiXray$isV2RepresentationAuthority";
 
+    @Test void foundationGuardsPrecedeCapturesAndCoordination() throws Exception {
+        for (String name : java.util.List.of("LevelChunkMutationMixin", "ChunkMapTrackingMixin",
+                "PlayerChunkSenderBaselineMixin", "ChunkMapAvailabilityMixin")) {
+            var node = new ClassNode();
+            new ClassReader(Files.readAllBytes(Path.of("build/classes/java/main/com/amadeu/mundozantixray/mixin/" + name + ".class")))
+                    .accept(node, 0);
+            var wrapper = node.methods.stream().filter(m -> m.visibleAnnotations != null
+                    && m.visibleAnnotations.stream().anyMatch(a -> a.desc.endsWith("/WrapOperation;")))
+                    .findFirst().orElseThrow();
+            boolean checked = false;
+            for (var instruction : wrapper.instructions) {
+                if (instruction instanceof org.objectweb.asm.tree.InvokeDynamicInsnNode) {
+                    assertTrue(checked, name + " captures before authority check");
+                }
+                if (instruction instanceof MethodInsnNode call) {
+                    if (call.name.equals(AUTHORITY)) checked = true;
+                    if (call.owner.contains("Coordinator") || call.name.equals("getFullStatus")
+                            || call.name.equals("immutable") || call.name.equals("getChunkNow")
+                            || call.name.equals("onTrackingAdded") || call.name.equals("onTrackingRemoved")) {
+                        assertTrue(checked, name + ": " + call.name);
+                    }
+                }
+            }
+            assertTrue(checked, name);
+        }
+    }
+
     @Test void productionAuthorityHasOnlyDefaultFalseAndNoOverridesOrActivation() throws Exception {
         int definitions = 0;
         Set<String> queries = new HashSet<>();
@@ -41,7 +68,11 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
         }
         assertEquals(1, definitions);
         assertEquals(Set.of(COORDINATOR, PREFIX + "MinecraftChunkOutputCoordinator",
-                PREFIX + "MinecraftAuthoritativeCorrectionDelivery", PREFIX + "MinecraftServerRepresentationLifecycleCoordinator"), queries);
+                PREFIX + "MinecraftAuthoritativeCorrectionDelivery", PREFIX + "MinecraftServerRepresentationLifecycleCoordinator",
+                "com/amadeu/mundozantixray/mixin/LevelChunkMutationMixin",
+                "com/amadeu/mundozantixray/mixin/ChunkMapTrackingMixin",
+                "com/amadeu/mundozantixray/mixin/PlayerChunkSenderBaselineMixin",
+                "com/amadeu/mundozantixray/mixin/ChunkMapAvailabilityMixin"), queries);
     }
 
     @Test void onlyCommonSendHookCallsCoordinatorAndNoHiddenPolicyOrSchedulerWasAdded() throws Exception {

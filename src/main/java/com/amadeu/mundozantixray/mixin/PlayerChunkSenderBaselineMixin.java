@@ -1,5 +1,6 @@
 package com.amadeu.mundozantixray.mixin;
 
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftResidencyBaselineCoordinator;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,6 +31,12 @@ public class PlayerChunkSenderBaselineMixin {
             ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk,
             Operation<Void> original, ServerPlayer player
     ) {
+        // Foundation ownership alone does not authorize operational V2 work.
+        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()) {
+            original.call(connection, level, chunk);
+            return;
+        }
         mundozAntiXray$baselineCoordinator.ensureBaseline(level, player, chunk);
         original.call(connection, level, chunk);
     }

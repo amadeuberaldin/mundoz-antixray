@@ -58,7 +58,8 @@ class ChunkMapAvailabilityMixinTest {
         var body = read(ChunkMapAvailabilityMixin.class).methods.stream()
                 .filter(m -> m.name.equals(method.getName())).findFirst().orElseThrow();
         assertTrue(body.tryCatchBlocks.isEmpty());
-        assertEquals(List.of("getFullStatus", "valueOf", "call", "getFullStatus", "getPos", "onFullStatusTransition"),
+        assertEquals(List.of("getServer", "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "call",
+                "getFullStatus", "valueOf", "call", "getFullStatus", "getPos", "onFullStatusTransition"),
                 calls(body).stream().map(c -> c.name).toList());
     }
 
@@ -194,7 +195,36 @@ class ChunkMapAvailabilityMixinTest {
         assertTrue(names.indexOf("updateHighestAllowedStatus") < names.indexOf("updateFutures"));
     }
 
+    @Test
+    void inactiveAvailabilityDoesNotCaptureStatusOrCoordinate() throws Throwable {
+        ServerLevel level = mock(ServerLevel.class);
+        try (var coordinators = mockConstruction(MinecraftRepresentationAvailabilityCoordinator.class)) {
+            Object mixin = instance(level);
+            when(((MinecraftRepresentationRuntimeAccess) level.getServer()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+            ChunkHolder holder = mock(ChunkHolder.class);
+            AtomicInteger calls = new AtomicInteger();
+            invoke(mixin, holder, 34, args -> {
+                calls.incrementAndGet(); assertArrayEquals(new Object[]{holder, 34}, args); return null;
+            });
+            assertEquals(1, calls.get());
+            verifyNoInteractions(holder, coordinators.constructed().getFirst());
+            for (Throwable failure : List.of(new IllegalStateException("native"), new AssertionError("native"))) {
+                assertSame(failure, assertThrows(Throwable.class, () -> invoke(mixin, holder, 34, args -> {
+                    calls.incrementAndGet();
+                    if (failure instanceof Error e) throw e;
+                    throw (RuntimeException) failure;
+                })));
+            }
+            assertEquals(3, calls.get()); verifyNoInteractions(holder, coordinators.constructed().getFirst());
+        }
+    }
+
     private static Object instance(ServerLevel level) throws Exception {
+        if (level.getServer() == null) {
+            when(level.getServer()).thenReturn(mock(MinecraftServer.class,
+                    withSettings().extraInterfaces(MinecraftRepresentationRuntimeAccess.class)));
+        }
+        when(((MinecraftRepresentationRuntimeAccess) level.getServer()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var mixin = new ChunkMapAvailabilityMixin() {};
         var field = ChunkMapAvailabilityMixin.class.getDeclaredField("level");
         field.setAccessible(true);

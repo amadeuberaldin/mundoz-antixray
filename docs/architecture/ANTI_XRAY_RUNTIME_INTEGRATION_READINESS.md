@@ -1,5 +1,28 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.3b.3 — proximity selection, no runtime servicing
+
+Disconnected eligibility now selects existing pending positions within inclusive
+20-block three-dimensional distance from a current applicable native tracker to
+the block center. Initial chunk protection remains distance-independent. Eligibility
+does not evaluate exposure and does not bind a candidate to its activating player.
+Future revelation may be shared with all applicable tracking recipients.
+
+Pending chunk/section maps now carry their own fair rotation. Caller-supplied group
+and candidate budgets include rejected work; distant candidates remain pending.
+One rotating section per visited chunk and at most one claim per turn keep selection
+bounded without snapshots or another queue. Native tracker lookup occurs at most
+once per visited chunk; it scans Minecraft's player set and allocates a list, so
+budgets are not CPU guarantees independent of player count. No separate player index,
+movement history, recipient discovery state or production budget defaults were added.
+
+Existing capacity, ownership, restoration and cleanup contracts remain intact.
+Lifecycle wiring, aggregate servicing budgets, mutation admission, actual exposure
+evaluation and delivery are still absent. Movement interception, tick registration,
+overload recovery, piston exclusion, explosion scheduling and protected refresh are
+outside this checkpoint. V1 remains active, V2 default-false, and no production caller
+invokes the pending container or eligibility component. No additional scheduler was added.
+
 ## Checkpoint A3.3b.2 — pending-work container, no runtime integration
 
 `MinecraftPendingRevelationWork` now provides bounded sparse packed-position

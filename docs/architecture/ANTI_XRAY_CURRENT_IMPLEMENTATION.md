@@ -1,5 +1,59 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.3b.3 — disconnected proximity eligibility
+
+`MinecraftProximityRevelationEligibility.select` selects only already-pending
+positions. It uses current player position and the candidate block center:
+three-dimensional squared distance must be at most 400 (inclusive 20 blocks).
+This permits evaluation, never proves ore exposure. Initial section representation
+is unchanged and independent of proximity. No candidate is associated with the
+activating player, and no player or position history survives a selection call.
+
+The pending container now uses linked primitive chunk/section maps instead of
+unordered maps. Their own order supplies rotation; no parallel index or work queue
+was added. Each turn visits at most the caller's group budget and the initial chunk
+count, once per chunk, considering one rotating section in each accessible chunk.
+Unavailable and stale groups consume turns; stale ownership is canceled and missing
+or inaccessible data remains pending. Empty work, an outstanding claim or a zero
+budget returns before chunk/tracker lookups. Negative budgets reject explicitly.
+
+Native `ChunkMap.getPlayers(chunkPos, false)` is called at most once per visited
+accessible chunk. Minecraft's `isChunkTracked` checks the tracking view and excludes
+initial transmissions still pending in `PlayerChunkSender`. Exact-level, connected,
+non-removed players with matching accepting listeners qualify. A section's block-center
+bounds permit coarse rejection; candidates then receive exact squared-distance checks.
+The first qualifying player suffices. Player references are local to this turn only.
+
+Every exact candidate check, including rejection, consumes the shared candidate
+budget. Examined candidates rotate to the tail without leaving pending storage.
+At most the initial section population is examined per visit. Chunk/section rotation
+advances even on rejection, so subsequent turns reach other work; newly admitted
+groups/positions append behind existing work. This is bounded traversal, not a tick
+scheduler or a latency guarantee. A turn may return empty although another section
+is eligible and will be considered on a later turn.
+
+At most one section supplies a claim, bounded by both the examination budget and
+the existing claim limit. Selected entries are removed only after selection succeeds;
+exceptions leave all work pending. A bounded primitive selection buffer is allocated
+only on the first positive; partial selection trims it into the exact claim array.
+No complete membership snapshot or terrain scan is performed. Existing capacity
+reservations, newer arrivals, failure restoration, cleanup and stale completion
+contracts are preserved. Direct claims consume the current rotated pending order.
+
+Group and candidate budgets do not bound CPU independently of player count:
+native tracker lookup scans Minecraft's player set and allocates its result list.
+Coarse and exact checks may each examine every returned tracker. For G visited
+groups and C examined candidates, this adds player-dependent work up to O((G+C)P)
+for P level players, plus operations on the capacity-bounded storage. Hash resizing
+and primitive-array copies are not constant-time work.
+No benchmark improvement is claimed, and no speculative player index was introduced.
+
+This component is disconnected from production execution. Movement can affect a
+future servicing call only for existing mutation-originated work; it creates no
+positions. Current exposure evaluation, native delivery recipients and packet handoff
+remain separate future integration. V1, the ten-target rule, initial preparation,
+default-false V2 authority, A3.1b guards and independent shadow diagnostics are unchanged.
+
 ## Checkpoint A3.3b.2 — disconnected bounded pending revelation work
 
 `MinecraftPendingRevelationWork` owns unresolved candidate evaluations for one exact

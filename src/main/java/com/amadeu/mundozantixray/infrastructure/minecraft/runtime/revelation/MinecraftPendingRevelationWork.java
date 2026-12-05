@@ -1,7 +1,7 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation;
 
-import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -26,7 +26,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     private final ServerLevel level;
     private final MinecraftServer server;
     private final int capacity, admissionLimit, claimLimit, minY, height;
-    private final Long2ObjectOpenHashMap<ChunkWork> chunks = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectLinkedOpenHashMap<ChunkWork> chunks = new Long2ObjectLinkedOpenHashMap<>();
     private int retained;
     private Claim active;
     private boolean closed;
@@ -112,8 +112,9 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     }
 
     /**
-     * Claims only the requested existing section in insertion order, with no membership
-     * scan. At most min(visitBudget, claimLimit) positions move to one private primitive
+     * Claims only the requested existing section in current pending order (initially
+     * insertion order), with no membership scan. At most min(visitBudget, claimLimit)
+     * positions move to one private primitive
      * array. Claimed entries remain charged to capacity. No iterator escapes this call.
      */
     public Optional<Claim> claim(LevelChunk owner, int sectionY, int visitBudget) {
@@ -139,6 +140,57 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
         if (pending.isEmpty()) work.sections.remove(sectionY);
         active = new Claim(owner, key, sectionY, positions);
         return Optional.of(active);
+    }
+
+    /**
+     * Rotate existing storage, not a second work index. Visit each chunk at most once
+     * per turn and one rotating section within it; rejected candidates move to the tail.
+     * No live iterator or player reference survives the call. Selected positions remain
+     * pending until the complete bounded selection is ready, including on exceptions.
+     */
+    Optional<Claim> claimEligible(MinecraftProximityRevelationEligibility eligibility,
+            int groupBudget, int candidateBudget) {
+        requireOpen();
+        if (groupBudget < 0 || candidateBudget < 0) throw new IllegalArgumentException("Negative eligibility budget");
+        if (retained == 0 || active != null || groupBudget == 0 || candidateBudget == 0) return Optional.empty();
+        int turns = Math.min(groupBudget, chunks.size());
+        for (int turn = 0; turn < turns && candidateBudget > 0; turn++) {
+            long key = chunks.firstLongKey();
+            var work = chunks.getAndMoveToLast(key);
+            if (validateOwner(work.owner) != key) throw new IllegalArgumentException("Pending chunk coordinates changed");
+            Admission unavailable = availability(work.owner);
+            if (unavailable == Admission.STALE_OWNER) {
+                discard(key, work);
+                continue;
+            }
+            if (unavailable != null) continue;
+            int sectionY = work.sections.firstIntKey();
+            var pending = work.sections.getAndMoveToLast(sectionY);
+            var players = eligibility.trackers(level, work.owner.getPos());
+            if (!eligibility.nearSection(level, players, work.owner.getPos(), sectionY)) continue;
+
+            int visits = Math.min(pending.size(), candidateBudget);
+            int maximumClaim = Math.min(visits, claimLimit);
+            long[] selected = null;
+            int selectedCount = 0;
+            for (int i = 0; i < visits && selectedCount < maximumClaim; i++) {
+                long position = pending.firstLong();
+                candidateBudget--; // Rejected candidates consume the same examination budget.
+                if (eligibility.nearCandidate(level, players, position)) {
+                    if (selected == null) selected = new long[maximumClaim];
+                    selected[selectedCount++] = position;
+                }
+                pending.addAndMoveToLast(position);
+            }
+            if (selectedCount == 0) continue;
+            long[] positions = selectedCount == selected.length ? selected : Arrays.copyOf(selected, selectedCount);
+            var claim = new Claim(work.owner, key, sectionY, positions);
+            for (long position : positions) pending.remove(position);
+            if (pending.isEmpty()) work.sections.remove(sectionY);
+            active = claim;
+            return Optional.of(claim);
+        }
+        return Optional.empty();
     }
 
     /**
@@ -245,7 +297,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
 
     private static final class ChunkWork {
         final LevelChunk owner;
-        final Int2ObjectOpenHashMap<LongLinkedOpenHashSet> sections = new Int2ObjectOpenHashMap<>(2);
+        final Int2ObjectLinkedOpenHashMap<LongLinkedOpenHashSet> sections = new Int2ObjectLinkedOpenHashMap<>(2);
         int retained;
         ChunkWork(LevelChunk owner) { this.owner = owner; }
     }

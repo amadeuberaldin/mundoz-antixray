@@ -1,5 +1,47 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.4 — disconnected stateless revelation delivery
+
+`MinecraftStatelessRevelationDelivery.evaluateAndDeliver` accepts a bounded batch
+of positions in one exact chunk. Callers can pass eligible candidates directly or
+positions from older positive evaluations. It evaluates each distinct candidate once
+using `MinecraftLocalRevelationEvaluator`; callers must not perform an identical
+immediate pre-evaluation. Only fresh known positives produce positional updates.
+No player-specific exposure evaluation or delivery-distance restriction is applied.
+
+Native trackers are obtained once per batch using `getPlayers(chunkPos, false)`;
+pending initial transmissions are excluded by native tracking. Exact registered level,
+live FULL chunk, player/listener association, connection and native tracking are checked
+before handoffs and again before completion. One block-update packet per positive
+position is shared across recipients. Native getters, construction and handoff must
+not reenter world mutation or pump tasks during the synchronous operation. Concrete
+target state is checked before each handoff; arbitrary mod-induced reentrant geometry
+changes are not covered by this contract.
+
+Outcomes distinguish pending writes, successful local writes, no recipients, stale
+ownership, invalidated candidates and delivery failure. Mixed batches send positives
+but report invalidated coverage rather than whole-batch success. Per-target evaluation
+entries are diagnostic only, not reusable authorization. A normally returned send is
+a handoff, not client receipt; even successful asynchronous local writes cannot prove
+client receipt. Partial failures never become success. Callbacks record counts only;
+server-thread completion follows sealing of all sends and revalidates ownership.
+Duplicate and late callbacks cannot settle canceled attempts. Rejected completion
+dispatch is surfaced as failure when the owner next reads the outcome.
+
+An attempt retains temporary ownership and callback accounting, no packet or block
+state. Terminal completion/cancellation releases ownership references. Missing callbacks
+remain pending until explicit cancellation; no retry, timeout or global attempt store
+is introduced. Pending-claim completion, cancellation wiring, no-recipient treatment,
+partial-batch recovery and retry decisions remain future integration work.
+
+For B supplied positions and R native trackers, temporary selection/evaluation data
+is O(B + R), packets O(B), and callback flags/handoffs O(B*R). The caller supplies the
+batch limit; fanout multiplication is checked before output. Native tracker lookup
+traverses Minecraft's players and allocates a list. These are operation characteristics,
+not measured performance or total servicing bounds. No persistent discovery state,
+whole-chunk fallback, scheduler or production caller was added. V1 remains active,
+V2 default-false, and existing ordinary-send wrappers remain unchanged.
+
 ## Checkpoint A3.3b.3 — disconnected proximity eligibility
 
 `MinecraftProximityRevelationEligibility.select` selects only already-pending

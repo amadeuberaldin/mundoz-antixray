@@ -1,5 +1,36 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.4 — delivery available, orchestration still absent
+
+Disconnected `MinecraftStatelessRevelationDelivery` combines fresh evaluation and
+positional handoff in one uninterrupted server-thread call. Future orchestration
+should pass eligible positions directly to avoid duplicate exposure evaluation.
+Older positives are re-evaluated; component boundaries alone do not require a second
+check. Applicable native tracking recipients, including distant trackers, share the
+same positive packet. Initial transmission pending, stale level/chunk ownership and
+invalid connections prevent delivery. No discovery commitments are imported.
+
+Local write completion is explicitly distinct from client receipt. Partial failures,
+invalidated targets, no recipients and stale ownership cannot report whole-batch
+success. Attempts expose per-target evaluation coverage and aggregate write counts,
+not per-recipient discovery state. They do not complete pending claims automatically.
+Future integration must decide mixed/no-recipient completion, retry versus restoration,
+outstanding-attempt admission, cancellation on lifecycle exit and missing callbacks.
+There is no persistent retry subsystem or timeout policy. All retries would require
+fresh evaluation rather than packet replay.
+
+The synchronous path assumes native handoff does not reenter geometry mutation or
+pump tasks; callback completion does not re-evaluate exposure. Existing legacy ordinary
+packet wrappers remain connected and must be deliberately reconciled before activation.
+The new component neither connects those wrappers nor bypasses them. Bounded batches
+limit target preparation, not native player lookup or fanout independently of tracker
+count. Global processing/transport bounds and failure recovery remain unresolved.
+
+V1 remains the sole active authority, V2 remains default-false, and this component has
+no production caller. Pending servicing, mutation admission, lifecycle wiring and
+activation are separate future checkpoints. No new scheduler, whole-chunk recovery,
+monitoring, proximity recipient filter or runtime configuration was introduced.
+
 ## Checkpoint A3.3b.3 — proximity selection, no runtime servicing
 
 Disconnected eligibility now selects existing pending positions within inclusive

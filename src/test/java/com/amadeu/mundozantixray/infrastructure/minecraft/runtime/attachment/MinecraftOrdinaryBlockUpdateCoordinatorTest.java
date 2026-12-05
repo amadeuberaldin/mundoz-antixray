@@ -134,7 +134,7 @@ class MinecraftOrdinaryBlockUpdateCoordinatorTest {
 
     @Test void newProtectedOccurrenceAcquiresCompleteInventoryButCommitsOnlyEmittedPosition() {
         BlockPos added = FIRST.offset(3,0,0);
-        transition(added, Blocks.REDSTONE_ORE.defaultBlockState());
+        transition(added, Blocks.IRON_ORE.defaultBlockState());
         var oldSubject = binder.existingBinding(FIRST).orElseThrow().subject();
         send(single(added, Blocks.STONE.defaultBlockState()));
         verify(inventory, times(1)).inventory(f.sections()[0]);

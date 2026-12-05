@@ -14,9 +14,15 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class DefaultProtectionPolicyTest {
     @Test void onlyApprovedOreIdentitiesAreProtected() {
         var policy = new DefaultProtectionPolicy(new DefaultBlockProtectionRule());
+        var protectedIdentities = EnumSet.of(
+                BlockIdentity.DIAMOND_ORE, BlockIdentity.DEEPSLATE_DIAMOND_ORE,
+                BlockIdentity.ANCIENT_DEBRIS, BlockIdentity.IRON_ORE,
+                BlockIdentity.DEEPSLATE_IRON_ORE, BlockIdentity.GOLD_ORE,
+                BlockIdentity.DEEPSLATE_GOLD_ORE, BlockIdentity.NETHER_GOLD_ORE,
+                BlockIdentity.EMERALD_ORE, BlockIdentity.DEEPSLATE_EMERALD_ORE);
         for (BlockIdentity identity : EnumSet.allOf(BlockIdentity.class)) {
-            assertEquals(identity == BlockIdentity.LAVA ? ProtectionDecision.NOT_PROTECTED
-                    : ProtectionDecision.PROTECTED, policy.evaluate(identity), identity.name());
+            assertEquals(protectedIdentities.contains(identity) ? ProtectionDecision.PROTECTED
+                    : ProtectionDecision.NOT_PROTECTED, policy.evaluate(identity), identity.name());
         }
     }
 

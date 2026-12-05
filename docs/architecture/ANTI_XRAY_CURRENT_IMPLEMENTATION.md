@@ -1,5 +1,33 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.3b.1 — default protection selection
+
+The shared V2 default rule protects exactly ten targets: diamond and deepslate
+diamond, ancient debris, iron and deepslate iron, gold and deepslate gold,
+nether gold, emerald and deepslate emerald. Coal, copper, lapis, redstone
+(including deepslate variants) and nether quartz are excluded by default.
+All existing identities and mappings remain; individual configuration is future work.
+
+Exposure and replacement policies are unchanged. The disconnected section preparer
+and local evaluator inherit the revised selection. Optional shadow evaluation also
+uses the revised default classification, so excluded ores are now NOT_PROTECTED
+there; V1's active implementation and its target selection are unchanged.
+V2 remains default-false and A3.1b authority guards remain intact.
+
+Future dynamic work has an approved 20-block eligibility radius. Movement may
+activate existing mutation-originated pending work, never scan unchanged terrain.
+Valid revelations may be shared with all applicable tracking recipients; native
+tracking still controls chunk distribution. Initial protection and the adjacency
+exposure predicate are not distance-limited. Piston-originated mutation exclusion
+is an owner requirement awaiting technical feasibility verification. None of
+pending work, proximity scheduling, piston exclusion, explosion handling or chunk
+refresh is implemented here.
+
+V1 is the practical performance baseline. Owner production testing established no
+measurable performance improvement and no observable degradation; these are not
+controlled benchmarks. Prefer simplicity and sufficient protection. Comprehensive
+comparative performance testing is deferred until V2 is functionally complete.
+
 ## Checkpoint A3.2 — disconnected mutation relevance and local revelation
 
 `MinecraftExposureBlockClassifier.createsExposure(oldState, newState)` rejects
@@ -209,7 +237,8 @@ integrated.
 
 ## Checkpoint A2.1: isolated ore adjacency policy
 
-`DefaultBlockProtectionRule` now protects exactly the 19 ADR 0012 ores, excluding
+A3.3b.1 supersedes this historical target count. At A2.1,
+`DefaultBlockProtectionRule` protected the original 19 ADR 0012 ores, excluding
 lava. Existing `BlockIdentity`, Minecraft identity mapping and protection contracts
 are reused; mapping lava still does not imply protection. Generation/player placement
 is not an input to classification.

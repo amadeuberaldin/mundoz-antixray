@@ -38,19 +38,20 @@ general Observation Engine. No second platform is implemented speculatively.
 
 ## Protected targets
 
-Exactly these 19 Minecraft targets are protected:
+Exactly these ten Minecraft targets are protected by default (A3.3b.1):
 
 | Family | Targets |
 | --- | --- |
-| Coal | COAL_ORE, DEEPSLATE_COAL_ORE |
-| Copper | COPPER_ORE, DEEPSLATE_COPPER_ORE |
 | Iron | IRON_ORE, DEEPSLATE_IRON_ORE |
 | Gold | GOLD_ORE, DEEPSLATE_GOLD_ORE |
-| Redstone | REDSTONE_ORE, DEEPSLATE_REDSTONE_ORE |
 | Emerald | EMERALD_ORE, DEEPSLATE_EMERALD_ORE |
-| Lapis | LAPIS_ORE, DEEPSLATE_LAPIS_ORE |
 | Diamond | DIAMOND_ORE, DEEPSLATE_DIAMOND_ORE |
-| Nether | NETHER_GOLD_ORE, NETHER_QUARTZ_ORE, ANCIENT_DEBRIS |
+| Nether | NETHER_GOLD_ORE, ANCIENT_DEBRIS |
+
+Coal, copper, lapis, redstone (including their deepslate variants) and quartz
+ores are excluded from default protection. Their domain identities and Minecraft
+mappings remain available for future individual configuration; configuration is
+not implemented in this checkpoint.
 
 Lava, geode blocks/buds/clusters, calcite, smooth basalt, tuff slabs,
 trial-chamber structure blocks and ordinary building materials are not protected.
@@ -124,7 +125,7 @@ Filter irrelevant transitions where safe without losing changed-target handling.
 Normal tick servicing of pending event work is allowed; periodic ore/visibility
 scanning is not. Do not add a second correction scheduler.
 
-Verify break/place, glass substitution, fluids, pistons, explosions, nested neighbor
+Verify break/place, glass substitution, fluids, explosions, nested neighbor
 changes and other mods using ordinary intercepted writes. Direct palette/section
 mutation by mods is not automatically covered. Cross-chunk dependencies require
 updates to recipients of the target chunk, not just the mutation's chunk or actor.
@@ -132,7 +133,19 @@ updates to recipients of the target chunk, not just the mutation's chunk or acto
 V1 scans 729 positions after a break. A six-neighbor dependency model is not assumed
 to reproduce its incidental repair of previously exposed targets nearby. Required
 characterization tests must identify that difference before replacing the old scan.
-No periodic fluid scanning, movement tracking or camera processing is required.
+No periodic fluid scanning or camera processing is required.
+
+Future dynamic revelation has an approved 20-block eligibility radius. Movement
+may activate existing mutation-originated pending work, but must never initiate
+scans of unchanged terrain. This is scheduling eligibility, not an exposure
+predicate or a restriction on initial chunk protection. Valid revelation results
+may be shared with all applicable tracking recipients; native Minecraft tracking
+remains authoritative for chunk distribution. Proximity scheduling and pending
+work are not implemented by the default-policy checkpoint.
+
+Piston-originated mutation exclusion is an owner requirement pending technical
+feasibility verification. No interception or exclusion mechanism is approved by
+this documentation alone.
 
 Event work records current-state reevaluation/delivery needs, not past discoveries.
 Coalescing does not reconstruct a brief exposure that ends before evaluation; this
@@ -187,7 +200,7 @@ interfaces, factories, registries or multi-platform implementations.
 | Existing component | Disposition for future runtime |
 | --- | --- |
 | Block identities, replacement result/value types | Reuse unchanged where their meaning matches this contract |
-| Default protection classification | Adapt: remove lava; preserve exactly the 19 ore targets |
+| Default protection classification | Reuse: ten default ore targets; retain excluded ore identities and mappings |
 | Replacement policy/resolution | Adapt after V1 parity characterization |
 | Section writer/prepared section representation | Reuse valid private serialization; verify integration assumptions |
 | Section composer/current-binding preparer | Adapt/simplify: replace geometric and disclosure orchestration |

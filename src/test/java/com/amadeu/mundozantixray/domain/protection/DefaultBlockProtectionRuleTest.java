@@ -14,24 +14,15 @@ class DefaultBlockProtectionRuleTest {
 
     private static final Map<BlockIdentity, ProtectionCategory> EXPECTED_CATEGORIES =
             Map.ofEntries(
-                    Map.entry(BlockIdentity.COAL_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.DEEPSLATE_COAL_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.COPPER_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.DEEPSLATE_COPPER_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.IRON_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.DEEPSLATE_IRON_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.GOLD_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.DEEPSLATE_GOLD_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.REDSTONE_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.DEEPSLATE_REDSTONE_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.EMERALD_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.DEEPSLATE_EMERALD_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.LAPIS_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.DEEPSLATE_LAPIS_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.DIAMOND_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.DEEPSLATE_DIAMOND_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.NETHER_GOLD_ORE, ProtectionCategory.RESOURCE),
-                    Map.entry(BlockIdentity.NETHER_QUARTZ_ORE, ProtectionCategory.RESOURCE),
                     Map.entry(BlockIdentity.ANCIENT_DEBRIS, ProtectionCategory.RESOURCE)
             );
 
@@ -39,12 +30,17 @@ class DefaultBlockProtectionRuleTest {
             new DefaultBlockProtectionRule();
 
     @Test
-    void exactlyNineteenOresAreProtected() {
+    void exactlyTenOresAreProtected() {
         assertEquals(
                 EnumSet.copyOf(EXPECTED_CATEGORIES.keySet()),
-                EnumSet.complementOf(EnumSet.of(BlockIdentity.LAVA))
+                EnumSet.complementOf(EnumSet.of(BlockIdentity.LAVA,
+                        BlockIdentity.COAL_ORE, BlockIdentity.DEEPSLATE_COAL_ORE,
+                        BlockIdentity.COPPER_ORE, BlockIdentity.DEEPSLATE_COPPER_ORE,
+                        BlockIdentity.REDSTONE_ORE, BlockIdentity.DEEPSLATE_REDSTONE_ORE,
+                        BlockIdentity.LAPIS_ORE, BlockIdentity.DEEPSLATE_LAPIS_ORE,
+                        BlockIdentity.NETHER_QUARTZ_ORE))
         );
-        assertEquals(19, EXPECTED_CATEGORIES.size());
+        assertEquals(10, EXPECTED_CATEGORIES.size());
     }
 
     @Test

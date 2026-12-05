@@ -1,5 +1,23 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.3b.1 — default protection selection
+
+The ten-target default in ADR 0012 is implemented and tested independently of
+runtime activation. Excluded ore identities and mappings remain for future
+configuration. Optional shadow evaluation inherits the new default; V1 remains
+unchanged and active, V2 default-false, and A3.1b guards remain intact.
+
+The approved 20-block dynamic eligibility radius is future scheduling work.
+Movement may activate only existing mutation-originated pending work, never scans
+of unchanged terrain. Valid results may reach all applicable native tracking
+recipients. Initial chunk protection and exposure classification are unaffected.
+Piston-originated mutation exclusion still requires technical feasibility review.
+No pending work, proximity scheduling, explosion handling or refresh is implemented.
+
+Favor simplicity against the practical V1 baseline. Comprehensive comparative
+performance testing remains deferred until V2 is functionally complete; no
+measured performance improvement is claimed by this policy checkpoint.
+
 ## Checkpoint A3.2 — disconnected mutation relevance and local revelation
 
 `MinecraftExposureBlockClassifier.createsExposure(oldState, newState)` rejects

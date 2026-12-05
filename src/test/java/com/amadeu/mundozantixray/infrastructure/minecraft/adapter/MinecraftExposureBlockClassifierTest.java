@@ -141,13 +141,17 @@ class MinecraftExposureBlockClassifierTest {
         assertThrows(NullPointerException.class, () -> classifier.exposes(null));
     }
 
-    @Test void actualMinecraftTargetsAreExactlyNineteenOres() {
-        var protectedBlocks = Set.of(Blocks.COAL_ORE, Blocks.DEEPSLATE_COAL_ORE,
-                Blocks.COPPER_ORE, Blocks.DEEPSLATE_COPPER_ORE, Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE,
-                Blocks.GOLD_ORE, Blocks.DEEPSLATE_GOLD_ORE, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE,
-                Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE, Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE,
-                Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE, Blocks.NETHER_GOLD_ORE,
-                Blocks.NETHER_QUARTZ_ORE, Blocks.ANCIENT_DEBRIS);
+    @Test void actualMinecraftTargetsAreExactlyTenOres() {
+        var protectedBlocks = Set.of(Blocks.DIAMOND_ORE,
+                Blocks.DEEPSLATE_DIAMOND_ORE,
+                Blocks.ANCIENT_DEBRIS,
+                Blocks.IRON_ORE,
+                Blocks.DEEPSLATE_IRON_ORE,
+                Blocks.GOLD_ORE,
+                Blocks.DEEPSLATE_GOLD_ORE,
+                Blocks.NETHER_GOLD_ORE,
+                Blocks.EMERALD_ORE,
+                Blocks.DEEPSLATE_EMERALD_ORE);
         var protection = new DefaultProtectionPolicy(new DefaultBlockProtectionRule());
         int count = 0;
         for (Block block : BuiltInRegistries.BLOCK) {
@@ -158,6 +162,6 @@ class MinecraftExposureBlockClassifierTest {
             }
             if (protectedBlocks.contains(block)) count++;
         }
-        assertEquals(19, count);
+        assertEquals(10, count);
     }
 }

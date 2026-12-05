@@ -1,5 +1,35 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.3b.2 — pending-work container, no runtime integration
+
+`MinecraftPendingRevelationWork` now provides bounded sparse packed-position
+storage grouped by exact chunk owner and section within one level. Admission is
+chunk-batched with one non-loading ownership lookup. Caller-supplied capacity,
+batch and claim limits have no production defaults. Pending and claimed entries
+both consume capacity. Explicit exhaustion never evicts existing work.
+
+One claim can be outstanding per container. Success preserves newer arrivals;
+failure restores reserved work and merges duplicates. Exact-owner removal,
+replacement and idempotent closure isolate stale work and release claims. Missing
+or inaccessible FULL data prevents claims and restores outstanding work at
+completion; actual unload cleanup must call exact-owner removal. Spatial storage
+queries require no terrain reads. These are operation bounds, not performance
+measurements or a server-wide budget.
+
+No production caller, lifecycle registration, scheduler or packet delivery was
+added. Future integration must wire chunk unload, level removal and shutdown,
+bound aggregate admission/processing, enforce proximity eligibility, evaluate fresh
+authoritative state and select native tracking recipients. Successful container
+completion does not prove delivery; ordinary update ordering, failed delivery,
+retry and stalled-claim responsibility remain unresolved. Rejected admissions stay
+explicitly caller-owned. Future overload policy should prioritize server performance
+over perfect revelation completeness; this checkpoint chooses no recovery/drop policy.
+Piston feasibility, explosion handling and protected refresh remain outside scope.
+
+The ten-target default, existing policies and independent shadow diagnostics remain
+unchanged. V1 stays active, V2 default-false and A3.1b guards intact. Old correction
+and disclosure machinery is neither reused nor modified by this container.
+
 ## Checkpoint A3.3b.1 — default protection selection
 
 The ten-target default in ADR 0012 is implemented and tested independently of
@@ -12,7 +42,9 @@ Movement may activate only existing mutation-originated pending work, never scan
 of unchanged terrain. Valid results may reach all applicable native tracking
 recipients. Initial chunk protection and exposure classification are unaffected.
 Piston-originated mutation exclusion still requires technical feasibility review.
-No pending work, proximity scheduling, explosion handling or refresh is implemented.
+That policy checkpoint implemented none of these mechanisms; A3.3b.2 above adds
+only disconnected pending storage. Proximity scheduling, explosion handling and
+refresh remain unimplemented.
 
 Favor simplicity against the practical V1 baseline. Comprehensive comparative
 performance testing remains deferred until V2 is functionally complete; no

@@ -1,5 +1,65 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.3b.2 — disconnected bounded pending revelation work
+
+`MinecraftPendingRevelationWork` owns unresolved candidate evaluations for one exact
+`ServerLevel`, on its server thread. It is not instantiated by production code.
+It retains packed positions, exact chunk references and temporary claim ownership,
+never block states, exposure results, recipients or discovery history. The ten-target
+default, exposure/replacement policies, V1, default-false authority and four A3.1b
+guards are unchanged.
+
+Sparse storage is a primitive chunk-key map, primitive section-Y maps and primitive
+insertion-ordered position sets. There is no second position index. Empty groups
+are removed after their pending and claimed work ends. `hasPending(chunkKey,
+sectionY)` queries existing storage only; future proximity selection can address
+groups without scanning terrain. It is not proof of current chunk accessibility.
+
+All three limits are constructor arguments: retained entries, admission batch size
+and maximum claim size. There are no production defaults. Admission validates a
+bounded array for one supplied chunk, resolves that exact live FULL chunk once for
+the whole batch, and returns one outcome per input: ADDED, DUPLICATE,
+CAPACITY_EXHAUSTED, UNAVAILABLE or STALE_OWNER. Malformed batches reject before any
+admission. Neither the input array nor per-position objects are retained. Duplicate
+pending entries still report DUPLICATE at capacity; rejected entries remain the
+caller's responsibility. No eviction, fallback or overload recovery is implemented.
+
+`claim` selects one requested section, moves at most the caller's visit budget and
+configured claim limit into one private primitive array, and leaves unfinished work
+pending. There is at most one outstanding claim per container. Claimed entries keep
+their capacity reservation. A newer arrival at a claimed position is separate work
+and needs another entry of capacity. Success settles only the claim; failure restores
+its positions and merges newer duplicates, releasing duplicate reservations.
+Indexed claim reads do not expose the mutable array. Terminal completion or cleanup
+releases the claim's positions and owner; stale/foreign completions cannot settle
+another claim. Completion is not proof of packet handoff or client receipt.
+
+Admission and claims require exact level/chunk association and non-loading FULL
+accessibility. A validated replacement chunk cancels only the previous owner's
+work. Completion detecting replacement is stale; temporary missing/FULL-unavailable
+data restores the claim instead of accepting success. `removeChunk(expectedOwner)`
+cleans up only that exact owner without world lookup. `close()` is idempotent and
+ends all work and future admission. Chunk-unload, level-removal and shutdown hooks
+are future integration responsibilities, not registered by this container.
+
+For an admission batch of B entries, B is capped by its supplied limit: one
+structural position pass, at most one admission pass, one chunk lookup and one
+B-element outcome array. Claim extraction and restoration visit at most K entries,
+where K is the configured/caller claim bound; there are no full membership snapshots
+or section scans. Capacity counts pending plus claimed entries, including a newer
+duplicate of a claimed position. Chunk/section groups are bounded by retained work.
+Hash probing, resizing, array clearing and Minecraft internals are not constant-time
+primitive operations; these are entry/visit bounds, not measured CPU or byte budgets.
+Cleanup releases owned data, and level close clears a capacity-bounded map.
+
+Future integration must impose server-wide admission/work budgets across levels,
+service claims, revalidate fresh state through the A3.2 evaluator and validate delivery
+ownership separately. This checkpoint adds no evaluator invocation, scheduler,
+proximity rule, mutation hook, packet output, piston/explosion specialization or
+refresh. Overload policy remains explicit future work; the owner's direction is to
+prioritize server performance over perfect dynamic revelation completeness, without
+silently selecting a discard policy in this checkpoint.
+
 ## Checkpoint A3.3b.1 — default protection selection
 
 The shared V2 default rule protects exactly ten targets: diamond and deepslate

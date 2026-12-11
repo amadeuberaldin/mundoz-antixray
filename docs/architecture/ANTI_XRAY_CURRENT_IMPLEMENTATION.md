@@ -1,5 +1,47 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A4.2 — opt-in bounded mutation admission
+
+`MinecraftRepresentationMutationCoordinator.observeSectionWriteAndAdmit` is an explicit
+opt-in entry point supplied with `MinecraftMutationRevelationAdmission`, which owns only a
+reference to a caller-supplied bounded `MinecraftPendingRevelationWork`. There is no production
+caller, installed pending-work instance, registry, activation setter or capacity default.
+`LevelChunkMutationMixin` still consumes the piston marker and invokes the existing
+no-admission `observeSectionWrite` entry point; it has not changed.
+
+The opt-in path bypasses capture/coordination/admission under disabled authority. Under V2
+it consumes the current matching piston marker before storage, including no-op writes,
+then executes the same native operation and existing continuity/ownership bookkeeping once.
+Only healthy observed outcomes can reach admission. Native results and exception behavior
+are preserved. Admission RuntimeExceptions are returned as FAILED with the original storage
+result, never relabeled as a failed authoritative mutation; fatal errors propagate. Partial
+admission is not rolled back. Unconfirmed per-position outcomes remain explicit null entries
+in a FAILED report, not successful completion. Reports are synchronous operational results,
+not retained exposure evidence or automatic retry instructions.
+
+Admission rejects disabled authority, direct piston origin and non-relevant transitions
+before candidate allocation or target ownership lookup. `createsExposure` remains the only
+relevance classifier. Relevant transitions derive only six packed face-adjacent positions
+(five at a known build-height boundary), never P itself. The small array is partitioned by
+target chunk without a second grouping index. A live/FULL source check precedes admission;
+each horizontal target chunk is resolved once with `getChunkNow`, then existing container
+admission revalidates exact live ownership per bounded batch. Source-group ownership uses
+the supplied source object. Missing/stale/non-FULL targets, duplicates and capacity rejection
+retain the existing outcome semantics. Closed/foreign owners and other admission failures
+are explicit FAILED outcomes. No terrain reads, exposure evaluation, recipients or packets
+are involved. Previously admitted work is not cancelled by piston or irrelevant transitions.
+
+At most three chunk groups and six candidate admissions occur per transition. Caller limits
+may split a group into smaller batches (at most six total). Temporary primitive batch arrays
+and existing admission-enum arrays are bounded by those six candidates; no per-candidate
+result objects or BlockPos allocations are required. Rejected admission uses shared immutable
+results. The opt-in coordinator still captures its existing immutable source position and
+uses an invocation-local attempt/result; this is not an allocation-free or measured speed claim.
+
+A4.1 baseline inventories, bindings, freshness checks and exceptional authoritative-output
+bypass remain transitional and unchanged. No pending servicing, proximity, evaluation or
+delivery integration was added. V1 stays active and unchanged; V2 stays default-false.
+
 ## Checkpoint A4.1 — authority-gated stateless initial chunk output
 
 Normal V2 native chunk sends/resends now follow `PlayerChunkSenderMixin` →

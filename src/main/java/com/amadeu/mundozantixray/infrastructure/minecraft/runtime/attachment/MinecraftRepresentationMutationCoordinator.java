@@ -5,6 +5,8 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.Minec
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftServerLevelAuthoritativeMutationObserver.ObservationResult;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerLevelRepresentationRuntime;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerRepresentationRuntime;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContext;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftMutationRevelationAdmission;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.FullChunkStatus;
@@ -35,6 +37,49 @@ public final class MinecraftRepresentationMutationCoordinator {
             LevelChunk candidate, BlockPos position, BlockState requestedState,
             Supplier<BlockState> original
     ) {
+        return observeSectionWrite(candidate, position, requestedState, original, null);
+    }
+
+    /**
+     * Explicit opt-in only: no production caller or installed pending-work owner.
+     * Admission failures describe a completed write, never a failed vanilla operation.
+     * The caller must not consume the piston marker before invoking this entry point.
+     */
+    public AdmittedWrite observeSectionWriteAndAdmit(
+            LevelChunk candidate, BlockPos position, BlockState requestedState,
+            Supplier<BlockState> original, MinecraftMutationRevelationAdmission admission
+    ) {
+        Objects.requireNonNull(candidate, "candidate");
+        Objects.requireNonNull(original, "original");
+        if (!(candidate.getLevel() instanceof ServerLevel level)
+                || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()) {
+            return new AdmittedWrite(original.get(), MinecraftMutationRevelationAdmission.Result.DISABLED);
+        }
+        Objects.requireNonNull(admission, "admission");
+        boolean piston = MinecraftPistonMutationContext.consume(level, position);
+        var attempt = new AdmissionAttempt(admission, piston);
+        BlockState previous = observeSectionWrite(candidate, position, requestedState, original, attempt);
+        return new AdmittedWrite(previous, attempt.result);
+    }
+
+    public record AdmittedWrite(BlockState previousState, MinecraftMutationRevelationAdmission.Result admission) { }
+
+    private static final class AdmissionAttempt {
+        final MinecraftMutationRevelationAdmission admission;
+        final boolean piston;
+        MinecraftMutationRevelationAdmission.Result result = MinecraftMutationRevelationAdmission.Result.UNOBSERVED;
+
+        AdmissionAttempt(MinecraftMutationRevelationAdmission admission, boolean piston) {
+            this.admission = admission;
+            this.piston = piston;
+        }
+    }
+
+    private BlockState observeSectionWrite(
+            LevelChunk candidate, BlockPos position, BlockState requestedState,
+            Supplier<BlockState> original, AdmissionAttempt attempt
+    ) {
         Objects.requireNonNull(candidate, "candidate");
         BlockPos immutablePosition = Objects.requireNonNull(position, "position").immutable();
         Level candidateLevel = candidate.getLevel();
@@ -59,7 +104,12 @@ public final class MinecraftRepresentationMutationCoordinator {
         }
         ServerLevel level = eligibleLevel(candidateLevel, candidate, immutablePosition);
         if (level != null) {
-            onAuthoritativeBlockTransition(level, candidate, immutablePosition, previousState, requestedState);
+            Result observed = onAuthoritativeBlockTransition(level, candidate, immutablePosition, previousState, requestedState);
+            if (attempt != null && (observed == Result.NO_STATE_CHANGE
+                    || observed == Result.UNWATCHED || observed == Result.OBSERVED)) {
+                attempt.result = attempt.admission.admit(candidate, immutablePosition,
+                        previousState, requestedState, attempt.piston);
+            }
         }
         return previousState;
     }

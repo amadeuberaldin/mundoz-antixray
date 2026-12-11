@@ -1,5 +1,37 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A4.2 — admission integrated only through an explicit opt-in boundary
+
+The coordinator now offers `observeSectionWriteAndAdmit` with an explicitly supplied
+`MinecraftMutationRevelationAdmission` and bounded pending-work instance. The production
+Mixin remains on its original no-admission entry point. Therefore neither dormant V2 nor
+a future authority change alone installs an operational producer without a consumer.
+
+The opt-in boundary consumes piston origin before the native storage invocation, preserves
+one original operation and existing bookkeeping, and only then attempts six-face pending
+admission for newly exposing transitions. No-op/piston/irrelevant transitions cannot remove
+older work. Exact source and target ownership use non-loading resolution and the container's
+live-owner validation. Capacity exhaustion is reported without eviction or authoritative
+refresh. Admission failure after completed storage returns FAILED, potentially with confirmed
+partial admissions and unconfirmed remaining outcomes; it does not throw a new native-write
+failure. Native exceptions and fatal errors retain their existing propagation contracts.
+
+A4.3 must supply explicit level-owned capacity/admission/claim limits, bounded servicing,
+chunk replacement/unload and level/server cleanup, and an explicit rejection/failure policy.
+It must deliberately wire the opt-in entry point instead of the current Mixin consumption
+plus no-admission call: consuming the marker twice would lose direct-piston exclusion.
+No registry, setter, production limits, retry or overload recovery is selected here. Outcomes
+remain caller responsibilities; neither admission nor packet construction proves revelation
+or client receipt. Deferred evaluation must read fresh authoritative state, then use the
+separate proximity/native-recipient/delivery contracts. Ordinary update notification limits
+and silent writes remain unchanged.
+
+Source bounds are six candidates, at most three chunk groups and at most six bounded batches;
+native live-owner lookups remain per batch, with one additional resolution per horizontal
+chunk and one source freshness lookup. These are operation counts, not performance results.
+Existing authority guards and independent shadow diagnostics remain intact. A4.1 legacy
+bookkeeping overhead and authoritative bypass limitations are neither extended nor resolved.
+
 ## Checkpoint A4.1 — stateless initial output connected, authority still dormant
 
 The existing authority-gated native chunk output now uses current adjacency preparation

@@ -104,6 +104,10 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
         return outcomes;
     }
 
+    ServerLevel level() { return level; }
+
+    int admissionLimit() { return admissionLimit; }
+
     /** Storage query only, not proof of live ownership. Enables spatial selection without terrain scans. */
     public boolean hasPending(long chunkKey, int sectionY) {
         requireOpen();

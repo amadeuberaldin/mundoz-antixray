@@ -75,7 +75,7 @@ class LevelChunkMutationMixinStructureTest {
         assertEquals(1, mixin.methods.stream().flatMap(m -> calls(m).stream())
                 .filter(c -> c.name.equals("observeSectionWrite")).count());
         var coordinator = read(MinecraftRepresentationMutationCoordinator.class);
-        var write = coordinator.methods.stream().filter(m -> m.name.equals("observeSectionWrite")).findFirst().orElseThrow();
+        var write = coordinator.methods.stream().filter(m -> m.name.equals("observeSectionWrite") && m.desc.contains("AdmissionAttempt")).findFirst().orElseThrow();
         assertEquals(2, calls(write).stream().filter(c -> c.name.equals("eligibleLevel")).count());
         assertEquals(1, calls(write).stream().filter(c -> c.name.equals("onAuthoritativeBlockTransition")).count());
         assertEquals(1, calls(write).stream().filter(c -> c.owner.equals("java/util/function/Supplier")

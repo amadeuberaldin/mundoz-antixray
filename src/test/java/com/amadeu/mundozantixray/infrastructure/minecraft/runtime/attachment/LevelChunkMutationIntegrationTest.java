@@ -1,6 +1,8 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
 import com.amadeu.mundozantixray.domain.model.BlockIdentity;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftMutationRevelationAdmission;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftPendingRevelationWork;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContext;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftProtectedSectionCandidate;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionBlockPosition;
@@ -486,6 +488,138 @@ class LevelChunkMutationIntegrationTest {
             when(observer.observeTransition(any(), any(), any(), any())).thenReturn(outcome);
             when(observer.invalidateChunk(any())).thenReturn(ObservationResult.CHUNK_INVALIDATED);
         });
+    }
+
+    private static MinecraftPendingRevelationWork pending(Fixture f) {
+        when(f.level.getMinY()).thenReturn(-64);
+        when(f.level.getHeight()).thenReturn(384);
+        when(f.chunk.getMinY()).thenReturn(-64);
+        when(f.chunk.getHeight()).thenReturn(384);
+        return new MinecraftPendingRevelationWork(f.level, 32, 6, 6);
+    }
+
+    @Test void optInAdmitsAfterExactlyOneStorageAndObservationWhileLegacyEntryDoesNotProduce() {
+        Fixture f = fixture();
+        var pending = pending(f);
+        var admission = new MinecraftMutationRevelationAdmission(pending);
+        var calls = new AtomicInteger();
+        var air = Blocks.AIR.defaultBlockState();
+        var result = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION, air, () -> {
+            assertEquals(0, pending.pendingSize());
+            calls.incrementAndGet();
+            return OLD;
+        }, admission);
+        assertSame(OLD, result.previousState());
+        assertEquals(MinecraftMutationRevelationAdmission.Status.ATTEMPTED, result.admission().status());
+        assertEquals(1, calls.get());
+        assertEquals(6, pending.pendingSize());
+        verify(coordinator, times(1)).onAuthoritativeBlockTransition(f.level, f.chunk, POSITION, OLD, air);
+        assertHealthy(f);
+        coordinator.observeSectionWrite(f.chunk, POSITION.above(), air, () -> OLD);
+        assertEquals(6, pending.pendingSize());
+    }
+
+    @Test void optInPistonMarkerConsumedBeforeNoOpAndUnrelatedNestedMutationRemainsEligible() {
+        Fixture f = fixture();
+        var pending = pending(f);
+        var admission = new MinecraftMutationRevelationAdmission(pending);
+        var context = MinecraftPistonMutationContext.begin(f.level, POSITION);
+        try {
+            var result = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION, OLD, () -> {
+                assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+                var nested = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION,
+                        Blocks.AIR.defaultBlockState(), () -> OLD, admission);
+                assertEquals(MinecraftMutationRevelationAdmission.Status.ATTEMPTED, nested.admission().status());
+                return OLD;
+            }, admission);
+            assertEquals(MinecraftMutationRevelationAdmission.Status.PISTON, result.admission().status());
+        } finally {
+            context.close();
+        }
+        assertEquals(6, pending.pendingSize());
+        assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+        verify(coordinator, times(1)).onAuthoritativeBlockTransition(f.level, f.chunk, POSITION, OLD, OLD);
+        verify(coordinator, times(1)).onAuthoritativeBlockTransition(f.level, f.chunk, POSITION, OLD, Blocks.AIR.defaultBlockState());
+        assertHealthy(f);
+    }
+
+    @Test void optInPistonRelevantWritePreservesBookkeepingAndAlreadyPendingWork() {
+        Fixture f = fixture();
+        var residency = f.runtime.beginResidency(f.player, CHUNK);
+        var binding = bind(residency, BlockIdentity.DIAMOND_ORE);
+        var pending = pending(f);
+        pending.admit(f.chunk, new long[]{POSITION.above().asLong()});
+        var context = MinecraftPistonMutationContext.begin(f.level, POSITION);
+        try {
+            var result = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION, Blocks.AIR.defaultBlockState(),
+                    () -> OLD, new MinecraftMutationRevelationAdmission(pending));
+            assertEquals(MinecraftMutationRevelationAdmission.Status.PISTON, result.admission().status());
+        } finally {
+            context.close();
+        }
+        assertEquals(1, pending.pendingSize());
+        assertFalse(binder(residency).isCurrentBinding(binding));
+        assertHealthy(f);
+        verify(coordinator, times(1)).onAuthoritativeBlockTransition(f.level, f.chunk, POSITION, OLD, Blocks.AIR.defaultBlockState());
+    }
+
+    @Test void optInOriginalFailurePropagatesAndDoesNotAdmitWhileAdmissionFailureRetainsStorageResult() {
+        Fixture f = fixture();
+        var pending = pending(f);
+        var admission = new MinecraftMutationRevelationAdmission(pending);
+        var failure = new IllegalStateException("native");
+        var context = MinecraftPistonMutationContext.begin(f.level, POSITION);
+        try {
+            assertSame(failure, assertThrows(IllegalStateException.class, () -> coordinator.observeSectionWriteAndAdmit(
+                    f.chunk, POSITION, Blocks.AIR.defaultBlockState(), () -> { throw failure; }, admission)));
+            assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+        } finally {
+            context.close();
+        }
+        assertEquals(0, pending.pendingSize());
+        Fixture healthy = fixture();
+        var closed = pending(healthy);
+        closed.close();
+        var result = coordinator.observeSectionWriteAndAdmit(healthy.chunk, POSITION, Blocks.AIR.defaultBlockState(),
+                () -> OLD, new MinecraftMutationRevelationAdmission(closed));
+        assertSame(OLD, result.previousState());
+        assertEquals(MinecraftMutationRevelationAdmission.Status.FAILED, result.admission().status());
+        assertNotNull(result.admission().failure());
+        assertHealthy(healthy);
+    }
+
+    @Test void optInFailedObservationAndUnavailableSourceCannotAdmit() {
+        Fixture f = fixture();
+        var pending = pending(f);
+        var admission = new MinecraftMutationRevelationAdmission(pending);
+        doReturn(Result.CHUNK_POISONED).when(coordinator).onAuthoritativeBlockTransition(any(), any(), any(), any(), any());
+        var result = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION, Blocks.AIR.defaultBlockState(), () -> OLD, admission);
+        assertSame(OLD, result.previousState());
+        assertEquals(MinecraftMutationRevelationAdmission.Status.UNOBSERVED, result.admission().status());
+        when(f.level.getChunkSource().getChunkNow(CHUNK.x(), CHUNK.z())).thenReturn(null);
+        result = coordinator.observeSectionWriteAndAdmit(f.chunk, POSITION, Blocks.AIR.defaultBlockState(), () -> OLD, admission);
+        assertEquals(MinecraftMutationRevelationAdmission.Status.UNOBSERVED, result.admission().status());
+        assertEquals(0, pending.pendingSize());
+    }
+
+    @Test void optInDisabledAuthorityBypassesCaptureCoordinatorAndAdmissionAndPreservesNativeException() {
+        Fixture f = fixture();
+        when(((MinecraftRepresentationRuntimeAccess) f.server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+        var unread = mock(BlockPos.class);
+        var calls = new AtomicInteger();
+        clearInvocations(f.level.getChunkSource(), coordinator, f.server);
+        var result = coordinator.observeSectionWriteAndAdmit(f.chunk, unread, NEW, () -> {
+            calls.incrementAndGet(); return OLD;
+        }, null);
+        assertSame(OLD, result.previousState());
+        assertEquals(MinecraftMutationRevelationAdmission.Status.DISABLED, result.admission().status());
+        assertEquals(1, calls.get());
+        verifyNoInteractions(unread, f.level.getChunkSource());
+        verify(f.server, never()).isSameThread();
+        verify(coordinator, never()).onAuthoritativeBlockTransition(any(), any(), any(), any(), any());
+        var failure = new IllegalStateException("native inactive");
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> coordinator.observeSectionWriteAndAdmit(
+                f.chunk, unread, NEW, () -> { throw failure; }, null)));
     }
 
     private static Fixture fixture() {

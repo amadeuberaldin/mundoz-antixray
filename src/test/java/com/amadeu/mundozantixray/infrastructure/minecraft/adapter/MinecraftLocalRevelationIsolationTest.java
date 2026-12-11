@@ -22,7 +22,9 @@ class MinecraftLocalRevelationIsolationTest {
                     if (!(instruction instanceof MethodInsnNode call)) continue;
                     if (call.owner.equals(evaluator)) assertTrue(node.name.startsWith(evaluator) || node.name.equals(delivery), node.name);
                     if (call.owner.startsWith(delivery)) assertTrue(node.name.startsWith(delivery), node.name);
-                    if (call.name.equals("createsExposure")) assertEquals(evaluator, node.name);
+                    if (call.name.equals("createsExposure")) assertTrue(Set.of(evaluator,
+                            "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/revelation/MinecraftMutationRevelationAdmission")
+                            .contains(node.name), node.name);
                     if (!node.name.startsWith(evaluator) && !node.name.startsWith(access)) continue;
                     assertFalse(call.owner.contains("packet") || call.owner.contains("runtime/"), call.owner);
                     assertFalse(Set.of("getChunk", "getChunkFuture", "addTicket", "send", "execute", "managedBlock",

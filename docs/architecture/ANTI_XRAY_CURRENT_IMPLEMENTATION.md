@@ -1,5 +1,50 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A4.1 — authority-gated stateless initial chunk output
+
+Normal V2 native chunk sends/resends now follow `PlayerChunkSenderMixin` →
+`MinecraftChunkOutputCoordinator.writeSection` → `MinecraftAdjacencySectionPreparer.prepare`
+→ `MinecraftSectionRepresentationWriter.appendSerialized`. The section redirect, native
+packet constructor, exact backing-buffer association and native connection handoff are
+reused. V1 remains unchanged and active; default-false V2 bypasses this preparation.
+Shadow evaluation and validation are unchanged. Earlier checkpoint descriptions of the
+preparer as disconnected describe its status before A4.1.
+
+For OPEN_PROTECTED residency with correction summary NONE, each section is prepared
+once from current authoritative adjacency. Legacy geometric composition is not also run.
+No disclosure approvals or commitments determine normal initial bytes, even on a resend
+with previously disclosed occurrences. Initial output has no proximity or camera input.
+The existing ten targets, explicit exposure categories, fourteen replacement states,
+non-loading reads, unavailable-neighbor preservation, lazy private transformation and
+exact-size writer fallback semantics are unchanged.
+
+Transitional containment is deliberately unchanged: VISIBLE_ONLY residency OR any
+non-NONE correction summary selects the existing AUTHORITATIVE composer branch for the
+whole chunk. This includes positional debt and in-flight claims, not only whole-chunk
+corrections. It affects ordinary native initial sends and resends as well as terminal
+correction sends. A successful normal baseline creates no such debt; baseline failure,
+availability/ownership containment or retained output failures can establish these states.
+An ordinary authoritative send does not clear outstanding correction work. The exceptional
+composer still performs legacy exposure accounting. No new bypass condition was added.
+This can expose unrelated enclosed ores during recovery and is not the intended steady-state
+stateless policy or an approved routine dynamic-revelation mechanism.
+
+Legacy baseline acquisition remains for connected ordinary-update capture/accounting,
+occurrence continuity and correction consumers. `MinecraftCorrectionReadiness` still
+validates the existing residency/components. The operation-local chunk evidence retains
+section snapshots, block/biome comparisons and current-binding checks (including ABA
+rejection); only its disclosure-history check is omitted for normal stateless output.
+This preserves existing output safety, but retains baseline inventories/bindings, binding
+lookup traversal, snapshot copies and repeated freshness traversals. The preparer itself
+still copies lazily at most once; the entire output operation is not a one-copy path.
+
+Before representative V1/V2 performance comparison, resolve those transitional consumers
+and the need for retained snapshots/occurrence checks, delimit or replace exceptional
+whole-chunk authoritative recovery, and complete the intended runtime integrations.
+Current operation counts are not performance measurements. Existing cleanup, failure
+accounting, terminal correction delivery and pending-work ownership are preserved.
+No dynamic admission, servicing, proximity integration or revelation delivery was connected.
+
 ## Checkpoint A3.5b — direct piston mutation classification
 
 Two authority-gated Mixins scope only direct native mutation calls: three `setBlock`

@@ -1,6 +1,9 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftAdjacencySectionPreparer;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionRepresentationWriter;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftDesiredBlockStateMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.binding.MinecraftResidencySubjectBinder.BoundCandidate;
 import com.amadeu.mundozantixray.domain.model.ReplacementResult;
 import com.amadeu.mundozantixray.domain.model.ReplacementRepresentation;
@@ -27,11 +30,25 @@ import java.util.Objects;
 public final class MinecraftChunkOutputCoordinator {
     private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
     private final MinecraftSectionRepresentationComposer composer;
+    private final MinecraftAdjacencySectionPreparer preparer;
+    private final MinecraftSectionRepresentationWriter writer;
 
     public MinecraftChunkOutputCoordinator() { this(new MinecraftSectionRepresentationComposer()); }
 
     MinecraftChunkOutputCoordinator(MinecraftSectionRepresentationComposer composer) {
+        this(composer, new MinecraftSectionRepresentationWriter(new MinecraftDesiredBlockStateMapper()));
+    }
+
+    private MinecraftChunkOutputCoordinator(MinecraftSectionRepresentationComposer composer,
+                                            MinecraftSectionRepresentationWriter writer) {
+        this(composer, new MinecraftAdjacencySectionPreparer(writer), writer);
+    }
+
+    MinecraftChunkOutputCoordinator(MinecraftSectionRepresentationComposer composer,
+                                   MinecraftAdjacencySectionPreparer preparer, MinecraftSectionRepresentationWriter writer) {
         this.composer = Objects.requireNonNull(composer);
+        this.preparer = Objects.requireNonNull(preparer);
+        this.writer = Objects.requireNonNull(writer);
     }
 
     public static boolean isV2(ServerLevel level) {
@@ -121,12 +138,18 @@ public final class MinecraftChunkOutputCoordinator {
             throw rejected("Chunk output destination changed");
         }
         scope.evidence[scope.next].validate(scope);
-        if (scope.coordinator.composer.composeAndAppend(scope.level, scope.player, scope.residency,
-                chunk, scope.next, scope.mode, destination).isEmpty()) throw rejected("Chunk section composition unavailable");
-        // Approval is recorded after this section's own exposure commitments.
-        // Later sections may add commitments, but cannot retroactively authorize
-        // earlier hidden bytes for a now-disclosed subject.
-        scope.evidence[scope.next].rememberDisclosure(scope);
+        if (scope.mode == MinecraftSectionRepresentationComposer.Mode.EVALUATED) {
+            // Normal initial sends/resends depend only on current authoritative adjacency.
+            var prepared = scope.coordinator.preparer.prepare(scope.level, chunk, scope.next);
+            scope.ready();
+            scope.evidence[scope.next].validate(scope);
+            scope.coordinator.writer.appendSerialized(prepared, destination);
+        } else {
+            // Transitional existing terminal/pending-correction containment only.
+            if (scope.coordinator.composer.composeAndAppend(scope.level, scope.player, scope.residency,
+                    chunk, scope.next, scope.mode, destination).isEmpty()) throw rejected("Chunk section composition unavailable");
+            scope.evidence[scope.next].rememberDisclosure(scope);
+        }
         scope.written += scope.sizes[scope.next++];
         if (destination.writerIndex() != scope.written) throw rejected("Chunk section size changed");
     }

@@ -50,6 +50,10 @@ class MinecraftSectionRepresentationComposerIsolationTest {
                         }
                         if (!(instruction instanceof MethodInsnNode call)) continue;
                         if (call.owner.startsWith(COMPOSER)) assertTrue(allowed, node.name + "." + method.name);
+                        if (call.owner.equals("com/amadeu/mundozantixray/infrastructure/minecraft/adapter/MinecraftAdjacencySectionPreparer")) {
+                            assertTrue(node.name.equals(call.owner) || node.name.equals(PREFIX + "MinecraftChunkOutputCoordinator"),
+                                    "Only the authority-gated chunk coordinator may call stateless preparation: " + node.name);
+                        }
                         if (call.owner.equals(PREPARER) && call.name.equals("prepareSectionRepresentation")) {
                             assertEquals(COMPOSER, node.name);
                         }

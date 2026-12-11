@@ -1,5 +1,37 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A4.1 — stateless initial output connected, authority still dormant
+
+The existing authority-gated native chunk output now uses current adjacency preparation
+for normal OPEN_PROTECTED/NONE sends and resends. There is no geometric preparation or
+discovery-history approval in that branch. The existing writer appends its immutable
+payload; exact source/section/connection ownership, section ordering, fixed size, buffer
+identity, freshness validation and failure accounting remain enforced. V1 output and
+shadow diagnostics are unchanged. V2 still defaults false and has no activation setter.
+
+Temporary compatibility exceptions remain exactly as before: VISIBLE_ONLY or any pending/
+in-flight correction summary selects whole-chunk authoritative composition, including on
+ordinary native sends/resends. Positional debt is sufficient. Successful baseline acquisition
+does not create debt, but setup/availability containment and failed delivery can. These
+sends do not automatically discharge claims. No additional authoritative condition was
+introduced; unrelated hidden ores can still be exposed by this exceptional legacy recovery.
+This limitation must be resolved before activation and must not become routine revelation.
+
+Baseline inventories, bindings and occurrence interests remain for the still-connected
+ordinary-update capture/accountant, legacy corrections and ownership readiness. Normal
+initial output does not consult disclosure history, but retains operation-local section
+snapshots and current-binding freshness/ABA checks. Consequently baseline acquisition,
+full-section binding lookup, snapshot copying and repeated validation remain overhead
+beyond the lazy preparer. Their replacement/removal requires deliberate preservation of
+still-connected delivery contracts; this checkpoint does not retire them wholesale.
+Representative V1/V2 performance comparison must wait until those dependencies and the
+intended runtime integrations are resolved, rather than benchmarking this transitional
+path as the final architecture.
+
+Dynamic revelation admission, pending servicing, proximity integration, delivery integration,
+capacity/overload policy and activation remain separate approvals. No scheduling, new policy,
+protected refresh or additional authoritative fallback was introduced.
+
 ## Checkpoint A3.5b — piston exclusion boundary established
 
 Direct native piston movement/finalization calls now carry an authority-gated,

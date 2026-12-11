@@ -95,7 +95,8 @@ class ChunkMapTrackingMixinStructureTest {
             List<String> mixins = config.getAsJsonArray("mixins").asList().stream()
                     .map(element -> element.getAsString()).toList();
             assertEquals(List.of("MinecraftServerMixin", "ServerCommonPacketListenerMixin", "ChunkMapTrackingMixin", "ChunkMapAvailabilityMixin",
-                    "LevelChunkMutationMixin", "ServerLevelPlayerRemovalMixin", "PlayerChunkSenderMixin",
+                    "LevelChunkMutationMixin", "PistonBaseMutationMixin", "PistonFinalizationMutationMixin",
+                    "ServerLevelPlayerRemovalMixin", "PlayerChunkSenderMixin",
                     "PlayerChunkSenderBaselineMixin", "ClientboundLevelChunkPacketDataMixin"), mixins);
             for (String name : mixins) {
                 ClassNode node = read(Class.forName("com.amadeu.mundozantixray.mixin." + name));

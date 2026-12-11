@@ -28,6 +28,17 @@ public final class MutationMixinTransformationAudit {
     private static final String SET = "(Lnet/minecraft/core/BlockPos;" + STATE + "I)" + STATE;
     private static final String WRITE = "(III" + STATE + ")" + STATE;
 
+    private static final String BASE = "net/minecraft/world/level/block/piston/PistonBaseBlock";
+    private static final String MOVING = "net/minecraft/world/level/block/piston/PistonMovingBlockEntity";
+    private record PistonTarget(String owner, String method, String call, String wrapper, int count) { }
+    private static final List<PistonTarget> PISTON_TARGETS = List.of(
+            new PistonTarget(BASE, "triggerEvent", "setBlock", "pistonEventWrite", 3),
+            new PistonTarget(BASE, "moveBlocks", "setBlock", "pistonMoveWrite", 5),
+            new PistonTarget(BASE, "triggerEvent", "removeBlock", "pistonHeadRemoval", 2),
+            new PistonTarget(MOVING, "tick", "setBlock", "pistonTickWrite", 2),
+            new PistonTarget(MOVING, "finalTick", "setBlock", "pistonFinalWrite", 1),
+            new PistonTarget(MOVING, "tick", "updateOrDestroy", "pistonFinalDestroy", 1));
+
     public static void main(String[] arguments) throws Exception {
         if (arguments.length != 0) {
             transformAndInspect();
@@ -46,7 +57,7 @@ public final class MutationMixinTransformationAudit {
         }
         require(minecraft != null, "Minecraft jar absent from Loom test runtime");
         Path run = Files.createTempDirectory(Path.of(".").toAbsolutePath(), "run-");
-        launch(classpath, minecraft, run.resolve("installed"), null);
+        launch(classpath, minecraft, run.resolve("installed"), null, null);
         for (String variant : List.of("missing", "duplicate")) {
             Path modified = run.resolve(variant + "-minecraft.jar");
             patchMinecraft(minecraft, modified, variant.equals("duplicate"));
@@ -54,14 +65,28 @@ public final class MutationMixinTransformationAudit {
             List<String> changedClasspath = classpath.stream()
                     .map(entry -> Path.of(entry).equals(original) ? modified.toString() : entry).toList();
             launch(changedClasspath, modified, run.resolve(variant), variant.equals("missing")
-                    ? "(0/1) succeeded" : "2 succeeded of 1 allowed");
+                    ? "(0/1) succeeded" : "2 succeeded of 1 allowed", "mundozAntiXray$observeSectionWrite");
         }
+        for (var target : PISTON_TARGETS) {
+            for (boolean duplicate : List.of(false, true)) {
+                String variant = target.wrapper + (duplicate ? "-duplicate" : "-missing");
+                Path modified = run.resolve(variant + "-minecraft.jar");
+                patchPiston(minecraft, modified, target, duplicate);
+                Path original = minecraft;
+                var changedClasspath = classpath.stream()
+                        .map(entry -> Path.of(entry).equals(original) ? modified.toString() : entry).toList();
+                launch(changedClasspath, modified, run.resolve(variant), duplicate
+                        ? (target.count + 1) + " succeeded of " + target.count + " allowed"
+                        : "(" + (target.count - 1) + "/" + target.count + ") succeeded", "mundozAntiXray$" + target.wrapper);
+            }
+        }
+        System.out.println("Piston audit passed: all six wrappers, fourteen call sites, missing/extra target rejection.");
         System.out.println("Mutation Mixin audit passed: installed 26.2 transforms; missing and duplicate targets fail.");
         System.out.println("Transformation logs, exported classes, and isolated fixtures: " + run);
     }
 
     private static void launch(List<String> classpath, Path minecraft, Path directory,
-                               String expectedFailure) throws Exception {
+                               String expectedFailure, String expectedHandler) throws Exception {
         Files.createDirectories(directory);
         Path log = directory.resolve("transformation.log");
         Process child = new ProcessBuilder(
@@ -84,7 +109,7 @@ public final class MutationMixinTransformationAudit {
             require(child.exitValue() == 0 && output.contains("TRANSFORMED_MUTATION_AND_EXISTING_MIXINS_OK"), output);
         } else {
             require(child.exitValue() != 0 && output.contains("Critical injection failure")
-                    && output.contains("mundozAntiXray$observeSectionWrite")
+                    && output.contains(expectedHandler)
                     && output.contains(expectedFailure), output);
         }
     }
@@ -95,6 +120,21 @@ public final class MutationMixinTransformationAudit {
         ClassLoader loader = net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher().getTargetClassLoader();
         require(Class.forName(CHUNK.replace('/', '.'), false, loader).getClassLoader() == loader,
                 "LevelChunk bypassed Fabric transformer");
+        for (var target : PISTON_TARGETS) {
+            require(Class.forName(target.owner.replace('/', '.'), false, loader).getClassLoader() == loader,
+                    "Piston target bypassed transformer");
+            var node = exported(target.owner);
+            var method = node.methods.stream().filter(m -> m.name.equals(target.method)).findFirst().orElseThrow();
+            var wrapped = calls(method).stream().filter(c -> c.name.contains("mundozAntiXray$" + target.wrapper)).toList();
+            require(wrapped.size() == target.count, "Wrong piston wrapper count: " + target);
+            require(calls(method).stream().noneMatch(c -> c.name.equals(target.call)), "Unwrapped direct piston mutation: " + target);
+            var handler = node.methods.stream().filter(m -> m.name.equals(wrapped.getFirst().name)).findFirst().orElseThrow();
+            var handlerCalls = calls(handler);
+            require(handlerCalls.getFirst().name.equals("begin"), "Authority must gate context before invocation");
+            require(handlerCalls.stream().filter(c -> c.name.equals("call")).count() == 2,
+                    "Expected mutually exclusive native bypass and scoped call");
+            require(handler.tryCatchBlocks.stream().anyMatch(c -> c.type == null), "Missing exception-safe restoration");
+        }
         ClassNode chunk = exported(CHUNK);
         MethodNode set = chunk.methods.stream().filter(m -> m.name.equals("setBlockState") && m.desc.equals(SET))
                 .findFirst().orElseThrow();
@@ -104,7 +144,7 @@ public final class MutationMixinTransformationAudit {
         MethodNode wrapper = chunk.methods.stream().filter(m -> m.name.equals(wrappers.getFirst().name))
                 .findFirst().orElseThrow();
         require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("getLevel", "getServer",
-                        "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "valueOf", "valueOf", "call", "observeSectionWrite")),
+                        "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "valueOf", "valueOf", "call", "consume", "observeSectionWrite")),
                 "Wrapper must bypass directly when inactive and delegate only after authority admission");
         require(wrapper.tryCatchBlocks.isEmpty(), "Mixin-specific recovery is forbidden");
         require(chunk.methods.stream().flatMap(m -> calls(m).stream())
@@ -136,6 +176,11 @@ public final class MutationMixinTransformationAudit {
         var execute = probe.getDeclaredMethod("verifyTransformedWrapper");
         execute.setAccessible(true);
         execute.invoke(null);
+        Class<?> pistonProbe = Class.forName(
+                "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContextTest", true, loader);
+        var pistonExecute = pistonProbe.getDeclaredMethod("verifyTransformedWrappers");
+        pistonExecute.setAccessible(true);
+        pistonExecute.invoke(null);
         System.out.println("TRANSFORMED_MUTATION_AND_EXISTING_MIXINS_OK");
     }
 
@@ -186,6 +231,43 @@ public final class MutationMixinTransformationAudit {
                         ClassWriter writer = new ClassWriter(0);
                         node.accept(writer);
                         output.write(writer.toByteArray());
+                    }
+                }
+                output.closeEntry();
+            }
+        }
+    }
+
+    private static void patchPiston(Path original, Path destination, PistonTarget target, boolean duplicate) throws Exception {
+        try (JarFile jar = new JarFile(original.toFile());
+             JarOutputStream output = new JarOutputStream(Files.newOutputStream(destination))) {
+            var entries = jar.entries();
+            while (entries.hasMoreElements()) {
+                JarEntry entry = entries.nextElement();
+                output.putNextEntry(new JarEntry(entry.getName()));
+                try (var input = jar.getInputStream(entry)) {
+                    if (!entry.getName().equals(target.owner + ".class")) input.transferTo(output);
+                    else {
+                        ClassNode node = new ClassNode(); new ClassReader(input).accept(node, 0);
+                        var method = node.methods.stream().filter(m -> m.name.equals(target.method)).findFirst().orElseThrow();
+                        var matches = calls(method).stream().filter(c -> c.name.equals(target.call)).toList();
+                        require(matches.size() == target.count, "Installed piston call count changed");
+                        var call = matches.getFirst();
+                        if (!duplicate) call.name = "pistonMutationAbsentForAudit";
+                        else {
+                            InsnList extra = new InsnList();
+                            if (call.getOpcode() != Opcodes.INVOKESTATIC) extra.add(new org.objectweb.asm.tree.InsnNode(Opcodes.ACONST_NULL));
+                            for (var argument : org.objectweb.asm.Type.getArgumentTypes(call.desc)) {
+                                extra.add(new org.objectweb.asm.tree.InsnNode(argument.getSort() == org.objectweb.asm.Type.OBJECT
+                                        ? Opcodes.ACONST_NULL : Opcodes.ICONST_0));
+                            }
+                            extra.add(new MethodInsnNode(call.getOpcode(), call.owner, call.name, call.desc, call.itf));
+                            if (org.objectweb.asm.Type.getReturnType(call.desc).getSort() != org.objectweb.asm.Type.VOID)
+                                extra.add(new org.objectweb.asm.tree.InsnNode(Opcodes.POP));
+                            method.instructions.insert(extra);
+                            method.maxStack = Math.max(method.maxStack, 8);
+                        }
+                        ClassWriter writer = new ClassWriter(0); node.accept(writer); output.write(writer.toByteArray());
                     }
                 }
                 output.closeEntry();

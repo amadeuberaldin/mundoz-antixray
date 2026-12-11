@@ -8,6 +8,8 @@
     "ChunkMapTrackingMixin",
     "ChunkMapAvailabilityMixin",
     "LevelChunkMutationMixin",
+    "PistonBaseMutationMixin",
+    "PistonFinalizationMutationMixin",
     "ServerLevelPlayerRemovalMixin",
     "PlayerChunkSenderMixin",
     "PlayerChunkSenderBaselineMixin",

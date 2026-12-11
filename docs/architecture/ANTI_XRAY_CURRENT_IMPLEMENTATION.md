@@ -1,5 +1,40 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A3.5b — direct piston mutation classification
+
+Two authority-gated Mixins scope only direct native mutation calls: three `setBlock`
+plus two `removeBlock` sites in `PistonBaseBlock.triggerEvent`, five `setBlock` sites
+in `moveBlocks`, two `setBlock` sites plus `Block.updateOrDestroy` in
+`PistonMovingBlockEntity.tick`, and one `setBlock` in `finalTick`. This covers direct
+extension, retraction, sticky movement and deferred/forced finalization. Neighbor
+notifications, entity movement and entire piston events are not placed under a blanket
+exclusion scope. Player destruction of piston parts is not excluded by block identity.
+
+`MinecraftPistonMutationContext` holds only the current call's exact level, captured
+integer coordinates, consumed flag and outer context on its thread. Each wrapper
+restores its prior context in `finally`, including native failure and no-write paths.
+`LevelChunkMutationMixin` consumes only the top matching marker before the original
+storage operation, including matching no-op and failing writes. A consumed or mismatched
+inner scope never searches outer scopes. Later callback writes cannot reuse a consumed
+marker. Normal secondary fluid, block, explosion and mod writes remain eligible.
+
+The consumption boolean is reserved for future revelation admission. There is no
+production admission caller in this checkpoint, and the storage hook intentionally
+does not use the result to skip its existing coordinator. Ownership, occurrence,
+containment, pending work and ordinary packet delivery are unchanged. No context or
+historical state is transferred into pending work. Native callers modified by mods to
+perform another same-position write before the intended storage write are outside the
+verified direct-call ordering contract; arbitrary causal provenance is not inferred.
+
+Under V1, wrappers check existing authority and call native operations directly without
+position capture, context allocation or thread-local access; the existing mutation-hook
+bypass remains intact. Under V2, each intercepted direct call allocates one temporary
+context and performs constant-size coordinate matching at storage writes. Nested scopes
+use only the call stack's context chain; outermost exit removes the thread-local value.
+These are source-level costs, not measured performance or allocation-free guarantees.
+V1 remains active and unchanged, V2 remains default-false, and no revelation scheduling
+or delivery integration was added.
+
 ## Checkpoint A3.4 — disconnected stateless revelation delivery
 
 `MinecraftStatelessRevelationDelivery.evaluateAndDeliver` accepts a bounded batch

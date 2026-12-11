@@ -1,5 +1,27 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A3.5b — piston exclusion boundary established
+
+Direct native piston movement/finalization calls now carry an authority-gated,
+single-consumption level/position marker. The storage hook consumes it before writing,
+even for no-ops, but always preserves the legacy mutation coordinator. Future revelation
+admission must use that boolean only to decline new admission for the direct write;
+it must not cancel older pending work, suppress packet delivery or skip ownership and
+occurrence bookkeeping. No production revelation admission is connected yet.
+
+Coverage includes `PistonBaseBlock.triggerEvent`/`moveBlocks` and
+`PistonMovingBlockEntity.tick`/`finalTick`, including finalization destruction.
+Nested scopes restore in `finally`; consumed inner markers never expose outer markers.
+Indirect callbacks, scheduled fluids, explosions and independent mod writes are not
+excluded merely because a piston caused them. Arbitrary mods replacing native ordering
+or bypassing these call sites are not covered by the verified target contract.
+
+The exclusion mechanism is dormant under V1 authority. Activation remains a separate
+approval: V2 defaults false, no runtime switching is introduced, and pending-work
+servicing, notification semantics, lifecycle integration and delivery completion/retry
+policies remain outstanding. Historical ADRs are retained; this checkpoint implements
+the subsequently approved direct-write boundary, not general piston provenance.
+
 ## Checkpoint A3.4 — delivery available, orchestration still absent
 
 Disconnected `MinecraftStatelessRevelationDelivery` combines fresh evaluation and

@@ -1,6 +1,7 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
 import com.amadeu.mundozantixray.domain.model.BlockIdentity;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContext;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftProtectedSectionCandidate;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionBlockPosition;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAttachment.State;
@@ -424,15 +425,31 @@ class LevelChunkMutationIntegrationTest {
         AtomicInteger writes = new AtomicInteger();
         com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockState> original = arguments -> {
             assertArrayEquals(new Object[]{section, 1, 2, 3, NEW}, arguments);
+            assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
             assertTrue(binder(residency).isCurrentBinding(bound));
             mutable.set(0, 0, 0);
             writes.incrementAndGet();
             return OLD;
         };
-        assertSame(OLD, wrapper.invoke(f.chunk, section, 1, 2, 3, NEW, original, mutable));
+        var piston = MinecraftPistonMutationContext.begin(f.level, POSITION);
+        try {
+            assertSame(OLD, wrapper.invoke(f.chunk, section, 1, 2, 3, NEW, original, mutable));
+            assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+        } finally { piston.close(); }
         assertEquals(1, writes.get());
         assertFalse(binder(residency).isCurrentBinding(bound));
         assertTrue(binder(residency).isCurrentBinding(bind(residency, BlockIdentity.GOLD_ORE)));
+        var current = bind(residency, BlockIdentity.GOLD_ORE);
+        piston = MinecraftPistonMutationContext.begin(f.level, POSITION);
+        try {
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockState> noOp = arguments -> {
+                assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+                return NEW;
+            };
+            assertSame(NEW, wrapper.invoke(f.chunk, section, 1, 2, 3, NEW, noOp, POSITION));
+            assertFalse(MinecraftPistonMutationContext.consume(f.level, POSITION));
+            assertTrue(binder(residency).isCurrentBinding(current));
+        } finally { piston.close(); }
         Fixture inactive = fixture();
         var access = (MinecraftRepresentationRuntimeAccess) inactive.server;
         when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);

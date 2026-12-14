@@ -69,6 +69,8 @@ class MinecraftOrdinaryBlockUpdateIsolationTest {
         assertEquals(1, definitions);
         assertEquals(Set.of(COORDINATOR, PREFIX + "MinecraftChunkOutputCoordinator",
                 PREFIX + "MinecraftRepresentationMutationCoordinator",
+                "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/ownership/MinecraftServerRepresentationRuntime",
+                "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/revelation/MinecraftStatelessRevelationRuntime",
                 "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/revelation/MinecraftMutationRevelationAdmission",
                 "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/mutation/MinecraftPistonMutationContext",
                 PREFIX + "MinecraftAuthoritativeCorrectionDelivery", PREFIX + "MinecraftServerRepresentationLifecycleCoordinator",

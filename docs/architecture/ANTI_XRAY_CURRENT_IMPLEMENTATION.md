@@ -1,5 +1,74 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A4.3 — bounded operational stateless revelation
+
+The authority-gated storage wrapper now calls
+`MinecraftRepresentationMutationCoordinator.observeOperationalSectionWrite`. It consumes
+piston origin before the original storage invocation (including no-ops), preserves one
+native operation and the existing mutation/occurrence bookkeeping, and admits only after
+healthy observation. Disabled authority returns directly through the existing native path.
+Piston and irrelevant transitions are rejected before candidate allocation or ownership
+resolution. No older pending work is cancelled by these rejection paths.
+
+`MinecraftMutationRevelationAdmission` groups the six face neighbors by exact target chunk,
+reads at most six current authoritative section states through validated non-loading access,
+and inserts only currently protected ores. Non-protected candidates have an explicit
+NOT_PROTECTED outcome. There is no exposure evaluation, terrain scan, ore index or palette
+cache at admission. The original changed position is synchronized by ordinary notified
+Minecraft updates; deliberately silent writes are not automatically synchronized.
+
+`MinecraftServerRepresentationRuntime` lazily owns one `MinecraftStatelessRevelationRuntime`
+only under V2 authority. Existing END_SERVER_TICK registration services it; no second tick
+registration or background scheduler exists. Runtime-local tick identity prevents duplicate
+execution. Level/chunk/section rotation and native current tracking/proximity select only
+existing mutation work. Initial representation has no proximity restriction. Eligible raw
+candidates go directly to `evaluateAndDeliver`, with one fresh exposure evaluation per target
+in that operation and shared positional packets for all applicable trackers.
+
+`MinecraftRevelationLimits` centralizes experimental limits: 8192 reserved positions per
+server, 4096 per level, 512 per chunk; 256 examinations, 64 evaluation slots and 256 attempt
+status checks per server tick; inclusive 20-block 3D radius; two attempts and a 40-tick delivery
+deadline. Coarse group visits and rejected candidate checks consume examinations. Evaluation
+slots are conservatively charged even if recipients disappear before evaluation. Native
+tracking enumeration and packet fanout still scale with tracking-player count; these are
+operation bounds, not measured CPU/latency guarantees or a packet-byte budget.
+
+Independent claims reserve capacity alongside newer pending arrivals. Selective settlement
+completes known non-protected/enclosed targets and successfully written positive targets;
+insufficient evidence remains unresolved. Distant work has no age expiry. Each claim has
+bounded per-position failure counts; a failed or partial handoff, or missing callback, permits
+one fresh retry, then discards that failed work. No recipients before handoff consumes no
+attempt. Retry work is also proximity-gated and remains reserved. Unresolved claimed work
+is serviced at most once per tick and rotates with new pending work. Local write success
+is not proof of client receipt.
+
+Outstanding delivery jobs reference reserved claims, not a separate overflow queue.
+A waiting-attempt rotation supports the independent 256-status-check budget. A deadline-
+ordered index expires only due attempts, independently of that rotation. At most 64 attempts
+can start per serviced tick, hence ordinarily at most 64 deadlines become due per tick.
+After skipped tick observations, overdue cleanup is still bounded by the existing 8192
+reservation limit, never an unbounded scan. Cancellation removes both operational indexes;
+late callbacks cannot mutate newer claims. No candidate-age timer is used.
+
+Native ServerChunkEvents unload/FULL-loss callbacks remove exact ownership and cancel
+attempts; replacement detected during admission/selection also invalidates obsolete work.
+Cleanup may inspect at most the level's 4096 reserved claims; it reads no terrain. Level
+removal, root failure and shutdown close owned work and release the shared reservations.
+No work survives chunk reload. Capacity exhaustion preserves older pending/claimed work,
+returns explicit rejection and increments an aggregate counter; admission resumes as capacity
+is released. There is no eviction, overflow storage, per-position logging or chunk refresh.
+
+V1 remains unchanged and active by default. V2 remains default-false. Independent shadow
+diagnostics are preserved. The A4.1 baseline inventories, bindings, legacy ordinary-update
+accounting, freshness traversals and correction-driven authoritative output bypass remain
+transitional; stateless delivery never invokes that recovery path.
+
+Operational transport callbacks record counts only; they do not schedule server-side
+finalization tasks. The runtime's 256 status-check allowance includes immediate checks
+of newly created attempts as well as existing attempts. Deadline checks are separately
+bounded as described above. Standalone delivery retains its previous callback-dispatch
+contract for existing consumers and tests.
+
 ## Checkpoint A4.2 — opt-in bounded mutation admission
 
 `MinecraftRepresentationMutationCoordinator.observeSectionWriteAndAdmit` is an explicit

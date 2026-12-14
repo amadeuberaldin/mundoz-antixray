@@ -12,7 +12,7 @@ import java.util.Objects;
 import java.util.function.Function;
 
 /** Synchronous authoritative access shared by preparation and local evaluation; never retained. */
-final class MinecraftAuthoritativeAdjacencyAccess {
+public final class MinecraftAuthoritativeAdjacencyAccess {
     private MinecraftAuthoritativeAdjacencyAccess() {}
 
     static void requireServerThread(ServerLevel level) {
@@ -23,7 +23,7 @@ final class MinecraftAuthoritativeAdjacencyAccess {
     }
 
     /** Null means unavailable, never fabricated block state. Validates returned ownership before use. */
-    static LevelChunk findFullChunk(ServerLevel level, int x, int z) {
+    public static LevelChunk findFullChunk(ServerLevel level, int x, int z) {
         LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
         if (chunk == null) return null;
         ChunkPos pos = Objects.requireNonNull(chunk.getPos(), "chunk position");
@@ -35,7 +35,7 @@ final class MinecraftAuthoritativeAdjacencyAccess {
         return chunk;
     }
 
-    static void validateShape(ServerLevel level, LevelChunk chunk) {
+    public static void validateShape(ServerLevel level, LevelChunk chunk) {
         int height = level.getHeight();
         if (height <= 0 || (height & 15) != 0 || (level.getMinY() & 15) != 0
                 || chunk.getMinY() != level.getMinY() || chunk.getHeight() != height

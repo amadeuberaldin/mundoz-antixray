@@ -1,7 +1,6 @@
 package com.amadeu.mundozantixray.mixin;
 
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
-import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContext;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationMutationCoordinator;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -37,10 +36,8 @@ public abstract class LevelChunkMutationMixin {
                 || !access.mundozAntiXray$isV2RepresentationAuthority()) {
             return original.call(section, x, y, z, requestedState);
         }
-        // Consume even for matching no-op writes, before any enclosing callbacks.
-        // Future revelation admission can use this result; continuity always runs unchanged.
-        MinecraftPistonMutationContext.consume(level, position);
-        return mundozAntiXray$mutationCoordinator.observeSectionWrite(
+        // The operational entry consumes piston origin before storage and preserves bookkeeping.
+        return mundozAntiXray$mutationCoordinator.observeOperationalSectionWrite(
                 (LevelChunk) (Object) this, position, requestedState,
                 () -> original.call(section, x, y, z, requestedState));
     }

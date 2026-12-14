@@ -117,7 +117,7 @@ class MinecraftProximityRevelationEligibilityTest {
         long target = BlockPos.asLong(x, y, z);
         trackers = List.of(player(px, py, pz));
         work.admit(targetChunk, new long[]{target});
-        var selected = eligibility.select(work, 1, 1);
+        var selected = eligibility.select(work, 1, 2);
         assertEquals(expected, selected.isPresent());
         assertEquals(1, work.retainedSize());
         if (expected) {
@@ -170,7 +170,7 @@ class MinecraftProximityRevelationEligibilityTest {
         }
         trackers = List.of(player);
         work.admit(owner, new long[]{a});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         assertEquals(1, work.pendingSize());
     }
 
@@ -186,26 +186,26 @@ class MinecraftProximityRevelationEligibilityTest {
         when(tracking.getPlayers(any(ChunkPos.class), eq(false))).thenCallRealMethod();
         when(tracking.isChunkTracked(eq(player), anyInt(), anyInt())).thenCallRealMethod();
         work.admit(owner, new long[]{a});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // Outside native tracking view.
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // Outside native tracking view.
         when(view.contains(0, 0)).thenReturn(true);
         when(sender.isPending(ChunkPos.pack(0, 0))).thenReturn(true);
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // Tracked but not yet sent.
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // Tracked but not yet sent.
         when(sender.isPending(ChunkPos.pack(0, 0))).thenReturn(false);
-        assertEquals(a, eligibility.select(work, 1, 1).orElseThrow().position(0));
+        assertEquals(a, eligibility.select(work, 1, 2).orElseThrow().position(0));
     }
 
     @Test void movementActivatesOnlyPreviouslyPendingPositions() {
         var player = player(100, 0.5, 0.5);
         trackers = List.of(player);
         work.admit(owner, new long[]{a});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         move(player, 0.5, 0.5, 0.5);
-        var claim = eligibility.select(work, 1, 1).orElseThrow();
+        var claim = eligibility.select(work, 1, 2).orElseThrow();
         assertEquals(a, claim.position(0));
         work.complete(claim, true);
         move(player, 1.5, 0.5, 0.5);
         clearInvocations(cache, tracking);
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         verifyNoInteractions(cache, tracking);
         verify(level, never()).getBlockState(any());
         verify(owner, never()).getBlockState(any());
@@ -216,10 +216,10 @@ class MinecraftProximityRevelationEligibilityTest {
         long distant = BlockPos.asLong(15, 0, 0);
         trackers = List.of(player(-5.5, 0.5, 0.5));
         work.admit(owner, new long[]{distant, a});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         verify(eligibility, times(1)).nearCandidate(level, trackers, distant);
         verify(eligibility, never()).nearCandidate(level, trackers, a);
-        var claim = eligibility.select(work, 1, 1).orElseThrow();
+        var claim = eligibility.select(work, 1, 2).orElseThrow();
         assertEquals(a, claim.position(0));
         work.complete(claim, true);
         assertEquals(1, work.pendingSize());
@@ -246,7 +246,7 @@ class MinecraftProximityRevelationEligibilityTest {
         var player = player(-5.5, 0.5, 0.5);
         trackers = List.of(player);
         work.admit(owner, new long[]{distant, a});
-        var claim = eligibility.select(work, 1, 2).orElseThrow();
+        var claim = eligibility.select(work, 1, 3).orElseThrow();
         assertEquals(1, claim.size());
         assertEquals(a, claim.position(0));
         assertEquals(2, work.retainedSize());
@@ -275,9 +275,9 @@ class MinecraftProximityRevelationEligibilityTest {
         work.admit(owner, new long[]{distant});
         work.admit(next, new long[]{near});
         trackers = List.of(player(-5.5, 0.5, 0.5));
-        assertTrue(eligibility.select(work, 2, 1).isEmpty());
+        assertTrue(eligibility.select(work, 2, 2).isEmpty());
         verify(tracking, never()).getPlayers(next.getPos(), false);
-        var claim = eligibility.select(work, 2, 1).orElseThrow();
+        var claim = eligibility.select(work, 2, 2).orElseThrow();
         assertEquals(near, claim.position(0));
         assertEquals(2, work.retainedSize());
     }
@@ -297,10 +297,10 @@ class MinecraftProximityRevelationEligibilityTest {
         trackers = List.of(player(-5.5, 0.5, 0.5));
         work.admit(owner, new long[]{BlockPos.asLong(15, 0, 0), BlockPos.asLong(15, 1, 0), a});
         for (int i = 0; i < 2; i++) {
-            assertTrue(eligibility.select(work, 1, 1).isEmpty());
+            assertTrue(eligibility.select(work, 1, 2).isEmpty());
             work.admit(owner, new long[]{BlockPos.asLong(15, 2 + i, 0)});
         }
-        assertEquals(a, eligibility.select(work, 1, 1).orElseThrow().position(0));
+        assertEquals(a, eligibility.select(work, 1, 2).orElseThrow().position(0));
     }
 
     @Test void newChunkAndSectionArrivalsDoNotPrecedeExistingRotation() {
@@ -308,17 +308,17 @@ class MinecraftProximityRevelationEligibilityTest {
         work.admit(far, new long[]{BlockPos.asLong(1600, 0, 1600)});
         work.admit(owner, new long[]{BlockPos.asLong(0, 64, 0), a});
         trackers = List.of(player(0.5, 0.5, 0.5));
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // Far chunk.
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // Far chunk.
         var newest = chunk(101, 100);
         work.admit(newest, new long[]{BlockPos.asLong(1616, 0, 1600)});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // Old owner's high section.
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // Old owner's high section.
         work.admit(owner, new long[]{BlockPos.asLong(0, 80, 0)});
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // Far chunk.
-        assertTrue(eligibility.select(work, 1, 1).isEmpty()); // New chunk.
-        assertEquals(a, eligibility.select(work, 1, 1).orElseThrow().position(0));
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // Far chunk.
+        assertTrue(eligibility.select(work, 1, 2).isEmpty()); // New chunk.
+        assertEquals(a, eligibility.select(work, 1, 2).orElseThrow().position(0));
     }
 
-    @Test void configuredClaimLimitAndOutstandingClaimPreventAdditionalSelection() {
+    @Test void configuredClaimLimitPreservesIndependentOutstandingSelection() {
         work.admit(owner, new long[]{a, b, BlockPos.asLong(2, 0, 0), BlockPos.asLong(3, 0, 0)});
         trackers = List.of(player(0.5, 0.5, 0.5));
         var claim = eligibility.select(work, 1, 100).orElseThrow();
@@ -326,27 +326,29 @@ class MinecraftProximityRevelationEligibilityTest {
         assertEquals(1, work.pendingSize());
         assertEquals(4, work.retainedSize());
         clearInvocations(tracking, cache);
-        assertTrue(eligibility.select(work, 100, 100).isEmpty());
-        verifyNoInteractions(tracking, cache);
+        var independent = eligibility.select(work, 100, 100).orElseThrow();
+        assertEquals(BlockPos.asLong(3, 0, 0), independent.position(0));
+        assertEquals(4, work.retainedSize());
         work.complete(claim, true);
-        assertEquals(BlockPos.asLong(3, 0, 0), eligibility.select(work, 1, 100).orElseThrow().position(0));
+        assertEquals(1, work.retainedSize());
+        assertEquals(COMPLETED, work.complete(independent, true));
     }
 
     @Test void successPreservesNewerArrivalsAndFailureRestoresWithoutCapacityExpansion() {
         trackers = List.of(player(0.5, 0.5, 0.5));
         var bounded = new MinecraftPendingRevelationWork(level, 2, 2, 2);
         bounded.admit(owner, new long[]{a});
-        var old = eligibility.select(bounded, 1, 1).orElseThrow();
+        var old = eligibility.select(bounded, 1, 2).orElseThrow();
         assertArrayEquals(new MinecraftPendingRevelationWork.Admission[]{ADDED, CAPACITY_EXHAUSTED},
                 bounded.admit(owner, new long[]{a, b}));
         assertEquals(COMPLETED, bounded.complete(old, true));
         assertEquals(1, bounded.pendingSize());
-        var newer = eligibility.select(bounded, 1, 1).orElseThrow();
+        var newer = eligibility.select(bounded, 1, 2).orElseThrow();
         bounded.admit(owner, new long[]{a});
         assertEquals(RESTORED, bounded.complete(newer, false));
         assertEquals(1, bounded.retainedSize());
         assertEquals(STALE, bounded.complete(old, true));
-        assertEquals(a, eligibility.select(bounded, 1, 1).orElseThrow().position(0));
+        assertEquals(a, eligibility.select(bounded, 1, 2).orElseThrow().position(0));
     }
 
     @Test void eligibilityFailureCannotLoseAlreadySelectedPositions() {
@@ -354,11 +356,11 @@ class MinecraftProximityRevelationEligibilityTest {
         work.admit(owner, new long[]{a, b});
         var failure = new IllegalStateException("current player lookup failed");
         doThrow(failure).when(eligibility).nearCandidate(eq(level), anyList(), eq(b));
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 2)));
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 3)));
         assertEquals(2, work.pendingSize());
         assertEquals(2, work.retainedSize());
         doCallRealMethod().when(eligibility).nearCandidate(eq(level), anyList(), eq(b));
-        var claim = eligibility.select(work, 1, 2).orElseThrow();
+        var claim = eligibility.select(work, 1, 3).orElseThrow();
         assertEquals(2, claim.size());
         assertEquals(Set.of(a, b), Set.of(claim.position(0), claim.position(1)));
     }
@@ -370,51 +372,51 @@ class MinecraftProximityRevelationEligibilityTest {
         work.admit(next, new long[]{near});
         trackers = List.of(player(0.5, 0.5, 0.5));
         when(owner.getFullStatus()).thenReturn(FullChunkStatus.INACCESSIBLE);
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         verifyNoInteractions(tracking);
-        assertEquals(2, work.pendingSize());
-        var claim = eligibility.select(work, 1, 1).orElseThrow();
+        assertEquals(1, work.pendingSize());
+        var claim = eligibility.select(work, 1, 2).orElseThrow();
         assertEquals(near, claim.position(0));
         work.complete(claim, true);
         var replacement = chunk(0, 0);
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         assertEquals(0, work.retainedSize());
         work.admit(replacement, new long[]{b});
-        assertEquals(b, eligibility.select(work, 1, 1).orElseThrow().position(0));
+        assertEquals(b, eligibility.select(work, 1, 2).orElseThrow().position(0));
         assertFalse(work.removeChunk(owner));
     }
 
-    @Test void missingChunkDoesNotTriggerTrackingLookupOrDiscardWork() {
+    @Test void missingChunkDiscardsObsoleteWorkWithoutTrackingLookup() {
         work.admit(owner, new long[]{a});
         when(cache.getChunkNow(0, 0)).thenReturn(null);
-        assertTrue(eligibility.select(work, 1, 1).isEmpty());
+        assertTrue(eligibility.select(work, 1, 2).isEmpty());
         verifyNoInteractions(tracking);
-        assertEquals(1, work.pendingSize());
+        assertEquals(0, work.pendingSize());
     }
 
     @Test void ownershipReplacementAndCloseInvalidateEligibleClaims() {
         work.admit(owner, new long[]{a});
         trackers = List.of(player(0.5, 0.5, 0.5));
-        var old = eligibility.select(work, 1, 1).orElseThrow();
+        var old = eligibility.select(work, 1, 2).orElseThrow();
         var replacement = chunk(0, 0);
         work.admit(replacement, new long[]{b});
         assertEquals(STALE, work.complete(old, false));
-        var current = eligibility.select(work, 1, 1).orElseThrow();
+        var current = eligibility.select(work, 1, 2).orElseThrow();
         work.close();
         assertEquals(STALE, work.complete(current, true));
-        assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 1));
+        assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 2));
     }
 
     @Test void structuralOwnershipAndThreadFailuresRejectBeforeTracking() {
         work.admit(owner, new long[]{a});
         when(server.isSameThread()).thenReturn(false);
-        assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 1));
+        assertThrows(IllegalStateException.class, () -> eligibility.select(work, 1, 2));
         when(server.isSameThread()).thenReturn(true);
         when(owner.getLevel()).thenReturn(mock(ServerLevel.class));
-        assertThrows(IllegalArgumentException.class, () -> eligibility.select(work, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> eligibility.select(work, 1, 2));
         when(owner.getLevel()).thenReturn(level);
         when(owner.getPos()).thenReturn(new ChunkPos(1, 0));
-        assertThrows(IllegalArgumentException.class, () -> eligibility.select(work, 1, 1));
+        assertThrows(IllegalArgumentException.class, () -> eligibility.select(work, 1, 2));
         assertEquals(1, work.pendingSize());
         verifyNoInteractions(tracking);
     }

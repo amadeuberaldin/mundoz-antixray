@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Disconnected current-position eligibility, never exposure evidence or recipient selection. */
+/** Current-position eligibility, never exposure evidence or recipient selection. */
 public final class MinecraftProximityRevelationEligibility {
-    private static final double RADIUS_SQUARED = 20.0 * 20.0;
+    private static final double RADIUS_SQUARED = MinecraftRevelationLimits.RADIUS_SQUARED;
 
     /**
      * One servicing turn; no registration, terrain reads or new candidate admission.

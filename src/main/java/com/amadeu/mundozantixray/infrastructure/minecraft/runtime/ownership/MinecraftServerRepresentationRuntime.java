@@ -1,5 +1,7 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership;
 
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftStatelessRevelationRuntime;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,9 +21,24 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
     private final List<MinecraftServerLevelRepresentationRuntime> failedLevelRuntimes =
             new ArrayList<>();
     private State state = State.ACTIVE;
+    private MinecraftStatelessRevelationRuntime revelation;
 
     public MinecraftServerRepresentationRuntime(MinecraftServer server) {
         this.server = Objects.requireNonNull(server, "server");
+    }
+
+    public MinecraftStatelessRevelationRuntime existingRevelation() { requireServerThread(); return revelation; }
+
+    public MinecraftStatelessRevelationRuntime revelation() {
+        requireServerThread();
+        requireActive();
+        if (!(server instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()
+                || access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null) != this) {
+            throw new IllegalStateException("Stateless revelation requires exact V2 authority");
+        }
+        if (revelation == null) revelation = new MinecraftStatelessRevelationRuntime(this);
+        return revelation;
     }
 
     public MinecraftServer server() {
@@ -80,6 +97,7 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         if (runtime == null) {
             throw new IllegalStateException("ServerLevel is not registered");
         }
+        if (revelation != null) revelation.removeLevel(level);
         runtime.close();
         retainFailedLevel(runtime);
     }
@@ -109,6 +127,7 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
             return;
         }
         state = State.FAILED;
+        if (revelation != null) revelation.close();
         for (MinecraftServerLevelRepresentationRuntime runtime : levelRuntimes.values()) {
             runtime.fail();
             retainFailedLevel(runtime);
@@ -122,6 +141,7 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
             return;
         }
 
+        if (revelation != null) revelation.close();
         boolean cleanupComplete = failedLevelRuntimes.isEmpty();
         for (MinecraftServerLevelRepresentationRuntime runtime
                 : levelRuntimes.values()) {

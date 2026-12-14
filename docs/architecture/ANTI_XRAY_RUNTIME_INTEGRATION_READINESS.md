@@ -1,5 +1,44 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A4.3 — operational path connected, activation still blocked
+
+Mutation admission, protected-candidate filtering, shared pending reservations, current
+tracking/proximity eligibility, fresh evaluation/positional delivery and lifecycle cleanup
+are now connected under existing V2 authority. Production authority is still default-false;
+V1 remains active. No operational pending runtime is allocated for dormant V2, and no
+activation setter or external configuration was introduced.
+
+Approved experimental limits are centralized in MinecraftRevelationLimits. Server-wide
+8192 capacity, 256 examinations, 64 evaluation slots and 256 status checks are shared across
+all levels; the 4096 level and 512 chunk limits include claims and retries. Group rejection
+counts as examination. Pending candidates do not expire by age. Failed/partial deliveries
+receive at most one fresh retry; callback absence expires at 40 ticks. Deadline processing
+uses only due entries and is bounded by 64 starts per tick, with the 8192 reservation bound
+covering skipped tick observations. Native player enumeration/fanout is not constant-time.
+
+Completion distinguishes conclusive non-protection/enclosure, known exposure with completed
+local writes, insufficient evidence, absent recipients, obsolete ownership and failed output.
+Mixed batches settle individual candidates; unresolved candidates and newer arrivals remain
+independent. No-recipient handoff avoidance does not consume a retry. Old attempts are
+cancelled before retry/cleanup, so late callbacks cannot settle newer work. Aggregate counters
+record capacity rejection and failed/timed-out attempts without per-ore logging. No recovery
+scan, automatic chunk transmission or persistent retry/discovery database is present.
+
+A4.4 must still address the legacy dependencies deliberately: baseline inventory/binding and
+occurrence acquisition used by ordinary-update accounting and corrections; output readiness,
+section snapshots and repeated freshness/ABA checks; and VISIBLE_ONLY or any non-NONE
+correction summary selecting authoritative whole-chunk output. Those sends can disclose
+unrelated hidden ores, including on ordinary initial sends/resends, and remain an activation
+blocker. Stateless revelation adds no dependency on disclosure history or legacy terminal
+correction delivery. Controlled multiplayer/Xray and eventual comparative performance testing
+remain necessary before production activation; the numeric limits are not measured optima.
+
+Operational transport callbacks record counts only; they do not schedule server-side
+finalization tasks. The runtime's 256 status-check allowance includes immediate checks
+of newly created attempts as well as existing attempts. Deadline checks are separately
+bounded as described above. Standalone delivery retains its previous callback-dispatch
+contract for existing consumers and tests.
+
 ## Checkpoint A4.2 — admission integrated only through an explicit opt-in boundary
 
 The coordinator now offers `observeSectionWriteAndAdmit` with an explicitly supplied

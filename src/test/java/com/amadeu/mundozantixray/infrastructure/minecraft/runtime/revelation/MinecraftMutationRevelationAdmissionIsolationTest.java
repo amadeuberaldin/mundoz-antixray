@@ -28,13 +28,14 @@ class MinecraftMutationRevelationAdmissionIsolationTest {
                         if (!(instruction instanceof MethodInsnNode call)) continue;
                         assertFalse(call.name.equals("observeSectionWriteAndAdmit"), node.name);
                         if (call.owner.equals(admission)) {
-                            assertEquals(coordinator, node.name);
-                            assertEquals("admit", call.name);
+                            assertTrue(node.name.equals(coordinator)
+                                    || node.name.startsWith(prefix + "revelation/MinecraftStatelessRevelationRuntime"));
+                            assertTrue(Set.of("admit", "<init>").contains(call.name));
                             admissionCalls++;
                         }
                         if (!node.name.startsWith(admission)) continue;
-                        assertFalse(Set.of("getChunk", "getChunkFuture", "getBlockState", "getSections", "getPlayers",
-                                "send", "evaluate", "evaluateEvidence", "claim", "claimEligible", "addTicket", "execute",
+                        assertFalse(Set.of("getChunk", "getChunkFuture", "getPlayers",
+                                "send", "evaluateEvidence", "claim", "claimEligible", "addTicket", "execute",
                                 "managedBlock", "join", "prepare", "setBlock", "setBlockState").contains(call.name), call.name);
                         assertFalse(call.owner.startsWith("net/minecraft/network/"));
                     }
@@ -42,6 +43,6 @@ class MinecraftMutationRevelationAdmissionIsolationTest {
             }
         }
         assertEquals(1, entryDefinitions);
-        assertEquals(1, admissionCalls);
+        assertEquals(3, admissionCalls);
     }
 }

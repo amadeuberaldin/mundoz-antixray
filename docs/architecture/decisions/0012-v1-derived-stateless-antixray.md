@@ -265,3 +265,38 @@ tracking exit/disconnect; new work during delivery; failed/stale callbacks; fini
 work and queue capacity; no idle scans; V1 pass-through and default V2 dormancy.
 Minecraft 26.2 state/fluid and Mixin contracts require verification before runtime
 implementation. Real-server tests must include glass-based Nether mining.
+
+## A4.3 operational decisions
+
+The owner approves protected-ore-only admission: after a relevant, non-piston authoritative
+storage transition, inspect at most six current face neighbors through non-loading access
+and admit only protected ores. Preserve ordinary changed-position updates and native mutation
+bookkeeping. No new automatic synchronization of silent writes or delta obfuscation is added.
+Direct piston movement/finalization exclusion follows A3.5b; indirect consequences remain
+eligible. Pending work exists only for exact loaded, valid chunk ownership, with no age expiry,
+ore index, recipient discovery history or historical exposure evidence.
+
+Centralized initial experimental limits are 8192 pending/claimed/retry positions per server,
+4096 per level and 512 per chunk; 256 examinations and 64 evaluations per server tick;
+256 attempt-status checks per tick; inclusive 20-block 3D eligibility; at most two delivery
+attempts and a 40-server-tick attempt timeout. These are approved limits, not measured optima.
+Coarse group rejection counts toward examination. Deadline enforcement is independent of
+status polling and bounded by admitted/claimed work. Capacity exhaustion rejects new positions
+explicitly, preserves older reservations and increments aggregate accounting; it does not
+trigger eviction, overflow storage, scans or authoritative chunk refresh.
+
+Known non-protection/enclosure completes a candidate; known exposing evidence permits delivery
+to all applicable native tracking recipients. No eligible nearby player retains work.
+Insufficient evidence retains work while ownership is valid, with fair bounded servicing.
+No recipients before handoff consumes no delivery attempt. Partial handoff or delivery failure
+consumes an attempt; one fresh retry is permitted, and a second failure discards that failed
+work. Missing callbacks time out the attempt, never the candidate by age. Exact obsolete
+ownership discards associated work. Independent claims preserve newer arrivals; late callbacks
+cannot affect another claim. This explicitly supersedes older unresolved overload/retry and
+lossless-outstanding-work language where it conflicts with these bounded policies.
+
+Initial missing-neighbor preservation and known non-exposing world-height boundary treatment
+remain as approved in A2.2c.2; dynamic revelation still requires known exposing evidence.
+There is no periodic terrain scanning or historical reconstruction. V1 remains the active
+default, V2 remains default-false, and the retained legacy authoritative correction bypass is
+an activation blocker rather than the intended final stateless recovery policy.

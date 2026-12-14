@@ -495,6 +495,11 @@ class LevelChunkMutationIntegrationTest {
         when(f.level.getHeight()).thenReturn(384);
         when(f.chunk.getMinY()).thenReturn(-64);
         when(f.chunk.getHeight()).thenReturn(384);
+        var section = mock(LevelChunkSection.class);
+        when(section.getBlockState(anyInt(), anyInt(), anyInt())).thenReturn(OLD);
+        var sections = new LevelChunkSection[24];
+        java.util.Arrays.fill(sections, section);
+        when(f.chunk.getSections()).thenReturn(sections);
         return new MinecraftPendingRevelationWork(f.level, 32, 6, 6);
     }
 

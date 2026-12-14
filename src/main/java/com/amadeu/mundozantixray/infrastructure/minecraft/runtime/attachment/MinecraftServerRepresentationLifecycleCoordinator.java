@@ -6,6 +6,9 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.Mine
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import net.minecraft.server.level.FullChunkStatus;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.slf4j.Logger;
@@ -37,6 +40,10 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
         ServerLifecycleEvents.SERVER_STOPPING.register(coordinator::onServerStopping);
         ServerLifecycleEvents.SERVER_STOPPED.register(coordinator::onServerStopped);
         ServerTickEvents.END_SERVER_TICK.register(coordinator::onEndServerTick);
+        ServerChunkEvents.CHUNK_UNLOAD.register(coordinator::onChunkUnavailable);
+        ServerChunkEvents.FULL_CHUNK_STATUS_CHANGE.register((level, chunk, oldStatus, newStatus) -> {
+            if (!newStatus.isOrAfter(FullChunkStatus.FULL)) coordinator.onChunkUnavailable(level, chunk);
+        });
         registered = true;
     }
 
@@ -64,11 +71,22 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
             driver = new MinecraftCorrectionTickDriver(root);
             correctionDrivers.put(server, driver);
         }
-        try { driver.tick(); }
+        try {
+            driver.tick();
+            var revelation = root.existingRevelation();
+            if (revelation != null) revelation.tick();
+        }
         finally {
             if (access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null) != root
                     || root.state() != MinecraftServerRepresentationRuntime.State.ACTIVE) closeDriver(server);
         }
+    }
+
+    public void onChunkUnavailable(ServerLevel level, LevelChunk chunk) {
+        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()) return;
+        var root = access.mundozAntiXray$representationRuntimeAttachment().snapshot().diagnosticRoot().orElse(null);
+        if (root != null && root.existingRevelation() != null) root.existingRevelation().removeChunk(level, chunk);
     }
 
     private void closeDriver(MinecraftServer server) {

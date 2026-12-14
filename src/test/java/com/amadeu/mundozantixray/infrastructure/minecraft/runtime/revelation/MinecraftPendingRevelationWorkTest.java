@@ -149,9 +149,12 @@ class MinecraftPendingRevelationWorkTest {
         assertEquals(1, first.size());
         assertEquals(8, work.retainedSize());
         assertEquals(7, work.pendingSize());
-        assertTrue(work.claim(owner, 0, 2).isEmpty());
+        var independent = work.claim(owner, 0, 2).orElseThrow();
+        assertEquals(positions[1], independent.position(0));
+        assertEquals(positions[2], independent.position(1));
+        work.complete(independent, true);
         work.complete(first, true);
-        int visited = 1;
+        int visited = 3;
         while (work.hasPending(key, 0)) {
             var claim = work.claim(owner, 0, Integer.MAX_VALUE).orElseThrow();
             assertTrue(claim.size() <= 3);
@@ -399,4 +402,37 @@ class MinecraftPendingRevelationWorkTest {
         assertEquals(1, work.retainedSize());
         assertEquals(RESTORED, work.complete(claim, false));
     }
+    @Test void sharedServerLevelAndChunkReservationsIncludeIndependentClaimsAndReleaseExactly() {
+        var shared = new MinecraftPendingRevelationWork.Capacity(5);
+        var first = new MinecraftPendingRevelationWork(level, 3, 6, 3, 2, shared, ignored -> { });
+        var other = chunk(0, 2);
+        long d=BlockPos.asLong(0,0,32), e=BlockPos.asLong(1,0,32);
+        assertArrayEquals(new MinecraftPendingRevelationWork.Admission[]{ADDED,ADDED,CAPACITY_EXHAUSTED},
+                first.admit(owner,new long[]{a,b,c})); // per-chunk
+        var old=first.claim(owner,0,1).orElseThrow();
+        assertEquals(CAPACITY_EXHAUSTED,first.admit(owner,new long[]{a})[0]); // claimed reservation
+        assertArrayEquals(new MinecraftPendingRevelationWork.Admission[]{ADDED,CAPACITY_EXHAUSTED},
+                first.admit(other,new long[]{d,e})); // per-level
+        var second = new MinecraftPendingRevelationWork(level,3,6,3,2,shared,ignored -> { });
+        assertArrayEquals(new MinecraftPendingRevelationWork.Admission[]{ADDED,ADDED},second.admit(owner,new long[]{a,b}));
+        assertEquals(CAPACITY_EXHAUSTED,second.admit(other,new long[]{d})[0]); // server-wide
+        assertEquals(5,shared.used); assertEquals(4,shared.rejected);
+        assertEquals(COMPLETED,first.complete(old,true)); assertEquals(4,shared.used);
+        assertEquals(ADDED,second.admit(other,new long[]{d})[0]);
+        first.close(); second.close(); assertEquals(0,shared.used);
+    }
+
+    @Test void selectiveSettlementPreservesNewerWorkAndOtherClaims() {
+        var work=work(8); work.admit(owner,new long[]{a,b});
+        var first=work.claim(owner,0,2).orElseThrow();
+        work.admit(owner,new long[]{a,c});
+        var newer=work.claim(owner,0,2).orElseThrow();
+        work.settle(first,new boolean[]{true,false});
+        assertEquals(3,work.retainedSize()); assertEquals(0,work.pendingSize());
+        assertFalse(first.unsettled(0)); assertTrue(first.unsettled(1));
+        assertEquals(RESTORED,work.complete(first,false));
+        assertEquals(1,work.pendingSize()); assertEquals(COMPLETED,work.complete(newer,true));
+        assertEquals(1,work.retainedSize()); assertEquals(STALE,work.complete(first,true));
+    }
+
 }

@@ -12,15 +12,16 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 
 /**
- * Disconnected, server-thread pending evaluations for one exact level. No world facts,
+ * Server-thread pending evaluations for one exact level. No world facts,
  * recipient history, scheduler or delivery authorization. Lifecycle callers must remove
  * unloaded chunks and close on level removal/shutdown; no hooks are registered here.
  */
 public final class MinecraftPendingRevelationWork implements AutoCloseable {
-    public enum Admission { ADDED, DUPLICATE, CAPACITY_EXHAUSTED, UNAVAILABLE, STALE_OWNER }
+    public enum Admission { ADDED, DUPLICATE, CAPACITY_EXHAUSTED, UNAVAILABLE, STALE_OWNER, NOT_PROTECTED }
     public enum Completion { COMPLETED, RESTORED, STALE }
 
     private final ServerLevel level;
@@ -28,15 +29,34 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     private final int capacity, admissionLimit, claimLimit, minY, height;
     private final Long2ObjectLinkedOpenHashMap<ChunkWork> chunks = new Long2ObjectLinkedOpenHashMap<>();
     private int retained;
-    private Claim active;
+    private int claimed;
+    private final Capacity shared;
+    private final int chunkLimit;
+    private final java.util.function.Consumer<LevelChunk> discarded;
+
+    /** One server's reservation counter; no candidate storage or recovery policy. */
+    static final class Capacity {
+        final int limit;
+        int used;
+        long rejected;
+        Capacity(int limit) { this.limit = limit; }
+    }
     private boolean closed;
 
     /** Limits are supplied by the caller, not production defaults; zero capacity disables admission. */
     public MinecraftPendingRevelationWork(ServerLevel level, int capacity, int admissionLimit, int claimLimit) {
+        this(level, capacity, admissionLimit, claimLimit, Integer.MAX_VALUE, new Capacity(capacity), ignored -> { });
+    }
+
+    MinecraftPendingRevelationWork(ServerLevel level, int capacity, int admissionLimit, int claimLimit,
+            int chunkLimit, Capacity shared, java.util.function.Consumer<LevelChunk> discarded) {
+        this.discarded = Objects.requireNonNull(discarded);
+        this.shared = Objects.requireNonNull(shared);
+        this.chunkLimit = chunkLimit;
         this.level = Objects.requireNonNull(level, "level");
         server = Objects.requireNonNull(level.getServer(), "server");
         requireThread();
-        if (capacity < 0 || admissionLimit <= 0 || claimLimit <= 0) {
+        if (capacity < 0 || admissionLimit <= 0 || claimLimit <= 0 || chunkLimit <= 0 || shared.limit < 0) {
             throw new IllegalArgumentException("Invalid pending-work limits");
         }
         minY = level.getMinY();
@@ -84,7 +104,9 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
             var pending = work == null ? null : work.sections.get(sectionY);
             if (pending != null && pending.contains(position)) {
                 outcomes[i] = Admission.DUPLICATE;
-            } else if (retained == capacity) {
+            } else if (retained == capacity || shared.used == shared.limit
+                    || (work != null && work.retained == chunkLimit)) {
+                shared.rejected++;
                 outcomes[i] = Admission.CAPACITY_EXHAUSTED;
             } else {
                 if (work == null) {
@@ -96,7 +118,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
                     work.sections.put(sectionY, pending);
                 }
                 pending.add(position);
-                retained++;
+                adjust(1);
                 work.retained++;
                 outcomes[i] = Admission.ADDED;
             }
@@ -118,7 +140,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     /**
      * Claims only the requested existing section in current pending order (initially
      * insertion order), with no membership scan. At most min(visitBudget, claimLimit)
-     * positions move to one private primitive
+     * positions move to an independent private primitive
      * array. Claimed entries remain charged to capacity. No iterator escapes this call.
      */
     public Optional<Claim> claim(LevelChunk owner, int sectionY, int visitBudget) {
@@ -128,7 +150,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
                 || (long) sectionY >= ((long) minY + height) / 16) {
             throw new IllegalArgumentException("Invalid claim budget/section");
         }
-        if (active != null || visitBudget == 0) return Optional.empty();
+        if (visitBudget == 0) return Optional.empty();
         if (availability(owner) != null) return Optional.empty();
         var work = chunks.get(key);
         if (work == null) return Optional.empty();
@@ -142,8 +164,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
         long[] positions = new long[count];
         for (int i = 0; i < count; i++) positions[i] = pending.removeFirstLong();
         if (pending.isEmpty()) work.sections.remove(sectionY);
-        active = new Claim(owner, key, sectionY, positions);
-        return Optional.of(active);
+        return Optional.of(newClaim(work, key, sectionY, positions));
     }
 
     /**
@@ -154,47 +175,80 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
      */
     Optional<Claim> claimEligible(MinecraftProximityRevelationEligibility eligibility,
             int groupBudget, int candidateBudget) {
+        return Optional.ofNullable(select(eligibility, groupBudget, candidateBudget, claimLimit).claim());
+    }
+
+    record Selection(Claim claim, int examined) { }
+
+    Selection select(MinecraftProximityRevelationEligibility eligibility, int groupBudget,
+            int examinationBudget, int selectionLimit) {
         requireOpen();
-        if (groupBudget < 0 || candidateBudget < 0) throw new IllegalArgumentException("Negative eligibility budget");
-        if (retained == 0 || active != null || groupBudget == 0 || candidateBudget == 0) return Optional.empty();
+        if (groupBudget < 0 || examinationBudget < 0 || selectionLimit < 0) throw new IllegalArgumentException("Negative budget");
+        int examined = 0;
         int turns = Math.min(groupBudget, chunks.size());
-        for (int turn = 0; turn < turns && candidateBudget > 0; turn++) {
+        for (int turn = 0; turn < turns && examined < examinationBudget && selectionLimit > 0; turn++) {
             long key = chunks.firstLongKey();
             var work = chunks.getAndMoveToLast(key);
+            examined++; // Every visited group, including unavailable/claimed-only groups, is bounded.
             if (validateOwner(work.owner) != key) throw new IllegalArgumentException("Pending chunk coordinates changed");
             Admission unavailable = availability(work.owner);
-            if (unavailable == Admission.STALE_OWNER) {
-                discard(key, work);
-                continue;
-            }
-            if (unavailable != null) continue;
+            if (unavailable != null) { discard(key, work); continue; }
+            if (work.sections.isEmpty()) continue;
             int sectionY = work.sections.firstIntKey();
             var pending = work.sections.getAndMoveToLast(sectionY);
             var players = eligibility.trackers(level, work.owner.getPos());
             if (!eligibility.nearSection(level, players, work.owner.getPos(), sectionY)) continue;
-
-            int visits = Math.min(pending.size(), candidateBudget);
-            int maximumClaim = Math.min(visits, claimLimit);
+            int visits = Math.min(pending.size(), examinationBudget - examined);
+            int maximumClaim = Math.min(visits, Math.min(claimLimit, selectionLimit));
             long[] selected = null;
-            int selectedCount = 0;
-            for (int i = 0; i < visits && selectedCount < maximumClaim; i++) {
+            int count = 0;
+            for (int i = 0; i < visits && count < maximumClaim; i++) {
                 long position = pending.firstLong();
-                candidateBudget--; // Rejected candidates consume the same examination budget.
+                examined++;
                 if (eligibility.nearCandidate(level, players, position)) {
                     if (selected == null) selected = new long[maximumClaim];
-                    selected[selectedCount++] = position;
+                    selected[count++] = position;
                 }
                 pending.addAndMoveToLast(position);
             }
-            if (selectedCount == 0) continue;
-            long[] positions = selectedCount == selected.length ? selected : Arrays.copyOf(selected, selectedCount);
-            var claim = new Claim(work.owner, key, sectionY, positions);
+            if (count == 0) continue;
+            long[] positions = count == selected.length ? selected : Arrays.copyOf(selected, count);
             for (long position : positions) pending.remove(position);
             if (pending.isEmpty()) work.sections.remove(sectionY);
-            active = claim;
-            return Optional.of(claim);
+            return new Selection(newClaim(work, key, sectionY, positions), examined);
         }
-        return Optional.empty();
+        return new Selection(null, examined);
+    }
+
+    private Claim newClaim(ChunkWork work, long key, int sectionY, long[] positions) {
+        var claim = new Claim(work.owner, key, sectionY, positions);
+        work.claims.add(claim);
+        claimed += positions.length;
+        return claim;
+    }
+
+    boolean current(Claim claim) {
+        requireThread();
+        var work = chunks.get(claim.chunkKey);
+        return !closed && claim.active() && work != null && work.claims.contains(claim)
+                && availability(claim.owner) == null;
+    }
+
+    /** Selective terminal settlement; newer pending/claimed arrivals are untouched. */
+    void settle(Claim claim, boolean[] finished) {
+        requireThread();
+        var work = chunks.get(claim.chunkKey);
+        if (closed || work == null || !work.claims.contains(claim)) return;
+        if (finished.length != claim.size()) throw new IllegalArgumentException("Settlement length");
+        for (int i = 0; i < finished.length; i++) if (finished[i] && !claim.settled[i]) {
+            claim.settled[i] = true;
+            claim.remaining--;
+            claimed--;
+            work.retained--;
+            adjust(-1);
+        }
+        if (claim.remaining == 0) { work.claims.remove(claim); claim.release(); }
+        if (work.retained == 0) chunks.remove(claim.chunkKey);
     }
 
     /**
@@ -205,35 +259,25 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
      */
     public Completion complete(Claim claim, boolean successful) {
         requireThread();
-        Objects.requireNonNull(claim, "claim");
-        if (closed || active != claim) return Completion.STALE;
+        Objects.requireNonNull(claim);
         var work = chunks.get(claim.chunkKey);
+        if (closed || work == null || !work.claims.contains(claim)) return Completion.STALE;
         Admission unavailable = availability(claim.owner);
-        if (unavailable == Admission.STALE_OWNER) {
-            discard(claim.chunkKey, work);
-            return Completion.STALE;
-        }
+        if (unavailable == Admission.STALE_OWNER) { discard(claim.chunkKey, work); return Completion.STALE; }
         if (successful && unavailable == null) {
-            retained -= claim.positions.length;
-            work.retained -= claim.positions.length;
-        } else {
-            var pending = work.sections.get(claim.sectionY);
-            if (pending == null) {
-                pending = new LongLinkedOpenHashSet(2);
-                work.sections.put(claim.sectionY, pending);
-            }
-            for (long position : claim.positions) {
-                if (!pending.add(position)) {
-                    retained--;
-                    work.retained--;
-                }
-            }
+            boolean[] all = new boolean[claim.size()];
+            Arrays.fill(all, true);
+            settle(claim, all);
+            return Completion.COMPLETED;
         }
-        long key = claim.chunkKey;
-        active = null;
+        var pending = work.sections.computeIfAbsent(claim.sectionY, ignored -> new LongLinkedOpenHashSet(2));
+        for (int i = 0; i < claim.size(); i++) if (!claim.settled[i]) {
+            if (!pending.add(claim.position(i))) { adjust(-1); work.retained--; }
+        }
+        claimed -= claim.remaining;
+        work.claims.remove(claim);
         claim.release();
-        if (work.retained == 0) chunks.remove(key);
-        return successful && unavailable == null ? Completion.COMPLETED : Completion.RESTORED;
+        return Completion.RESTORED;
     }
 
     /** Exact-owner cleanup: a late old-chunk notification cannot remove replacement work. */
@@ -247,27 +291,27 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     }
 
     public int retainedSize() { requireThread(); return retained; }
-    public int pendingSize() { requireThread(); return retained - (active == null ? 0 : active.size()); }
+    public int pendingSize() { requireThread(); return retained - claimed; }
     public int chunkCount() { requireThread(); return chunks.size(); }
 
     /** Idempotent level-removal/shutdown boundary; future admission is rejected. */
     @Override public void close() {
         requireThread();
         closed = true;
-        if (active != null) active.release();
-        active = null;
+        for (var work : chunks.values()) for (var claim : work.claims) claim.release();
         chunks.clear();
-        retained = 0;
+        adjust(-retained);
+        claimed = 0;
     }
 
     private void discard(long key, ChunkWork work) {
-        if (active != null && active.owner == work.owner) {
-            active.release();
-            active = null;
-        }
-        retained -= work.retained;
+        discarded.accept(work.owner);
+        for (var claim : work.claims) { claimed -= claim.remaining; claim.release(); }
+        adjust(-work.retained);
         chunks.remove(key);
     }
+
+    private void adjust(int delta) { retained += delta; shared.used += delta; }
 
     private long validateOwner(LevelChunk owner) {
         Objects.requireNonNull(owner, "owner");
@@ -302,6 +346,7 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
     private static final class ChunkWork {
         final LevelChunk owner;
         final Int2ObjectLinkedOpenHashMap<LongLinkedOpenHashSet> sections = new Int2ObjectLinkedOpenHashMap<>(2);
+        final LinkedHashSet<Claim> claims = new LinkedHashSet<>();
         int retained;
         ChunkWork(LevelChunk owner) { this.owner = owner; }
     }
@@ -312,17 +357,25 @@ public final class MinecraftPendingRevelationWork implements AutoCloseable {
         private final long chunkKey;
         private final int sectionY;
         private long[] positions;
+        private boolean[] settled;
+        private int remaining;
         private Claim(LevelChunk owner, long chunkKey, int sectionY, long[] positions) {
             this.owner = owner;
             this.chunkKey = chunkKey;
             this.sectionY = sectionY;
             this.positions = positions;
+            this.settled = new boolean[positions.length];
+            this.remaining = positions.length;
         }
+        boolean active() { return positions != null; }
+        boolean unsettled(int index) { requireActive(); return !settled[index]; }
+        LevelChunk owner() { requireActive(); return owner; }
+        int sectionY() { return sectionY; }
         public int size() { requireActive(); return positions.length; }
         public long position(int index) { requireActive(); return positions[index]; }
         private void requireActive() {
             if (positions == null) throw new IllegalStateException("Claim ownership has ended");
         }
-        private void release() { owner = null; positions = null; }
+        private void release() { owner = null; positions = null; settled = null; remaining = 0; }
     }
 }

@@ -2,6 +2,12 @@ package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation;
 
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftExposureBlockClassifier;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftAuthoritativeAdjacencyAccess;
+import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.BlockIdentityMapper;
+import com.amadeu.mundozantixray.application.protection.ProtectionEvaluationService;
+import com.amadeu.mundozantixray.domain.protection.DefaultProtectionPolicy;
+import com.amadeu.mundozantixray.domain.protection.DefaultBlockProtectionRule;
+import com.amadeu.mundozantixray.domain.model.ProtectionDecision;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.FullChunkStatus;
@@ -12,9 +18,11 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** Opt-in admission only. No owner registration, servicing, terrain reads or output. */
+/** Protected-candidate admission. No exposure evaluation, servicing or output. */
 public final class MinecraftMutationRevelationAdmission {
     private static final MinecraftExposureBlockClassifier EXPOSURE = new MinecraftExposureBlockClassifier();
+    private static final ProtectionEvaluationService PROTECTION = new ProtectionEvaluationService(
+            new DefaultProtectionPolicy(new DefaultBlockProtectionRule()));
     private final MinecraftPendingRevelationWork pending;
 
     public MinecraftMutationRevelationAdmission(MinecraftPendingRevelationWork pending) {
@@ -44,6 +52,7 @@ public final class MinecraftMutationRevelationAdmission {
             }
             if (level.getChunkSource().getChunkNow(sourcePos.x(), sourcePos.z()) != source
                     || !source.getFullStatus().isOrAfter(FullChunkStatus.FULL)) return Result.STALE_SOURCE;
+            MinecraftAuthoritativeAdjacencyAccess.validateShape(level, source);
             // Six packed dependencies, with no BlockPos objects and no diagonal chunks.
             int x = origin.getX(), y = origin.getY(), z = origin.getZ();
             positions = new long[6];
@@ -68,15 +77,30 @@ public final class MinecraftMutationRevelationAdmission {
                 // Reuse the exact source; resolve each other chunk once. The container
                 // deliberately rechecks live ownership for every bounded admission batch.
                 LevelChunk owner = cx == sourcePos.x() && cz == sourcePos.z() ? source
-                        : level.getChunkSource().getChunkNow(cx, cz);
+                        : MinecraftAuthoritativeAdjacencyAccess.findFullChunk(level, cx, cz);
                 if (owner == null) {
                     Arrays.fill(outcomes, start, end, MinecraftPendingRevelationWork.Admission.UNAVAILABLE);
                 } else {
-                    for (int offset = start; offset < end;) {
-                        int limit = Math.min(end, offset + Math.min(end - offset, pending.admissionLimit()));
-                        long[] batch = offset == 0 && limit == count ? positions : Arrays.copyOfRange(positions, offset, limit);
+                    // Reuse the validated group owner and read each candidate exactly once.
+                    long[] protectedPositions = new long[end - start];
+                    int protectedCount = 0;
+                    for (int i = start; i < end; i++) {
+                        long pos = positions[i];
+                        var section = Objects.requireNonNull(owner.getSections()[(BlockPos.getY(pos) - level.getMinY()) >> 4]);
+                        var identity = BlockIdentityMapper.map(section.getBlockState(
+                                BlockPos.getX(pos) & 15, BlockPos.getY(pos) & 15, BlockPos.getZ(pos) & 15));
+                        if (identity.isPresent() && PROTECTION.evaluate(identity.orElseThrow()) == ProtectionDecision.PROTECTED) {
+                            protectedPositions[protectedCount++] = pos;
+                        } else outcomes[i] = MinecraftPendingRevelationWork.Admission.NOT_PROTECTED;
+                    }
+                    for (int offset = 0; offset < protectedCount;) {
+                        int limit = offset + Math.min(protectedCount - offset, pending.admissionLimit());
+                        long[] batch = offset == 0 && limit == protectedPositions.length ? protectedPositions
+                                : Arrays.copyOfRange(protectedPositions, offset, limit);
                         var admitted = pending.admit(owner, batch);
-                        System.arraycopy(admitted, 0, outcomes, offset, admitted.length);
+                        for (int j = 0; j < batch.length; j++) for (int i = start; i < end; i++) {
+                            if (positions[i] == batch[j]) { outcomes[i] = admitted[j]; break; }
+                        }
                         offset = limit;
                     }
                 }
@@ -112,6 +136,7 @@ public final class MinecraftMutationRevelationAdmission {
             this.failure = failure;
         }
 
+        public static Result failed(RuntimeException failure) { return new Result(Status.FAILED, null, null, failure); }
         public Status status() { return status; }
         public int size() { return positions == null ? 0 : positions.length; }
         public long position(int index) { return positions[Objects.checkIndex(index, size())]; }

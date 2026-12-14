@@ -7,6 +7,7 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.Mine
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerRepresentationRuntime;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.mutation.MinecraftPistonMutationContext;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftMutationRevelationAdmission;
+import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.MinecraftStatelessRevelationRuntime;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.FullChunkStatus;
@@ -63,6 +64,16 @@ public final class MinecraftRepresentationMutationCoordinator {
         return new AdmittedWrite(previous, attempt.result);
     }
 
+    /** Production entry: same native operation/bookkeeping; ownership is created only for relevant admission. */
+    public BlockState observeOperationalSectionWrite(LevelChunk candidate, BlockPos position,
+            BlockState requestedState, Supplier<BlockState> original) {
+        if (!(candidate.getLevel() instanceof ServerLevel level)
+                || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
+                || !access.mundozAntiXray$isV2RepresentationAuthority()) return original.get();
+        boolean piston = MinecraftPistonMutationContext.consume(level, position);
+        return observeSectionWrite(candidate, position, requestedState, original, new AdmissionAttempt(null, piston));
+    }
+
     public record AdmittedWrite(BlockState previousState, MinecraftMutationRevelationAdmission.Result admission) { }
 
     private static final class AdmissionAttempt {
@@ -107,8 +118,11 @@ public final class MinecraftRepresentationMutationCoordinator {
             Result observed = onAuthoritativeBlockTransition(level, candidate, immutablePosition, previousState, requestedState);
             if (attempt != null && (observed == Result.NO_STATE_CHANGE
                     || observed == Result.UNWATCHED || observed == Result.OBSERVED)) {
-                attempt.result = attempt.admission.admit(candidate, immutablePosition,
-                        previousState, requestedState, attempt.piston);
+                attempt.result = attempt.admission == null
+                        ? MinecraftStatelessRevelationRuntime.admitCurrent(candidate, immutablePosition,
+                                previousState, requestedState, attempt.piston)
+                        : attempt.admission.admit(candidate, immutablePosition,
+                                previousState, requestedState, attempt.piston);
             }
         }
         return previousState;

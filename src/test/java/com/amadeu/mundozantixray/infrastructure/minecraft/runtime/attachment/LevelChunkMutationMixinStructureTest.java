@@ -73,7 +73,7 @@ class LevelChunkMutationMixinStructureTest {
         var mixin = read(LevelChunkMutationMixin.class);
         assertTrue(mixin.methods.stream().allMatch(m -> m.tryCatchBlocks.isEmpty()));
         assertEquals(1, mixin.methods.stream().flatMap(m -> calls(m).stream())
-                .filter(c -> c.name.equals("observeSectionWrite")).count());
+                .filter(c -> c.name.equals("observeOperationalSectionWrite")).count());
         var coordinator = read(MinecraftRepresentationMutationCoordinator.class);
         var write = coordinator.methods.stream().filter(m -> m.name.equals("observeSectionWrite") && m.desc.contains("AdmissionAttempt")).findFirst().orElseThrow();
         assertEquals(2, calls(write).stream().filter(c -> c.name.equals("eligibleLevel")).count());

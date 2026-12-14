@@ -144,7 +144,7 @@ public final class MutationMixinTransformationAudit {
         MethodNode wrapper = chunk.methods.stream().filter(m -> m.name.equals(wrappers.getFirst().name))
                 .findFirst().orElseThrow();
         require(calls(wrapper).stream().map(c -> c.name).toList().equals(List.of("getLevel", "getServer",
-                        "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "valueOf", "valueOf", "call", "consume", "observeSectionWrite")),
+                        "mundozAntiXray$isV2RepresentationAuthority", "valueOf", "valueOf", "valueOf", "call", "observeOperationalSectionWrite")),
                 "Wrapper must bypass directly when inactive and delegate only after authority admission");
         require(wrapper.tryCatchBlocks.isEmpty(), "Mixin-specific recovery is forbidden");
         require(chunk.methods.stream().flatMap(m -> calls(m).stream())

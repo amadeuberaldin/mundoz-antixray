@@ -19,7 +19,7 @@ import java.util.Objects;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * Disconnected, chunk-batched evaluation and positional delivery. Native getters,
+ * Chunk-batched evaluation and positional delivery. Native getters,
  * packet construction and handoff must not reenter world mutation or pump tasks.
  * No evidence/packet is retained for a later send; transport callbacks own counts only.
  */
@@ -33,16 +33,27 @@ public final class MinecraftStatelessRevelationDelivery {
 
     /** Handoffs count normally returned send calls; even successful writes do not prove client receipt. */
     public record Outcome(Status status, int requestedTargets, List<TargetEvaluation> evaluations,
-                          int recipients, int handoffs, int successfulWrites, int failedWrites) { }
+                          int recipients, int handoffs, int successfulWrites, int failedWrites, boolean deliveredPositives) { }
 
     private final int positionLimit;
+    private final boolean pollCompletions;
     private final MinecraftLocalRevelationEvaluator evaluator;
 
     public MinecraftStatelessRevelationDelivery(int positionLimit) {
         this(positionLimit, new MinecraftLocalRevelationEvaluator());
     }
 
+    MinecraftStatelessRevelationDelivery(int positionLimit, boolean pollCompletions) {
+        this(positionLimit, new MinecraftLocalRevelationEvaluator(), pollCompletions);
+    }
+
     MinecraftStatelessRevelationDelivery(int positionLimit, MinecraftLocalRevelationEvaluator evaluator) {
+        this(positionLimit, evaluator, false);
+    }
+
+    private MinecraftStatelessRevelationDelivery(int positionLimit, MinecraftLocalRevelationEvaluator evaluator,
+            boolean pollCompletions) {
+        this.pollCompletions = pollCompletions;
         if (positionLimit <= 0) throw new IllegalArgumentException("Invalid delivery position limit");
         this.positionLimit = positionLimit;
         this.evaluator = Objects.requireNonNull(evaluator, "evaluator");
@@ -107,7 +118,7 @@ public final class MinecraftStatelessRevelationDelivery {
         }
         // Overflow rejects before output. Fanout remains proportional to native tracker count.
         int writes = Math.multiplyExact(packets.size(), recipients.size());
-        var attempt = new Attempt(server, level, owner, recipients, positions.size(), evaluations, writes);
+        var attempt = new Attempt(server, level, owner, recipients, positions.size(), evaluations, writes, pollCompletions);
         boolean returned = false;
         try {
             int index = 0;
@@ -170,7 +181,7 @@ public final class MinecraftStatelessRevelationDelivery {
 
     private static Attempt finished(MinecraftServer server, ServerLevel level, LevelChunk owner,
                                     List<Recipient> recipients, int targets, List<TargetEvaluation> evaluations, Status status) {
-        var result = new Attempt(server, level, owner, recipients, targets, evaluations, 0);
+        var result = new Attempt(server, level, owner, recipients, targets, evaluations, 0, false);
         result.finish(status);
         return result;
     }
@@ -182,6 +193,7 @@ public final class MinecraftStatelessRevelationDelivery {
      */
     public static final class Attempt {
         private final MinecraftServer server;
+        private final boolean pollCompletions;
         private ServerLevel level;
         private LevelChunk owner;
         private List<Recipient> recipients;
@@ -193,7 +205,8 @@ public final class MinecraftStatelessRevelationDelivery {
         private Status status = Status.PENDING;
 
         private Attempt(MinecraftServer server, ServerLevel level, LevelChunk owner, List<Recipient> recipients,
-                        int targets, List<TargetEvaluation> evaluations, int writes) {
+                        int targets, List<TargetEvaluation> evaluations, int writes, boolean pollCompletions) {
+            this.pollCompletions = pollCompletions;
             this.server = server;
             this.level = level;
             this.owner = owner;
@@ -207,10 +220,19 @@ public final class MinecraftStatelessRevelationDelivery {
 
         public Outcome outcome() {
             requireThread(server);
+            if (pollCompletions) {
+                boolean ready;
+                synchronized (this) {
+                    ready = status == Status.PENDING && sealed && (remaining == 0 || failedWrites != 0);
+                }
+                if (ready) apply();
+            }
             synchronized (this) {
                 // Rejected callback dispatch is surfaced on the owning thread, without retry infrastructure.
                 if (dispatchFailed && status == Status.PENDING) finish(Status.DELIVERY_FAILED);
-                return new Outcome(status, targetCount, evaluations, recipientCount, handoffs, successfulWrites, failedWrites);
+                return new Outcome(status, targetCount, evaluations, recipientCount, handoffs, successfulWrites, failedWrites,
+                        (status == Status.LOCAL_WRITE_SUCCEEDED || status == Status.INVALIDATED_RESULT)
+                                && sealed && remaining == 0 && failedWrites == 0 && successfulWrites > 0);
             }
         }
 
@@ -234,6 +256,9 @@ public final class MinecraftStatelessRevelationDelivery {
         }
 
         private void publish() {
+            // Operational callbacks only record transport counts. Ownership finalization
+            // occurs in bounded tick polling (or the independently bounded deadline path).
+            if (pollCompletions) return;
             synchronized (this) {
                 if (status != Status.PENDING || !sealed || scheduled || (remaining != 0 && failedWrites == 0)) return;
                 scheduled = true;

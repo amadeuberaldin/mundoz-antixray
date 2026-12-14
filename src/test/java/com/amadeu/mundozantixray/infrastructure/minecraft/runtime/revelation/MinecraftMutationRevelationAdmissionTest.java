@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,7 @@ class MinecraftMutationRevelationAdmissionTest {
     private final ServerLevel level = mock(ServerLevel.class);
     private final ServerChunkCache cache = mock(ServerChunkCache.class);
     private final LevelChunk source;
+    private int candidateReads;
     private final BlockPos origin = new BlockPos(-16, 15, -1);
 
     MinecraftMutationRevelationAdmissionTest() {
@@ -52,6 +54,13 @@ class MinecraftMutationRevelationAdmissionTest {
         when(chunk.getMinY()).thenReturn(-64);
         when(chunk.getHeight()).thenReturn(384);
         when(chunk.getFullStatus()).thenReturn(FullChunkStatus.FULL);
+        var section = mock(LevelChunkSection.class);
+        when(section.getBlockState(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+            candidateReads++; return Blocks.DIAMOND_ORE.defaultBlockState();
+        });
+        var sections = new LevelChunkSection[24];
+        java.util.Arrays.fill(sections, section);
+        when(chunk.getSections()).thenReturn(sections);
         when(cache.getChunkNow(x, z)).thenReturn(chunk);
         return chunk;
     }
@@ -85,7 +94,7 @@ class MinecraftMutationRevelationAdmissionTest {
         verify(cache, times(2)).getChunkNow(-1, 0);
         verifyNoMoreInteractions(cache);
         verify(source, never()).getBlockState(any(BlockPos.class));
-        verify(source, never()).getSections();
+        assertEquals(6, candidateReads);
         verify(level, never()).getBlockState(any(BlockPos.class));
     }
 

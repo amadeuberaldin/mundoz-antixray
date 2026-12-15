@@ -14,7 +14,7 @@ class MinecraftCorrectionTickIsolationTest {
     private static final String DRIVER=PREFIX+"MinecraftCorrectionTickDriver";
     private static final String LIFECYCLE=PREFIX+"MinecraftServerRepresentationLifecycleCoordinator";
 
-    @Test void onlyLifecycleCallsDriverAndOnlyDriverStepsService() throws Exception {
+    @Test void legacyDriverHasNoProductionCaller() throws Exception {
         var callers=new HashSet<String>(); int steps=0, tickRegistrations=0;
         try(var files=Files.walk(Path.of("build/classes/java/main"))) {
             for(var path:files.filter(p->p.toString().endsWith(".class")).toList()) {
@@ -35,6 +35,6 @@ class MinecraftCorrectionTickIsolationTest {
                 }
             }
         }
-        assertEquals(Set.of(LIFECYCLE),callers); assertEquals(1,steps); assertEquals(1,tickRegistrations);
+        assertTrue(callers.isEmpty(),callers.toString()); assertEquals(1,steps); assertEquals(1,tickRegistrations);
     }
 }

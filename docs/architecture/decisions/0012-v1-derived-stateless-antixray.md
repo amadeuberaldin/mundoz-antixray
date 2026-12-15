@@ -300,3 +300,24 @@ remain as approved in A2.2c.2; dynamic revelation still requires known exposing 
 There is no periodic terrain scanning or historical reconstruction. V1 remains the active
 default, V2 remains default-false, and the retained legacy authoritative correction bypass is
 an activation blocker rather than the intended final stateless recovery policy.
+
+## A4.4b.1 retirement of historical output responsibilities
+
+Approved: retire ordinary-update disclosure accounting, baseline requirements for initial
+output, historical commitments and positional/terminal correction recovery. Correction debt
+and VISIBLE_ONLY state must not cause authoritative whole-chunk output. Every normal initial
+send/resend uses current stateless adjacency, subject only to approved individual-section
+transformation/size fallback. Native ordinary packet identity, arguments, callbacks, ordering
+and exception behavior are preserved without replacement interception.
+
+Native Minecraft owns initial chunk transmission failure handling. AntiXray adds no retry,
+refresh, failure debt or persistent protection bypass; authoritative serialization and append
+failures propagate. A later normal send recalculates current representation, but a subsequent
+resend is not guaranteed. A4.3 bounded revelation failure policies remain separate and unchanged.
+
+Current-residency membership may remain temporarily for exact output ownership; historical
+bindings and occurrences must not determine bytes or output eligibility. Block/biome snapshots
+and exhaustive freshness checks remain through this checkpoint; their deliberate replacement
+under a verified synchronous contract belongs to A4.4b.3. Orphaned foundation removal belongs
+to A4.4b.2. These decisions supersede earlier transitional correction-bypass requirements and
+its activation-blocker status once disconnection is verified; they do not authorize V2 activation.

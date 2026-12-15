@@ -1,5 +1,50 @@
 # MundoZ AntiXray Current Implementation
 
+## Checkpoint A4.4b.1 — legacy output and correction runtime disconnected
+
+Normal V2 sends/resends always use `MinecraftAdjacencySectionPreparer` through
+`MinecraftChunkOutputCoordinator`. Historical correction debt, in-flight correction
+claims and VISIBLE_ONLY residency cannot select authoritative whole-chunk output.
+The existing section writer fallback remains unchanged; it is not a chunk recovery policy.
+
+`ServerCommonPacketListenerMixin` and `PlayerChunkSenderBaselineMixin` are no longer
+registered. Native ordinary updates (including stateless revelation packets) retain their
+original packet, callback and handoff behavior without reconstruction, occurrence capture,
+binding acquisition or disclosure accounting. Baseline acquisition is not a send prerequisite.
+The old component classes remain disconnected pending A4.4b.2 cleanup.
+
+The lifecycle callback no longer creates or services `MinecraftCorrectionTickDriver`.
+A4.3 revelation alone is serviced through the existing authority-gated END_SERVER_TICK
+boundary; its shared budgets, reservations, independent claims, retries, deadlines and
+cleanup are unchanged. The retired terminal adapter has no whole-chunk output entry point.
+
+Initial chunk handoff executes the original native send operation. Construction, authoritative
+serialization, append and native transmission exceptions propagate; no failure callback is
+added, no historical debt is created, and no AntiXray resend/refresh is scheduled. Native
+Minecraft owns connection failure behavior. A later normal send, if one occurs, recalculates
+current protection; no subsequent resend is guaranteed.
+
+Exact active server/level ownership, current recipient residency membership, connection,
+live FULL chunk and section association remain checked. This residency membership is a
+transitional ownership check only, independent of baseline, bindings and terminal state.
+Section order, exact destination/backing-buffer identity, size compatibility and complete
+private preparation before append are retained. Block/biome snapshots and exhaustive
+comparisons remain before/after preparation and at handoff. Historical binding collection
+and occurrence/ABA validation are removed: current-state snapshots do not reconstruct ABA.
+A4.4b.3 will deliberately replace the remaining snapshot/freshness contract.
+
+Remaining A4.4b.2 work: registered tracking and availability hooks still maintain legacy
+residencies/containment; mutation coordination still runs occurrence bookkeeping; server
+and level owners still house those components. They no longer authorize authoritative
+chunk bypass or drive correction delivery. Independent shadow diagnostics remain supported.
+V1 stays unchanged and active by default; V2 remains default-false, with no activation here.
+
+Source-level reductions include baseline scans, binding collection, ordinary-update
+reconstruction/accounting, failure-debt callbacks and correction servicing. No measured
+performance improvement is claimed. Prior checkpoint descriptions below are historical;
+this section supersedes their connected baseline/accounting/correction and bypass status.
+
+
 ## Checkpoint A4.3 — bounded operational stateless revelation
 
 The authority-gated storage wrapper now calls

@@ -141,7 +141,7 @@ class MinecraftChunkOutputCoordinatorTest {
                         new ReplacementEvaluationService(new DefaultReplacementPolicy())),
                 new MinecraftBlockRepresentationResolver(new MinecraftDesiredBlockStateMapper())));
         composer = spy(new MinecraftSectionRepresentationComposer(inventory, preparer, writer));
-        coordinator = spy(new MinecraftChunkOutputCoordinator(composer, adjacency, writer));
+        coordinator = spy(new MinecraftChunkOutputCoordinator(adjacency, writer));
         connection.player = f.player();
         f.player().connection = connection;
         when(connection.isAcceptingMessages()).thenReturn(true);
@@ -187,7 +187,7 @@ class MinecraftChunkOutputCoordinatorTest {
 
     private void handoff(ClientboundLevelChunkWithLightPacket packet) {
         MinecraftChunkOutputCoordinator.handoff(connection, f.level(), f.chunk(), packet,
-                () -> fail("V2 must not invoke V1 handoff"));
+                () -> connection.send(packet));
     }
 
     @Test void completeTransformedPacketPreservesMetadataAndWorld() {
@@ -219,7 +219,7 @@ class MinecraftChunkOutputCoordinatorTest {
             handoff(packet);
         });
         for (int i=0;i<before.size();i++) assertArrayEquals(before.get(i),serialize(f.sections()[i]));
-        verify(connection,times(1)).send(any(Packet.class),any(ChannelFutureListener.class));
+        verify(connection,times(1)).send(any(Packet.class));
         verify(adjacency,times(3)).prepare(same(f.level()),same(f.chunk()),anyInt());
         verifyNoInteractions(composer, preparer, collector);
         verify(disclosure,never()).commitVisibility(first.subject());
@@ -268,22 +268,22 @@ class MinecraftChunkOutputCoordinatorTest {
             assertThrows(IllegalStateException.class,()->run(()->MinecraftChunkOutputCoordinator.writeSection(f.chunk(),f.sections()[1],destination)));
             assertThrows(IllegalStateException.class,()->run(()->{}));
         } finally { destination.release(); }
-        verify(connection,never()).send(any(),any());
+        verify(connection,never()).send(any(Packet.class));
     }
 
-    @Test void laterConstructionFailureKeepsEarlierCommitmentAndWholeChunkDebt() {
+    @Test void laterConstructionFailurePropagatesWithoutDebtAndResendRemainsProtected() {
         disclosure.commitVisibility(first.subject());
         assertThrows(IllegalStateException.class,()->run(()->{packet();throw new IllegalStateException("light/entity construction");}));
-        assertVisible(first); assertWhole(); verify(connection,never()).send(any(),any());
-        run(()->handoff(packet())); // Context was cleaned; retained work selects authoritative mode.
-        assertWhole();
+        assertVisible(first); assertNoDebt(); verify(connection,never()).send(any(Packet.class));
+        run(()->{var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output);});
+        assertNoDebt();
     }
 
     @Test void laterSectionFailureAbandonsPartialPacket() {
         disclosure.commitVisibility(first.subject());
         doThrow(new IllegalStateException("section preparation failed")).when(adjacency).prepare(any(),any(),eq(1));
         assertThrows(IllegalStateException.class,()->run(this::packet));
-        assertVisible(first); assertWhole(); verify(connection,never()).send(any(),any());
+        assertVisible(first); assertNoDebt(); verify(connection,never()).send(any(Packet.class));
     }
 
     @Test void missingAndStaleBindingStillConcealsCurrentEnclosedOre() {
@@ -307,70 +307,37 @@ class MinecraftChunkOutputCoordinatorTest {
         verifyNoInteractions(composer,preparer,collector);
     }
 
-    @Test void fullLossRejectsThenTerminalRestorationUsesAuthoritativeMode() {
+    @Test void fullLossRejectsThenTerminalRestorationUsesStatelessOutput() {
         when(f.chunk().getFullStatus()).thenReturn(FullChunkStatus.INACCESSIBLE);
         new MinecraftRepresentationAvailabilityCoordinator().onFullStatusTransition(f.level(),CHUNK,FullChunkStatus.FULL,FullChunkStatus.INACCESSIBLE);
         assertThrows(IllegalStateException.class,()->run(this::packet));
         when(f.chunk().getFullStatus()).thenReturn(FullChunkStatus.FULL);
-        run(()->handoff(packet()));
-        verify(composer,times(3)).composeAndAppend(any(),any(),any(),any(),anyInt(),eq(AUTHORITATIVE),any());
+        run(()->{var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output);});
+        verifyNoInteractions(composer);
+        verify(adjacency,times(3)).prepare(any(),any(),anyInt());
         assertWhole();
     }
 
     @Test void exitDuringConstructionAbortsAndDoesNotRecreateResidency() {
         assertThrows(IllegalStateException.class,()->run(()->{var packet=packet();f.runtime().endResidency(f.player(),CHUNK);handoff(packet);}));
-        assertTrue(f.runtime().findResidency(f.player(),CHUNK).isEmpty()); verify(connection,never()).send(any(),any());
+        assertTrue(f.runtime().findResidency(f.player(),CHUNK).isEmpty()); verify(connection,never()).send(any(Packet.class));
     }
 
-    @Test void synchronousFailureRetainsDisclosureAndDebt() {
-        doThrow(new IllegalStateException("write")).when(connection).send(any(),any());
+    @Test void synchronousNativeFailurePropagatesWithoutDebt() {
+        doThrow(new IllegalStateException("write")).when(connection).send(any(Packet.class));
         disclosure.commitVisibility(first.subject());
         assertThrows(IllegalStateException.class,()->run(()->handoff(packet())));
-        assertVisible(first); assertWhole();
+        assertVisible(first); assertNoDebt();
     }
 
-    @Test void asyncFailureDispatchRetainsIntentAcrossAnotherSuccessfulCorrection() throws Exception {
-        run(()->handoff(packet()));
-        var callback=org.mockito.ArgumentCaptor.forClass(ChannelFutureListener.class);
-        verify(connection).send(any(),callback.capture());
-        var queued=new AtomicReference<Runnable>();
-        Thread main=Thread.currentThread();
-        when(f.server().isSameThread()).thenAnswer(c->Thread.currentThread()==main);
-        doAnswer(c->{queued.set(c.getArgument(0));return null;}).when(f.server()).executeIfPossible(any());
-        var error=new AtomicReference<Throwable>();
-        var thread=new Thread(()->{try{callback.getValue().operationComplete(mock(ChannelFuture.class));}catch(Throwable e){error.set(e);}});
-        clearInvocations(f.chunk(),f.tracker()); thread.start();thread.join();
-        assertNull(error.get()); assertNotNull(queued.get()); verifyNoInteractions(f.chunk(),f.tracker());
-        f.runtime().requireWholeChunkCorrection(f.player(),f.residency());
-        var attempt=f.runtime().claimCorrection(f.player(),f.residency(),1).orElseThrow();
-        assertTrue(f.runtime().completeCorrection(f.player(),f.residency(),attempt,MinecraftRepresentationResidency.CorrectionOutcome.SUCCESS));
-        queued.get().run(); assertWhole();
-    }
 
-    @Test void successfulWriteDoesNotRelatchExistingAttempt() throws Exception {
-        f.runtime().requireWholeChunkCorrection(f.player(),f.residency());
-        var attempt=f.runtime().claimCorrection(f.player(),f.residency(),1).orElseThrow();
-        run(()->handoff(packet()));
-        var callback=org.mockito.ArgumentCaptor.forClass(ChannelFutureListener.class);verify(connection).send(any(),callback.capture());
-        var success=mock(ChannelFuture.class);when(success.isSuccess()).thenReturn(true);callback.getValue().operationComplete(success);
-        assertTrue(f.runtime().completeCorrection(f.player(),f.residency(),attempt,MinecraftRepresentationResidency.CorrectionOutcome.SUCCESS));
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void lateFailureCannotChargeReplacementResidency() throws Exception {
-        run(()->handoff(packet()));
-        var callback=org.mockito.ArgumentCaptor.forClass(ChannelFutureListener.class);verify(connection).send(any(),callback.capture());
-        f.runtime().endResidency(f.player(),CHUNK);var next=f.runtime().beginResidency(f.player(),CHUNK);
-        callback.getValue().operationComplete(mock(ChannelFuture.class));
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,next.correctionSummary().scope());
-    }
 
     @Test void duplicateAndForeignPacketHandoffsReject() {
         assertThrows(IllegalStateException.class,()->run(()->{var packet=packet();handoff(packet);handoff(packet);}));
-        verify(connection,times(1)).send(any(),any());
+        verify(connection,times(1)).send(any(Packet.class));
         clearInvocations(connection);
         assertThrows(IllegalStateException.class,()->run(()->{packet();handoff(new ClientboundLevelChunkWithLightPacket(f.chunk(),light,null,null));}));
-        verify(connection,never()).send(any(),any());
+        verify(connection,never()).send(any(Packet.class));
     }
 
     @Test void sharedChunkRecipientsHaveIndependentDisclosure() {
@@ -390,9 +357,9 @@ class MinecraftChunkOutputCoordinatorTest {
                         ReplacementResult.replaceWith(ReplacementRepresentation.STONE)));
         coordinator.sendChunk(listener, f.level(), f.chunk(), () -> {
             var packet = packet();
-            MinecraftChunkOutputCoordinator.handoff(listener, f.level(), f.chunk(), packet, () -> fail("V1"));
+            MinecraftChunkOutputCoordinator.handoff(listener, f.level(), f.chunk(), packet, () -> listener.send(packet));
         });
-        verify(listener,times(1)).send(any(),any());
+        verify(listener,times(1)).send(any(Packet.class));
         assertVisible(first);
     }
 
@@ -421,17 +388,7 @@ class MinecraftChunkOutputCoordinatorTest {
         assertThrows(IllegalStateException.class,()->run(()->fail("off thread")));
     }
 
-    @Test void failureDispatchRejectionPropagatesWithoutOffThreadOwnershipMutation() throws Exception {
-        run(()->handoff(packet()));
-        var callback=org.mockito.ArgumentCaptor.forClass(ChannelFutureListener.class);verify(connection).send(any(),callback.capture());
-        when(f.server().isSameThread()).thenReturn(false);
-        doThrow(new java.util.concurrent.RejectedExecutionException("stopped")).when(f.server()).executeIfPossible(any());
-        clearInvocations(f.tracker());
-        assertThrows(java.util.concurrent.RejectedExecutionException.class,()->callback.getValue().operationComplete(mock(ChannelFuture.class)));
-        verifyNoInteractions(f.tracker());
-    }
-
-    @ParameterizedTest @ValueSource(strings={"terminal","correction","section","connection","authority"})
+    @ParameterizedTest @ValueSource(strings={"section","connection","authority"})
     void admissionChangeAfterCompositionAbortsEntirePacket(String change) {
         assertThrows(IllegalStateException.class,()->run(()->{
             var packet=packet();
@@ -444,20 +401,16 @@ class MinecraftChunkOutputCoordinatorTest {
             }
             handoff(packet);
         }));
-        verify(connection,never()).send(any(),any());
+        verify(connection,never()).send(any(Packet.class));
     }
 
-    @ParameterizedTest @ValueSource(strings={"state","aba"})
-    void finalFreshnessRejectsEarlierSectionDriftEvenWithUnchangedCapability(String drift) {
+    @Test void finalFreshnessRejectsEarlierSectionDriftEvenWithUnchangedCapability() {
         assertThrows(IllegalStateException.class,()->run(()->{
             var packet=packet();
-            switch(drift) {
-                case "state" -> transition(FIRST,Blocks.GOLD_ORE.defaultBlockState());
-                case "aba" -> { transition(FIRST,Blocks.AIR.defaultBlockState()); transition(FIRST,Blocks.DIAMOND_ORE.defaultBlockState()); }
-            }
+            transition(FIRST,Blocks.GOLD_ORE.defaultBlockState());
             handoff(packet);
         }));
-        verify(connection,never()).send(any(),any()); assertWhole();
+        verify(connection,never()).send(any(Packet.class)); assertNoDebt();
     }
 
     @Test void laterSectionCannotChangeAfterEarlierObservation() {
@@ -467,7 +420,7 @@ class MinecraftChunkOutputCoordinatorTest {
             return result;
         }).when(adjacency).prepare(any(),any(),eq(0));
         assertThrows(IllegalStateException.class,()->run(this::packet));
-        verify(connection,never()).send(any(),any()); assertWhole();
+        verify(connection,never()).send(any(Packet.class)); assertNoDebt();
     }
 
     @Test void disclosureChangeDuringNormalConstructionDoesNotAuthorizeOrRejectBytes() {
@@ -495,229 +448,91 @@ class MinecraftChunkOutputCoordinatorTest {
         verify(disclosure,never()).approve(any(),any());
     }
 
-    @Test void positionalCorrectionDebtAlsoBypassesStatelessOnOrdinaryResendWithoutCompletingDebt() {
+    @Test void positionalCorrectionDebtCannotBypassStatelessOnOrdinaryResend() {
         f.runtime().requireCorrection(f.player(),f.residency(),FIRST);
-        run(() -> { var output=packet(); assertOre(output,1,Blocks.DIAMOND_ORE.defaultBlockState()); handoff(output); });
-        verifyNoInteractions(adjacency);
-        verify(composer,times(3)).composeAndAppend(any(),any(),any(),any(),anyInt(),eq(AUTHORITATIVE),any());
+        run(() -> { var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output); });
+        verifyNoInteractions(composer);
+        verify(adjacency,times(3)).prepare(any(),any(),anyInt());
         assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.POSITIONS,f.residency().correctionSummary().scope());
+    }
+
+    @ParameterizedTest @ValueSource(strings={"chunk","level","removed","root"})
+    void exactOwnershipChangeBeforeHandoffRejects(String change) {
+        assertThrows(IllegalStateException.class,()->run(()->{
+            var output=packet();
+            switch(change) {
+                case "chunk" -> when(f.level().getChunkSource().getChunkNow(CHUNK.x(),CHUNK.z()))
+                        .thenReturn(mock(net.minecraft.world.level.chunk.LevelChunk.class));
+                case "level" -> when(f.chunk().getLevel()).thenReturn(mock(net.minecraft.server.level.ServerLevel.class));
+                case "removed" -> when(f.player().isRemoved()).thenReturn(true);
+                case "root" -> ((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$representationRuntimeAttachment()
+                        .snapshot().operationalRoot().orElseThrow().fail();
+            }
+            handoff(output);
+        }));
+        verify(connection,never()).send(any(Packet.class));
+    }
+
+    @Test void biomeDriftStillRejectsBeforeHandoff() {
+        f.sections()[0]=spy(f.sections()[0]);
+        assertThrows(IllegalStateException.class,()->run(()->{
+            var output=packet();
+            when(f.sections()[0].getNoiseBiome(0,0,0)).thenReturn(Holder.direct(mock(Biome.class)));
+            handoff(output);
+        }));
+        verify(connection,never()).send(any(Packet.class)); assertNoDebt();
     }
 
     private int totalSize(){return java.util.Arrays.stream(f.sections()).mapToInt(LevelChunkSection::getSerializedSize).sum();}
     private void assertWhole(){assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.WHOLE_CHUNK,f.residency().correctionSummary().scope());}
 
-    private final class CorrectionRun {
-        final java.util.List<ChannelFutureListener> writes = new java.util.ArrayList<>();
-        final java.util.List<Packet<?>> packets = new java.util.ArrayList<>();
-        final java.util.List<Runnable> tasks = new java.util.ArrayList<>();
-        final MinecraftCorrectionService service;
-        long clock;
-        CorrectionRun() {
-            if (!transformed) doAnswer(call -> packet()).when(coordinator).createCorrectionPacket(any(), any());
-            doAnswer(call -> { tasks.add(call.getArgument(0)); return null; }).when(f.server()).executeIfPossible(any());
-            doAnswer(call -> { packets.add(call.getArgument(0)); writes.add(call.getArgument(1)); return null; })
-                    .when(connection).send(any(Packet.class), any(ChannelFutureListener.class));
-            service = new MinecraftCorrectionService(f.runtime(),
-                    new MinecraftCorrectionService.ServicePolicy((now, work) -> now, 4, 1),
-                    new MinecraftAuthoritativeCorrectionDelivery(f.runtime(), coordinator));
-        }
-        void step() {
-            service.step(clock++, new MinecraftCorrectionService.StepBudget(4, 8, 4, 8, 8, 4, 4, 8));
-        }
-        void finish(int index, boolean success) throws Exception {
-            writes.get(index).operationComplete(MinecraftCorrectionWriteReceiptTest.future(success));
-            while (!tasks.isEmpty()) tasks.removeFirst().run();
-        }
+    @Test void freshResidencyNeedsNoBaselineOrBindings() {
+        f.runtime().endResidency(f.player(), CHUNK);
+        var next = f.runtime().beginResidency(f.player(), CHUNK);
+        assertFalse(next.baselineComplete());
+        clearInvocations(f.tracker());
+        run(() -> { var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output); });
+        assertFalse(next.baselineComplete());
+        assertTrue(next.protectedState().orElseThrow().subjectBinder().existingBinding(FIRST).isEmpty());
+        verifyNoInteractions(f.tracker());
     }
 
-    @Test void correctionServiceDeliversSupportedPositionAndCompletesExactClaim() throws Exception {
-        var run = new CorrectionRun();
-        f.runtime().requireCorrection(f.player(), f.residency(), FIRST);
-        run.step();
-        assertEquals(1, run.packets.size());
-        var packet = (net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket) run.packets.getFirst();
-        assertEquals(FIRST, packet.getPos());
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(), packet.getBlockState());
-        assertVisible(first);
-        assertTrue(f.residency().correctionSummary().activeAttempt());
-        run.finish(0, true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE, f.residency().correctionSummary().scope());
-        verify(coordinator, never()).createCorrectionPacket(any(), any());
-    }
-
-    @Test void correctionWholeRefreshDecodesCompleteMetadataAndLeavesWorldUnchanged() throws Exception {
-        var run = new CorrectionRun();
-        var before = java.util.Arrays.stream(f.sections()).map(MinecraftChunkOutputCoordinatorTest::serialize).toList();
-        f.runtime().requireWholeChunkCorrection(f.player(), f.residency());
-        run.step(); // Terminal transition publishes debt; the following turn claims it.
-        assertTrue(run.packets.isEmpty()); assertWhole();
-        assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY, f.residency().state());
-        run.step();
-        assertEquals(1, run.packets.size());
-        var packet = (ClientboundLevelChunkWithLightPacket) run.packets.getFirst();
-        var bytes = packet.getChunkData().getReadBuffer();
-        try {
-            for (var original : f.sections()) {
-                var decoded = original.copy(); decoded.read(bytes);
-                assertArrayEquals(serialize(original), serialize(decoded));
-            }
-            assertEquals(0, bytes.readableBytes());
-        } finally { bytes.release(); }
-        var tags = new java.util.ArrayList<CompoundTag>();
-        packet.getChunkData().getBlockEntitiesTagsConsumer(CHUNK.x(), CHUNK.z()).accept((pos,type,tag) -> {
-            assertEquals(FIRST.offset(4,0,0), pos);
-            assertSame(net.minecraft.world.level.block.entity.BlockEntityTypes.CHEST, type); tags.add(tag);
+    @Test void historicalAbaDoesNotInvalidateCurrentSnapshot() {
+        run(() -> { var output=packet();
+            // WATER is already in this palette: isolate historical ABA from size drift.
+            transition(FIRST,Blocks.WATER.defaultBlockState());
+            transition(FIRST,Blocks.DIAMOND_ORE.defaultBlockState());
+            handoff(output);
         });
-        assertEquals("preserved", tags.getFirst().getString("fixture").orElseThrow());
-        assertArrayEquals(new long[]{3L,5L}, packet.getChunkData().getHeightmaps().get(Heightmap.Types.WORLD_SURFACE));
-        assertArrayEquals(new DataLayer(7).getData(), packet.getLightData().getSkyUpdates().getFirst());
-        run.finish(0, true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE, f.residency().correctionSummary().scope());
-        run.step(); assertEquals(1, run.packets.size());
-        for (int i=0;i<before.size();i++) assertArrayEquals(before.get(i),serialize(f.sections()[i]));
+        verify(connection).send(any(Packet.class));
+        assertNoDebt();
     }
 
-    @Test void correctionMissingBindingEscalatesAndMakesProgress() throws Exception {
-        var run = new CorrectionRun();
-        var pos = FIRST.offset(6,0,0);
-        f.sections()[0].setBlockState(7,2,3,Blocks.DIAMOND_ORE.defaultBlockState(),false);
-        f.sections()[0].recalcBlockCounts();
-        f.runtime().requireCorrection(f.player(), f.residency(), pos);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-        run.step(); assertEquals(1, run.packets.size());
-        run.finish(0,true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionStaleOccurrenceEscalatesWithoutInheritingDisclosure() throws Exception {
-        var run = new CorrectionRun(); disclosure.commitVisibility(first.subject());
-        transition(FIRST,Blocks.AIR.defaultBlockState()); transition(FIRST,Blocks.DIAMOND_ORE.defaultBlockState());
-        f.runtime().requireCorrection(f.player(),f.residency(),FIRST);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-        assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY,f.residency().state());
-        run.step(); run.finish(0,true);
-        assertTrue(f.residency().protectedState().isEmpty());
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionBlockEntityPositionEscalatesToCompleteRefresh() throws Exception {
-        var run = new CorrectionRun();
-        transition(FIRST,Blocks.CHEST.defaultBlockState());
-        f.runtime().requireCorrection(f.player(),f.residency(),FIRST);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-        run.step(); assertInstanceOf(ClientboundLevelChunkWithLightPacket.class,run.packets.getFirst());
-        run.finish(0,true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionDisconnectRetainsWorkWithoutOutput() {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        when(f.player().hasDisconnected()).thenReturn(true);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-    }
-
-    @Test void correctionNewDebtSurvivesWholeSuccess() throws Exception {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        run.step(); f.runtime().requireCorrection(f.player(),f.residency(),FIRST);
-        run.finish(0,true); assertWhole();
-        assertFalse(f.residency().correctionSummary().activeAttempt());
-        run.step(); run.finish(1,true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionAsyncFailureRetainsDebtAndRetryCompletes() throws Exception {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        run.step(); run.finish(0,false); assertWhole();
-        assertFalse(f.residency().correctionSummary().activeAttempt());
-        run.step(); run.finish(1,true);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionTerminalRecoveryIsRecipientLocal() throws Exception {
-        var other = mock(ServerPlayer.class); when(other.level()).thenReturn(f.level());
-        var otherConnection = mock(ServerGamePacketListenerImpl.class); otherConnection.player = other;
-        other.connection = otherConnection; when(otherConnection.isAcceptingMessages()).thenReturn(true);
-        var otherResidency = f.runtime().beginResidency(other,CHUNK);
-        var run = new CorrectionRun(); f.runtime().requireWholeChunkCorrection(f.player(),f.residency());
-        run.step(); run.step(); run.finish(0,true);
-        assertEquals(MinecraftRepresentationResidency.State.OPEN_PROTECTED,otherResidency.state());
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,otherResidency.correctionSummary().scope());
-        verify(otherConnection,never()).send(any(),any());
-    }
-
-    @Test void correctionNetworkCallbackDoesNotCompleteOffThread() throws Exception {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK); run.step();
-        Thread owner = Thread.currentThread();
-        when(f.server().isSameThread()).thenAnswer(call -> Thread.currentThread()==owner);
-        var failure = new AtomicReference<Throwable>();
-        var network = new Thread(() -> {
-            try { run.writes.getFirst().operationComplete(MinecraftCorrectionWriteReceiptTest.future(true)); }
-            catch (Throwable problem) { failure.set(problem); }
+    @ParameterizedTest @ValueSource(strings={"terminal","correction"})
+    void historicalChangesDuringConstructionDoNotChangeBytes(String change) {
+        run(() -> { var output=packet();
+            if (change.equals("terminal")) f.runtime().invalidateAndPoisonChunk(CHUNK);
+            else f.runtime().requireCorrection(f.player(),f.residency(),FIRST);
+            assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output);
         });
-        clearInvocations(f.chunk(),f.tracker()); network.start(); network.join();
-        assertNull(failure.get()); verifyNoInteractions(f.chunk(),f.tracker());
-        assertTrue(f.residency().correctionSummary().activeAttempt());
-        assertEquals(1,run.tasks.size()); run.tasks.removeFirst().run();
+        verifyNoInteractions(composer);
+    }
+
+    @Test void nativeHandoffRunsOnceAndPropagatesExactFailure() {
+        var failure = new IllegalArgumentException("native handoff");
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        assertSame(failure, assertThrows(IllegalArgumentException.class, () -> run(() -> {
+            var output=packet();
+            MinecraftChunkOutputCoordinator.handoff(connection,f.level(),f.chunk(),output,()->{
+                calls.incrementAndGet(); throw failure;
+            });
+        })));
+        assertEquals(1,calls.get()); assertNoDebt();
+        run(()->{var output=packet();assertOre(output,1,Blocks.STONE.defaultBlockState());handoff(output);});
+    }
+
+    private void assertNoDebt() {
         assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionClaimChangedDuringConstructionRejectsHandoff() {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        var attempt = f.runtime().claimCorrection(f.player(),f.residency(),1).orElseThrow();
-        doAnswer(call -> {
-            var result = packet();
-            f.runtime().completeCorrection(f.player(),f.residency(),attempt,
-                    MinecraftRepresentationResidency.CorrectionOutcome.FAILURE);
-            return result;
-        }).when(coordinator).createCorrectionPacket(any(),any());
-        assertThrows(IllegalStateException.class,() -> coordinator.sendCorrection(connection,f.level(),f.chunk(),
-                f.residency(),attempt,future -> fail("No handoff")));
-        assertWhole(); assertTrue(run.packets.isEmpty());
-    }
-
-    @Test void correctionLateCallbackCannotTouchReentry() throws Exception {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        run.step(); f.runtime().endResidency(f.player(),CHUNK);
-        var next = f.runtime().beginResidency(f.player(),CHUNK);
-        run.finish(0,false);
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,next.correctionSummary().scope());
-    }
-
-    @Test void correctionFullLossWaitsAndRestorationDelivers() throws Exception {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        when(f.chunk().getFullStatus()).thenReturn(FullChunkStatus.INACCESSIBLE);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-        when(f.chunk().getFullStatus()).thenReturn(FullChunkStatus.FULL);
-        run.step(); run.finish(0,true);
-        assertEquals(MinecraftRepresentationResidency.State.VISIBLE_ONLY,f.residency().state());
-        assertEquals(MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void correctionConstructionFailureRetainsClaimWithoutFallback() {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        when(f.chunk().getBlockEntities()).thenThrow(new IllegalStateException("construction failure"));
-        assertThrows(IllegalStateException.class,run::step);
-        assertWhole(); assertTrue(run.packets.isEmpty());
-        assertFalse(f.residency().correctionSummary().activeAttempt());
-    }
-
-    @Test void correctionThrowAfterImmediateSuccessCannotClearWork() {
-        var run = new CorrectionRun(); f.runtime().invalidateAndPoisonChunk(CHUNK);
-        doAnswer(call -> {
-            ((ChannelFutureListener)call.getArgument(1)).operationComplete(MinecraftCorrectionWriteReceiptTest.future(true));
-            throw new IllegalStateException("handoff failed");
-        }).when(connection).send(any(Packet.class),any(ChannelFutureListener.class));
-        assertThrows(IllegalStateException.class,run::step);
-        while (!run.tasks.isEmpty()) run.tasks.removeFirst().run();
-        assertWhole(); assertFalse(f.residency().correctionSummary().activeAttempt());
-    }
-
-    @Test void correctionAuthorityFalseNeverConstructsOrSends() {
-        var run = new CorrectionRun(); f.runtime().requireWholeChunkCorrection(f.player(),f.residency());
-        when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
-        run.step(); assertWhole(); assertTrue(run.packets.isEmpty());
-        assertEquals(MinecraftRepresentationResidency.State.OPEN_PROTECTED,f.residency().state());
-        verify(coordinator,never()).createCorrectionPacket(any(),any());
     }
 
     /** Called from the audit in Fabric's transformed classloader. */
@@ -729,8 +544,8 @@ class MinecraftChunkOutputCoordinatorTest {
         failedConstruction.disclosure.commitVisibility(failedConstruction.first.subject());
         when(failedConstruction.f.chunk().getBlockEntities()).thenThrow(new IllegalStateException("entity construction failed"));
         assertThrows(IllegalStateException.class,()->failedConstruction.run(failedConstruction::packet));
-        failedConstruction.assertVisible(failedConstruction.first); failedConstruction.assertWhole();
-        verify(failedConstruction.connection,never()).send(any(),any());
+        failedConstruction.assertVisible(failedConstruction.first); failedConstruction.assertNoDebt();
+        verify(failedConstruction.connection,never()).send(any(Packet.class));
         // The next independent transformed scope proves the failed constructor cleaned up.
         var sender=Class.forName("net.minecraft.server.network.PlayerChunkSender");
         var send=sender.getDeclaredMethod("sendChunk",ServerGamePacketListenerImpl.class,net.minecraft.server.level.ServerLevel.class,net.minecraft.world.level.chunk.LevelChunk.class);
@@ -739,7 +554,7 @@ class MinecraftChunkOutputCoordinatorTest {
         terminal.f.runtime().invalidateAndPoisonChunk(CHUNK);
         when(terminal.f.level().debugSynchronizers()).thenReturn(mock(net.minecraft.util.debug.LevelDebugSynchronizers.class));
         send.invoke(null,terminal.connection,terminal.f.level(),terminal.f.chunk());
-        verify(terminal.connection,times(1)).send(any(Packet.class),any(ChannelFutureListener.class));
+        verify(terminal.connection,times(1)).send(any(Packet.class));
         assertNull(com.amadeu.mundozantixray.AntiXrayContext.get());
         var legacy=new MinecraftChunkOutputCoordinatorTest();
         when(((MinecraftRepresentationRuntimeAccess)legacy.f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
@@ -757,11 +572,6 @@ class MinecraftChunkOutputCoordinatorTest {
         verify(legacy.connection,times(1)).send(any(Packet.class));
         verify(legacy.connection,never()).send(any(),any());
         assertNull(com.amadeu.mundozantixray.AntiXrayContext.get());
-        var correction = new MinecraftChunkOutputCoordinatorTest(); correction.transformed = true;
-        correction.correctionWholeRefreshDecodesCompleteMetadataAndLeavesWorldUnchanged();
-        var escalation = new MinecraftChunkOutputCoordinatorTest(); escalation.transformed = true;
-        escalation.correctionMissingBindingEscalatesAndMakesProgress();
-        System.out.println("TRANSFORMED_CORRECTION_DELIVERY_EXECUTED_OK");
         System.out.println("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK");
     }
 

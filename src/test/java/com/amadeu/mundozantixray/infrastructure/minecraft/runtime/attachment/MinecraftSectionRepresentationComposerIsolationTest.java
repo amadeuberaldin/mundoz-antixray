@@ -31,8 +31,7 @@ class MinecraftSectionRepresentationComposerIsolationTest {
                 var node = new ClassNode();
                 new ClassReader(Files.readAllBytes(path)).accept(node, 0);
                 boolean own = node.name.startsWith(COMPOSER);
-                boolean allowed = own || node.name.equals(PREFIX + "MinecraftChunkOutputCoordinator")
-                        || node.name.equals(PREFIX + "MinecraftChunkOutputCoordinator$Scope");
+                boolean allowed = own;
                 if (!allowed) for (var field : node.fields) assertFalse(field.desc.contains(COMPOSER), node.name);
                 for (var method : node.methods) {
                     if (!allowed) assertFalse(method.desc.contains(COMPOSER), node.name);

@@ -62,33 +62,13 @@ class MinecraftCorrectionTickIntegrationTest {
         while(!tasks.isEmpty()) tasks.removeFirst().run();
     }
 
-    @Test void realDeliveryCommitsBeforeHandoffAndCompletesOnServerThread() throws Exception {
-        advance(); assertEquals(1,packets.size()); assertEquals(FIRST,packets.getFirst().getPos());
-        assertSame(Blocks.DIAMOND_ORE.defaultBlockState(),packets.getFirst().getBlockState());
-        tick.run(); assertEquals(1,packets.size());
-        Thread owner=Thread.currentThread(); when(f.server().isSameThread()).thenAnswer(c->Thread.currentThread()==owner);
-        var failure=new AtomicReference<Throwable>();
-        var network=new Thread(()->{try { writes.getFirst().operationComplete(MinecraftCorrectionWriteReceiptTest.future(true)); }
-            catch(Throwable error) { failure.set(error); }});
-        clearInvocations(f.chunk(),f.tracker()); network.start(); network.join();
-        assertNull(failure.get()); verifyNoInteractions(f.chunk(),f.tracker());
-        assertTrue(f.residency().correctionSummary().activeAttempt());
-        assertEquals(1,tasks.size()); tasks.removeFirst().run();
-        assertEquals(NONE,f.residency().correctionSummary().scope());
-        advance(); assertEquals(1,packets.size());
-    }
-
-    @Test void asynchronousFailureRetriesOnLaterTickWithoutNewPlayerActivity() throws Exception {
-        advance(); complete(false); assertEquals(POSITIONS,f.residency().correctionSummary().scope());
-        advance(); assertEquals(2,packets.size()); complete(true);
-        assertEquals(NONE,f.residency().correctionSummary().scope());
-    }
-
-    @Test void newerDebtSurvivesAndExitMakesOldCallbackStale() throws Exception {
-        advance(); f.runtime().requireCorrection(f.player(),f.residency(),FIRST); complete(true);
+    @Test void legacyDebtIsNotServicedByNativeTick() {
+        advance(); advance(); tick.run();
+        assertTrue(packets.isEmpty()); assertTrue(writes.isEmpty()); assertTrue(tasks.isEmpty());
         assertEquals(POSITIONS,f.residency().correctionSummary().scope());
-        advance(); f.runtime().endResidency(f.player(),CHUNK); var next=f.runtime().beginResidency(f.player(),CHUNK);
-        complete(false); assertEquals(NONE,next.correctionSummary().scope());
+        assertFalse(f.residency().correctionSummary().activeAttempt());
+        assertNull(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$representationRuntimeAttachment()
+                .snapshot().operationalRoot().orElseThrow().existingRevelation());
     }
 
     /** Invoked by the existing installed transformation audit inside Fabric's loader. */
@@ -114,8 +94,8 @@ class MinecraftCorrectionTickIntegrationTest {
         var test=new MinecraftCorrectionTickIntegrationTest();
         test.tick=()->{try { callback.invoke(test.f.server(),(BooleanSupplier)()->true,new CallbackInfo("tickServer",false)); }
             catch(ReflectiveOperationException failure) { throw new AssertionError(failure); }};
-        test.realDeliveryCommitsBeforeHandoffAndCompletesOnServerThread();
+        test.legacyDebtIsNotServicedByNativeTick();
         ServerLifecycleEvents.SERVER_STOPPING.invoker().onServerStopping(test.f.server());
-        System.out.println("TICK_CORRECTION_LIFECYCLE_AUDIT_OK");
+        System.out.println("TICK_LEGACY_DISCONNECTED_AUDIT_OK");
     }
 }

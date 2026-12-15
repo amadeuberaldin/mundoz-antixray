@@ -168,38 +168,40 @@ class MinecraftCorrectionTickDriverTest {
          assertEquals(deadline,f.residency.correctionSummary().timing().orElseThrow().deadline());
     }
 
-    @Test void lifecycleRemovesDriverOnUnloadAndShutdown() throws Exception {
+    @Test void lifecycleCleansOwnershipWithoutCreatingLegacyDriver() {
         when(((MinecraftRepresentationRuntimeAccess)f.server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var lifecycle=new MinecraftServerRepresentationLifecycleCoordinator(); lifecycle.onEndServerTick(f.server);
-        var field=MinecraftServerRepresentationLifecycleCoordinator.class.getDeclaredField("correctionDrivers");field.setAccessible(true);
-        var drivers=(Map<?,?>)field.get(lifecycle); assertEquals(1,drivers.size());
+        assertNull(f.root.existingRevelation());
         lifecycle.onLevelUnload(f.server,f.level); assertTrue(f.root.registeredLevels().isEmpty());
-        lifecycle.onServerStopping(f.server); assertTrue(drivers.isEmpty());
-        lifecycle.onServerStopped(f.server); lifecycle.onEndServerTick(f.server); assertTrue(drivers.isEmpty());
+        lifecycle.onServerStopping(f.server);
+        lifecycle.onServerStopped(f.server); lifecycle.onEndServerTick(f.server);
+        assertEquals(MinecraftRepresentationRuntimeAttachment.State.STOPPED,f.attachment.snapshot().state());
     }
 
-    @Test void independentServersHaveIndependentDriverLifetime() throws Exception {
+    @Test void independentServersRetainIndependentOwnershipLifetime() {
         var other=new CorrectionServiceFixture();
         when(((MinecraftRepresentationRuntimeAccess)f.server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         when(((MinecraftRepresentationRuntimeAccess)other.server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var lifecycle=new MinecraftServerRepresentationLifecycleCoordinator();
         lifecycle.onEndServerTick(f.server); lifecycle.onEndServerTick(other.server);
-        var field=MinecraftServerRepresentationLifecycleCoordinator.class.getDeclaredField("correctionDrivers"); field.setAccessible(true);
-        var drivers=(Map<?,?>)field.get(lifecycle); assertEquals(2,drivers.size());
-        lifecycle.onServerStopping(f.server); assertEquals(1,drivers.size());
+        assertNull(f.root.existingRevelation()); assertNull(other.root.existingRevelation());
+        lifecycle.onServerStopping(f.server);
+        assertSame(other.root,other.attachment.snapshot().operationalRoot().orElseThrow());
         when(other.server.getTickCount()).thenReturn(1); lifecycle.onEndServerTick(other.server);
-        lifecycle.onServerStopping(other.server); assertTrue(drivers.isEmpty());
+        lifecycle.onServerStopping(other.server);
+        assertTrue(f.root.registeredLevels().isEmpty()); assertTrue(other.root.registeredLevels().isEmpty());
     }
 
-    @Test void replacedRootRejectsStaleDriverInsteadOfSubstitutingOwnership() {
+    @Test void lifecycleDoesNotRetainLegacyDriverForPreviousRoot() {
         when(((MinecraftRepresentationRuntimeAccess)f.server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var lifecycle=new MinecraftServerRepresentationLifecycleCoordinator(); lifecycle.onEndServerTick(f.server);
         var attachment=new MinecraftRepresentationRuntimeAttachment(f.server);
         var root=new com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerRepresentationRuntime(f.server);
         attachment.beginStarting(root); attachment.activate();
         when(((MinecraftRepresentationRuntimeAccess)f.server).mundozAntiXray$representationRuntimeAttachment()).thenReturn(attachment);
-        assertThrows(IllegalStateException.class,()->lifecycle.onEndServerTick(f.server));
+        lifecycle.onEndServerTick(f.server);
         assertSame(root,attachment.snapshot().operationalRoot().orElseThrow());
+        assertNull(root.existingRevelation()); assertNull(f.root.existingRevelation());
     }
 
     @Test void reentrantTickRejectsWithoutDuplicatingWork() {

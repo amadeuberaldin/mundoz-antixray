@@ -331,3 +331,14 @@ reimplemented. Native storage and packet operations remain authoritative. The sh
 serialized payload owns its outcome without replaced-position metadata. Existing block/biome
 snapshots and exhaustive freshness checks remain explicitly deferred to A4.4b.3.
 Independent observation/shadow components remain outside this removal scope.
+
+### A4.4b.3 accepted synchronous construction boundary
+
+Operational initial output removes authoritative section snapshots and exhaustive content
+freshness comparisons. Extraction, stateless preparation, private serialization and append
+execute synchronously without yielding or reentrant authoritative mutation. Native block-entity
+`getUpdateTag` callbacks occur after extraction and remain untouched; external callbacks
+that mutate terrain or pump tasks are outside this supported compatibility contract.
+Exact ownership/layout checks, native handoff, private copying for transformation, defensive
+serialized bytes and established section fallback/exception behavior remain required.
+No hashes, versions, historical caches or replacement synchronization machinery are introduced.

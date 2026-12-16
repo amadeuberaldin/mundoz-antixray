@@ -18,7 +18,10 @@ import java.util.Objects;
 
 /** One synchronous, non-reentrant vanilla construction/send operation. No activation,
  * ownership acquisition, policy duplication or correction scheduling. The thread-local
- * is only an operation scope, never retained representation ownership. */
+ * is only an operation scope, never retained representation ownership.
+ * Section extraction/preparation/serialization/append must not yield or reenter world mutation.
+ * Native block-entity getUpdateTag callbacks run after extraction and remain untouched;
+ * external callbacks that mutate terrain or pump tasks are outside this supported contract. */
 public final class MinecraftChunkOutputCoordinator {
     private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
     private final MinecraftAdjacencySectionPreparer preparer;
@@ -59,7 +62,6 @@ public final class MinecraftChunkOutputCoordinator {
         Objects.requireNonNull(connection.player);
         var scope = new Scope(this, connection, level, chunk, root, runtime);
         scope.ready();
-        scope.capture();
         CURRENT.set(scope);
         try {
             original.run();
@@ -84,10 +86,8 @@ public final class MinecraftChunkOutputCoordinator {
         if (scope.destination != destination || destination.writerIndex() != scope.written) {
             throw rejected("Chunk output destination changed");
         }
-        scope.evidence[scope.next].validate();
+        // Preparation, private serialization and append are one uninterrupted operation.
         var prepared = scope.coordinator.preparer.prepare(scope.level, chunk, scope.next);
-        scope.ready();
-        scope.evidence[scope.next].validate();
         scope.coordinator.writer.appendSerialized(prepared, destination);
         scope.written += scope.sizes[scope.next++];
         if (destination.writerIndex() != scope.written) throw rejected("Chunk section size changed");
@@ -116,9 +116,6 @@ public final class MinecraftChunkOutputCoordinator {
                 throw rejected("Packet does not own composed section bytes");
             }
         } finally { data.release(); }
-        scope.ready();
-        for (var evidence : scope.evidence) evidence.validate();
-        scope.ready();
         scope.handedOff = true; // Also rejects a second handoff if the first throws.
         original.run();
     }
@@ -142,7 +139,6 @@ public final class MinecraftChunkOutputCoordinator {
         final LevelChunkSection[] sections;
         final int[] sizes;
         final int totalSize;
-        final SectionEvidence[] evidence;
         FriendlyByteBuf destination;
         int next, written;
         boolean handedOff;
@@ -165,14 +161,6 @@ public final class MinecraftChunkOutputCoordinator {
                 total = Math.addExact(total, sizes[i]);
             }
             totalSize = total;
-            evidence = new SectionEvidence[sections.length];
-        }
-
-        void capture() {
-            for (int i = 0; i < sections.length; i++) {
-                evidence[i] = new SectionEvidence(sections[i], sections[i].copy());
-            }
-            ready();
         }
 
         void ready() {
@@ -201,19 +189,4 @@ public final class MinecraftChunkOutputCoordinator {
         }
     }
 
-    /** Operation-local block/biome snapshots retained until A4.4b.3. No occurrence history. */
-    private record SectionEvidence(LevelChunkSection live, LevelChunkSection captured) {
-        void validate() {
-            for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-                if (live.getBlockState(x, y, z) != captured.getBlockState(x, y, z)) {
-                    throw rejected("Chunk state changed during construction");
-                }
-            }
-            for (int y = 0; y < 4; y++) for (int z = 0; z < 4; z++) for (int x = 0; x < 4; x++) {
-                if (live.getNoiseBiome(x, y, z) != captured.getNoiseBiome(x, y, z)) {
-                    throw rejected("Chunk biome changed during construction");
-                }
-            }
-        }
-    }
 }

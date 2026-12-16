@@ -339,25 +339,6 @@ class MinecraftChunkOutputCoordinatorTest {
         verify(connection,never()).send(any(Packet.class));
     }
 
-    @Test void finalFreshnessRejectsEarlierSectionDriftEvenWithUnchangedCapability() {
-        assertThrows(IllegalStateException.class,()->run(()->{
-            var packet=packet();
-            transition(FIRST,Blocks.GOLD_ORE.defaultBlockState());
-            handoff(packet);
-        }));
-        verify(connection,never()).send(any(Packet.class));
-    }
-
-    @Test void laterSectionCannotChangeAfterEarlierObservation() {
-        doAnswer(call -> {
-            Object result=call.callRealMethod();
-            f.sections()[2].setBlockState(1,2,3,Blocks.AIR.defaultBlockState(),false);
-            return result;
-        }).when(adjacency).prepare(any(),any(),eq(0));
-        assertThrows(IllegalStateException.class,()->run(this::packet));
-        verify(connection,never()).send(any(Packet.class));
-    }
-
     @Test void initialOutputIgnoresPlayerPositionAndPreservesNonprotectedBlocks() {
         when(f.player().getX()).thenReturn(100000.0);
         when(f.player().getY()).thenReturn(-100000.0);
@@ -390,28 +371,7 @@ class MinecraftChunkOutputCoordinatorTest {
         verify(connection,never()).send(any(Packet.class));
     }
 
-    @Test void biomeDriftStillRejectsBeforeHandoff() {
-        f.sections()[0]=spy(f.sections()[0]);
-        assertThrows(IllegalStateException.class,()->run(()->{
-            var output=packet();
-            when(f.sections()[0].getNoiseBiome(0,0,0)).thenReturn(Holder.direct(mock(Biome.class)));
-            handoff(output);
-        }));
-        verify(connection,never()).send(any(Packet.class));
-    }
-
     private int totalSize(){return java.util.Arrays.stream(f.sections()).mapToInt(LevelChunkSection::getSerializedSize).sum();}
-
-    @Test void historicalAbaDoesNotInvalidateCurrentSnapshot() {
-        run(() -> { var output=packet();
-            // WATER is already in this palette: isolate historical ABA from size drift.
-            transition(FIRST,Blocks.WATER.defaultBlockState());
-            transition(FIRST,Blocks.DIAMOND_ORE.defaultBlockState());
-            handoff(output);
-        });
-        verify(connection).send(any(Packet.class));
-
-    }
 
     @Test void nativeHandoffRunsOnceAndPropagatesExactFailure() {
         var failure = new IllegalArgumentException("native handoff");

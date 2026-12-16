@@ -1,5 +1,48 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A4.4b.3 — synchronous output without content snapshots
+
+`MinecraftChunkOutputCoordinator` no longer captures `SectionEvidence`, copies authoritative
+sections for freshness, or compares every block and biome before/after preparation and
+before handoff. Per section this removes one snapshot copy and record, three passes of
+4,096 block comparisons plus 64 biome comparisons, and the per-chunk evidence array.
+Minecraft's internal copying/palette work is distinct from those application-level passes.
+The preparer's lazy private transformation copy is unchanged. These are source-level
+operation reductions, not measured performance improvements.
+
+The supported path is native `PlayerChunkSender.sendChunk` → packet construction →
+`extractChunkData` → section preparation/private serialization/append → native handoff.
+Section extraction runs synchronously on the server thread without yielding, task pumping,
+loading requests or mutation callbacks. Prepared bytes are appended within the same call;
+no world evidence crosses an asynchronous or lifetime boundary. Nested chunk-output entry
+is rejected and the operation scope is always cleared in `finally`.
+
+Native construction invokes block-entity `getUpdateTag` after section extraction. Those
+callbacks are neither intercepted nor suppressed. Arbitrary external callbacks that mutate
+authoritative terrain, pump tasks or invalidate this synchronous contract are outside the
+guaranteed compatibility boundary. Same-thread execution is not universal mutation safety.
+Final structural checks do not purport to detect arbitrary content changes from such callbacks.
+
+Ownership and layout checks remain at scope entry, each section admission and handoff:
+exact active server/level, live FULL chunk, section identity/order, player level and connection,
+native tracking-view membership (including pending initial transmission), expected sizes,
+destination identity and packet backing-array association. Section-reference and size arrays
+remain structural metadata. Redundant checks after uninterrupted preparation and during
+buffer inspection are removed. Private serialization, defensive bytes, exact-size checks
+and authoritative world immutability remain unchanged.
+
+Only existing section transformation failures receive section fallback. Structural violations,
+authoritative serialization failures, append failures and native send failures still propagate;
+there is no whole-chunk recovery, failure debt or retry. A4.3 admission, servicing, ownership,
+limits, claims, retries and deadlines are unchanged. V1 remains unchanged and active by
+default; V2 remains default-false; optional shadow diagnostics remain supported.
+
+Four snapshot-only tests are retired; ownership, reentrancy, serialization and native behavior
+coverage remains. Structural tests prohibit coordinator section copying/content scans and
+characterize native extraction ordering. Independent observation components remain for A4.5.
+Earlier checkpoint descriptions below are historical, not current snapshot requirements.
+
+
 ## Checkpoint A4.4b.2 — obsolete runtime foundation removed
 
 Historical residencies, protected inventories, occurrence identities/watches, bindings,

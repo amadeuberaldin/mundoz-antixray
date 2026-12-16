@@ -4,12 +4,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "MinecraftServerMixin",
-    "ChunkMapTrackingMixin",
-    "ChunkMapAvailabilityMixin",
     "LevelChunkMutationMixin",
     "PistonBaseMutationMixin",
     "PistonFinalizationMutationMixin",
-    "ServerLevelPlayerRemovalMixin",
     "PlayerChunkSenderMixin",
     "ClientboundLevelChunkPacketDataMixin"
   ],

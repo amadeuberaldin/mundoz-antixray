@@ -36,14 +36,14 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
-import static com.amadeu.mundozantixray.infrastructure.minecraft.adapter.PreparedMinecraftSectionRepresentation.Outcome.*;
+import static com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSerializedSection.Outcome.*;
 
 class MinecraftAdjacencySectionPreparerTest {
     static { SharedConstants.tryDetectVersion(); Bootstrap.bootStrap(); }
     final MinecraftServer server = mock(MinecraftServer.class);
     final ServerLevel level = mock(ServerLevel.class);
     final ServerChunkCache cache = mock(ServerChunkCache.class);
-    final MinecraftSectionRepresentationWriter writer = new MinecraftSectionRepresentationWriter(new MinecraftDesiredBlockStateMapper());
+    final MinecraftSectionRepresentationWriter writer = new MinecraftSectionRepresentationWriter();
     final MinecraftSectionReplacementCandidateSource candidates = spy(new MinecraftSectionReplacementCandidateSource());
     final MinecraftAdjacencySectionPreparer preparer = new MinecraftAdjacencySectionPreparer(writer, candidates);
     final LevelChunkSection[] sections = {section(Blocks.STONE.defaultBlockState()),

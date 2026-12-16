@@ -75,11 +75,14 @@ class LevelChunkMutationMixinStructureTest {
         assertEquals(1, mixin.methods.stream().flatMap(m -> calls(m).stream())
                 .filter(c -> c.name.equals("observeOperationalSectionWrite")).count());
         var coordinator = read(MinecraftRepresentationMutationCoordinator.class);
-        var write = coordinator.methods.stream().filter(m -> m.name.equals("observeSectionWrite") && m.desc.contains("AdmissionAttempt")).findFirst().orElseThrow();
-        assertEquals(2, calls(write).stream().filter(c -> c.name.equals("eligibleLevel")).count());
-        assertEquals(1, calls(write).stream().filter(c -> c.name.equals("onAuthoritativeBlockTransition")).count());
-        assertEquals(1, calls(write).stream().filter(c -> c.owner.equals("java/util/function/Supplier")
-                && c.name.equals("get")).count());
+        var write = coordinator.methods.stream().filter(m -> m.name.equals("observeOperationalSectionWrite")).findFirst().orElseThrow();
+        var names = calls(write).stream().map(c -> c.name).toList();
+        assertEquals(2, names.stream().filter("get"::equals).count()); // mutually exclusive native paths
+        assertTrue(names.indexOf("consume") < names.indexOf("immutable"));
+        assertTrue(names.indexOf("immutable") < names.lastIndexOf("get"));
+        assertTrue(names.lastIndexOf("get") < names.indexOf("admitCurrent"));
+        assertTrue(write.tryCatchBlocks.isEmpty());
+
     }
 
     @Test
@@ -88,16 +91,7 @@ class LevelChunkMutationMixinStructureTest {
         assertTrue(lookup.stream().anyMatch(c -> c.name.equals("getChunkIfPresent")));
         assertTrue(lookup.stream().noneMatch(c -> Set.of("getChunk", "getChunkFuture", "getChunkFutureMainThread",
                 "getChunkFutureMainThreadOrSchedule", "schedule", "join").contains(c.name)));
-        var admission = read(MinecraftRepresentationMutationCoordinator.class).methods.stream()
-                .filter(m -> m.name.equals("eligibleLevel")).findFirst().orElseThrow();
-        var names = calls(admission).stream().map(c -> c.name).toList();
-        assertTrue(names.indexOf("isSameThread") < names.indexOf("contains"));
-        assertTrue(names.indexOf("contains") < names.indexOf("getChunkNow"));
-        assertTrue(names.indexOf("getChunkNow") < names.indexOf("getFullStatus"));
-        assertTrue(names.indexOf("getFullStatus") < names.indexOf("isOrAfter"));
-        assertEquals(List.of("FULL"), Arrays.stream(admission.instructions.toArray())
-                .filter(FieldInsnNode.class::isInstance).map(FieldInsnNode.class::cast)
-                .filter(f -> f.owner.equals("net/minecraft/server/level/FullChunkStatus")).map(f -> f.name).toList());
+
     }
 
     @Test

@@ -1,5 +1,45 @@
 # MundoZ AntiXray Runtime Integration Readiness
 
+## Checkpoint A4.4b.2 — obsolete runtime foundation removed
+
+Historical residencies, protected inventories, occurrence identities/watches, bindings,
+baselines, disclosure commitments, ordinary-update accounting, correction services and
+containment are removed, together with their binding-dependent geometric preparation
+and delivery chain. Independent observation policies and optional shadow diagnostics remain.
+Earlier checkpoint sections below describe migration history, not current dependencies.
+
+Initial V2 output validates exact active server/level lifetime, live FULL chunk and section
+identity, player level/connection and native `ChunkTrackingView.contains` membership.
+Pending initial transmission is eligible; revelation's pending-send exclusion is not used.
+There is no replacement residency registry. Native packet identity, handoff and failure
+behavior remain unchanged, with no authoritative whole-chunk recovery or historical bypass.
+
+Mutation processing consumes the matching piston marker before the native storage call
+(including no-ops), captures mutable positions, executes storage exactly once and admits
+through the existing protected-only non-loading path. Historical observation no longer
+preconditions admission. Native errors propagate; admission RuntimeExceptions cannot
+replace the result of completed storage. Existing pending work is not cancelled by pistons.
+
+Server/level attachments retain only exact lifetime ownership. A4.3 keeps lazy allocation,
+server-wide limits, independent reserved claims, retry/deadline semantics and late-callback
+rejection. Fabric chunk unload/FULL-loss events, level removal and shutdown perform existing
+operational cleanup. Legacy tracking, ticket-availability and player-removal Mixins are
+removed; native tracking is unchanged. The previously disconnected ordinary-update and
+baseline Mixin implementations are also removed. No new scheduler or tracking registry exists.
+
+The writer exposes one immutable `MinecraftSerializedSection` payload and its outcome;
+obsolete replaced-position metadata/list transformation APIs are removed. Defensive byte
+ownership, one serializer, private preparation, exact-size compatibility and section fallback
+semantics remain. Operation-local block/biome copies and exhaustive freshness traversals,
+section ordering and packet backing-buffer association are deliberately retained for A4.4b.3.
+These are remaining initial-output costs, not historical representation dependencies.
+
+V1 remains unchanged and active by default; V2 authority remains default-false. Removed
+retained state and source-level work are not measured performance improvements. A4.5 will
+audit independent remaining architectural debt; this checkpoint does not remove unrelated
+observation components or activate production V2.
+
+
 ## Checkpoint A4.4b.1 — legacy output and correction runtime disconnected
 
 Normal V2 sends/resends always use `MinecraftAdjacencySectionPreparer` through

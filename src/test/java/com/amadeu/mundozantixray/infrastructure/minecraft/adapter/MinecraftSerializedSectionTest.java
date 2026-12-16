@@ -10,10 +10,10 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
-import static com.amadeu.mundozantixray.infrastructure.minecraft.adapter.PreparedMinecraftSectionRepresentation.Outcome.*;
+import static com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSerializedSection.Outcome.*;
 
 class MinecraftSerializedSectionTest {
-    final MinecraftSectionRepresentationWriter writer=new MinecraftSectionRepresentationWriter(new MinecraftDesiredBlockStateMapper());
+    final MinecraftSectionRepresentationWriter writer=new MinecraftSectionRepresentationWriter();
 
     LevelChunkSection encoded(int expected, int written) {
         var section=mock(LevelChunkSection.class);
@@ -22,14 +22,11 @@ class MinecraftSerializedSectionTest {
                 .when(section).write(any(FriendlyByteBuf.class));
         return section;
     }
-    @Test void legacyConstructorAndPublicBytesAreDefensive() {
+    @Test void copiedBytesAndPublicBytesAreDefensive() {
         byte[] bytes={1,2,3};
-        var prepared=new PreparedMinecraftSectionRepresentation(bytes,AUTHORITATIVE,Set.of());
+        var prepared=MinecraftSerializedSection.copyOf(bytes,AUTHORITATIVE);
         bytes[0]=9; prepared.serializedBytes()[1]=9;
         assertArrayEquals(new byte[]{1,2,3},prepared.serializedBytes());
-        assertThrows(IllegalArgumentException.class,()->new PreparedMinecraftSectionRepresentation(bytes,TRANSFORMED,Set.of()));
-        assertThrows(IllegalArgumentException.class,()->new PreparedMinecraftSectionRepresentation(bytes,AUTHORITATIVE,
-                Set.of(new MinecraftSectionBlockPosition(1,2,3))));
     }
     @Test void preparedPayloadDoesNotAliasDestinationOrPublicCopy() {
         var section=encoded(8,8); var payload=writer.prepareAuthoritative(section);

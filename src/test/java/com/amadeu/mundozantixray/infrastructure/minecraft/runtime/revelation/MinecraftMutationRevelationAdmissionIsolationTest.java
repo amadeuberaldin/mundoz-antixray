@@ -12,7 +12,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MinecraftMutationRevelationAdmissionIsolationTest {
-    @Test void optInEntryHasNoProductionCallerAndAdmissionCannotEvaluateOrDeliver() throws Exception {
+    @Test void operationalAdmissionHasNoHistoricalEntryAndCannotEvaluateOrDeliver() throws Exception {
         String prefix = "com/amadeu/mundozantixray/infrastructure/minecraft/runtime/";
         String admission = prefix + "revelation/MinecraftMutationRevelationAdmission";
         String coordinator = prefix + "attachment/MinecraftRepresentationMutationCoordinator";
@@ -42,7 +42,7 @@ class MinecraftMutationRevelationAdmissionIsolationTest {
                 }
             }
         }
-        assertEquals(1, entryDefinitions);
-        assertEquals(3, admissionCalls);
+        assertEquals(0, entryDefinitions);
+        assertEquals(2, admissionCalls);
     }
 }

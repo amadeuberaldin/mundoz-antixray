@@ -321,3 +321,13 @@ and exhaustive freshness checks remain through this checkpoint; their deliberate
 under a verified synchronous contract belongs to A4.4b.3. Orphaned foundation removal belongs
 to A4.4b.2. These decisions supersede earlier transitional correction-bypass requirements and
 its activation-blocker status once disconnection is verified; they do not authorize V2 activation.
+
+### A4.4b.2 implementation follow-through
+
+The approved historical foundation removal is complete: native tracking-view membership
+and exact operational lifetime replace historical residency checks for initial output.
+Occurrence, inventory, binding, disclosure and correction machinery are retired, not
+reimplemented. Native storage and packet operations remain authoritative. The shared
+serialized payload owns its outcome without replaced-position metadata. Existing block/biome
+snapshots and exhaustive freshness checks remain explicitly deferred to A4.4b.3.
+Independent observation/shadow components remain outside this removal scope.

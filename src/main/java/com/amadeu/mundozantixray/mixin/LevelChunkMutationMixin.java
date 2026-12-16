@@ -36,7 +36,7 @@ public abstract class LevelChunkMutationMixin {
                 || !access.mundozAntiXray$isV2RepresentationAuthority()) {
             return original.call(section, x, y, z, requestedState);
         }
-        // The operational entry consumes piston origin before storage and preserves bookkeeping.
+        // The operational entry consumes piston origin before storage without historical bookkeeping.
         return mundozAntiXray$mutationCoordinator.observeOperationalSectionWrite(
                 (LevelChunk) (Object) this, position, requestedState,
                 () -> original.call(section, x, y, z, requestedState));

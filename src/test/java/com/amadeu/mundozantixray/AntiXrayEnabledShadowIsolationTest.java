@@ -48,7 +48,7 @@ import static org.mockito.Mockito.when;
 class AntiXrayEnabledShadowIsolationTest {
     @Test
     void diagnosticsDoNotAdmitDormantFoundationWork() throws Throwable {
-        com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.PlayerChunkSenderBaselineIntegrationTest
+        com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftStatelessFoundationIsolationTest
                 .verifyInactiveFoundationWithDiagnostics();
     }
 

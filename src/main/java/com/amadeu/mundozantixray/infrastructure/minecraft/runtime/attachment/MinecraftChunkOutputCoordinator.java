@@ -1,9 +1,7 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
-import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftAdjacencySectionPreparer;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionRepresentationWriter;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftDesiredBlockStateMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftServerLevelRepresentationRuntime;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -27,7 +25,7 @@ public final class MinecraftChunkOutputCoordinator {
     private final MinecraftSectionRepresentationWriter writer;
 
     public MinecraftChunkOutputCoordinator() {
-        this(new MinecraftSectionRepresentationWriter(new MinecraftDesiredBlockStateMapper()));
+        this(new MinecraftSectionRepresentationWriter());
     }
 
     private MinecraftChunkOutputCoordinator(MinecraftSectionRepresentationWriter writer) {
@@ -58,10 +56,8 @@ public final class MinecraftChunkOutputCoordinator {
         var root = access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot()
                 .orElseThrow(() -> rejected("Chunk output ownership unavailable"));
         var runtime = root.findLevel(level).orElseThrow(() -> rejected("Chunk output level absent"));
-        var player = Objects.requireNonNull(connection.player);
-        var residency = runtime.findResidency(player, chunk.getPos())
-                .orElseThrow(() -> rejected("Chunk output requires an existing residency"));
-        var scope = new Scope(this, connection, level, chunk, root, runtime, residency);
+        Objects.requireNonNull(connection.player);
+        var scope = new Scope(this, connection, level, chunk, root, runtime);
         scope.ready();
         scope.capture();
         CURRENT.set(scope);
@@ -141,7 +137,6 @@ public final class MinecraftChunkOutputCoordinator {
         final ServerPlayer player;
         final ServerLevel level;
         final LevelChunk chunk;
-        final MinecraftRepresentationResidency residency;
         final MinecraftServerRepresentationRuntime root;
         final MinecraftServerLevelRepresentationRuntime runtime;
         final LevelChunkSection[] sections;
@@ -154,7 +149,7 @@ public final class MinecraftChunkOutputCoordinator {
 
         Scope(MinecraftChunkOutputCoordinator coordinator, ServerGamePacketListenerImpl connection, ServerLevel level,
               LevelChunk chunk, MinecraftServerRepresentationRuntime root,
-              MinecraftServerLevelRepresentationRuntime runtime, MinecraftRepresentationResidency residency) {
+              MinecraftServerLevelRepresentationRuntime runtime) {
             this.coordinator = coordinator;
             this.connection = connection;
             this.player = connection.player;
@@ -162,7 +157,6 @@ public final class MinecraftChunkOutputCoordinator {
             this.chunk = chunk;
             this.root = root;
             this.runtime = runtime;
-            this.residency = residency;
             sections = chunk.getSections().clone();
             sizes = new int[sections.length];
             int total = 0;
@@ -191,9 +185,8 @@ public final class MinecraftChunkOutputCoordinator {
                     || runtime.state() != MinecraftServerLevelRepresentationRuntime.State.ACTIVE
                     || player.level() != level || connection.player != player || player.connection != connection
                     || player.hasDisconnected() || player.isRemoved() || !connection.isAcceptingMessages()
-                    || runtime.findResidency(player, chunk.getPos()).orElse(null) != residency
-                    || residency.state() == MinecraftRepresentationResidency.State.CLOSED
-                    || !residency.chunkPosition().equals(chunk.getPos()) || chunk.getLevel() != level
+                    || !player.getChunkTrackingView().contains(chunk.getPos().x(), chunk.getPos().z())
+                    || chunk.getLevel() != level
                     || !chunk.getFullStatus().isOrAfter(FullChunkStatus.FULL)) {
                 throw rejected("Chunk output ownership/availability changed");
             }

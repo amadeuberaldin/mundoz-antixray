@@ -25,7 +25,7 @@ class MinecraftNativePacketForwardingTest {
     public static void verifyInstalledNativeSend() throws Exception {
         assertFalse(Arrays.stream(ServerCommonPacketListenerImpl.class.getDeclaredMethods())
                 .anyMatch(m -> m.getName().contains("accountOrdinaryUpdate")));
-        var f=MinecraftResidencyBaselineCoordinatorTest.fixture();
+        var f=MinecraftOperationalFixture.fixture();
         when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var listener=mock(ServerGamePacketListenerImpl.class);
         var connection=mock(Connection.class);
@@ -48,7 +48,6 @@ class MinecraftNativePacketForwardingTest {
         var thrown=assertThrows(net.minecraft.ReportedException.class,()->listener.send(packet,callback));
         assertSame(failure,thrown.getCause());
         verify(connection,times(2)).send(same(packet),same(callback),eq(true));
-        assertEquals(com.amadeu.mundozantixray.infrastructure.minecraft.runtime.ownership.MinecraftRepresentationResidency.CorrectionObligation.Scope.NONE,
-                f.residency().correctionSummary().scope());
+        assertNull(f.root().existingRevelation());
     }
 }

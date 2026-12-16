@@ -116,8 +116,12 @@ public final class MutationMixinTransformationAudit {
 
     private static void transformAndInspect() throws Exception {
         // Reuse the complete existing audit, with one Knot/Mixin environment.
-        AvailabilityMixinTransformationAudit.main(new String[]{"transform"});
+        new net.fabricmc.loader.impl.launch.knot.Knot(net.fabricmc.api.EnvType.SERVER).init(new String[0]);
         ClassLoader loader = net.fabricmc.loader.impl.launch.FabricLauncherBase.getLauncher().getTargetClassLoader();
+        for (String target : java.util.List.of("net.minecraft.server.MinecraftServer",
+                "net.minecraft.server.network.PlayerChunkSender",
+                "net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData"))
+            Class.forName(target, false, loader);
         require(Class.forName(CHUNK.replace('/', '.'), false, loader).getClassLoader() == loader,
                 "LevelChunk bypassed Fabric transformer");
         for (var target : PISTON_TARGETS) {

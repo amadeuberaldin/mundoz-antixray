@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ShadowValidationOnlyEnabledTest {
     @Test
     void diagnosticsDoNotAdmitDormantFoundationWork() throws Throwable {
-        com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.PlayerChunkSenderBaselineIntegrationTest
+        com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftStatelessFoundationIsolationTest
                 .verifyInactiveFoundationWithDiagnostics();
     }
 

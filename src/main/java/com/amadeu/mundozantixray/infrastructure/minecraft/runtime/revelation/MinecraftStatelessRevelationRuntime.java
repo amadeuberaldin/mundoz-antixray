@@ -36,7 +36,7 @@ public final class MinecraftStatelessRevelationRuntime implements AutoCloseable 
 
     public MinecraftStatelessRevelationRuntime(MinecraftServerRepresentationRuntime root) { this.root = root; }
 
-    /** Called only following healthy legacy observation. Rejections do not allocate runtime ownership. */
+    /** Called only following a successful native storage operation. Rejections do not allocate runtime ownership. */
     public static MinecraftMutationRevelationAdmission.Result admitCurrent(LevelChunk source, BlockPos position,
             BlockState oldState, BlockState newState, boolean piston) {
         try {

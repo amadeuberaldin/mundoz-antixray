@@ -4,9 +4,7 @@ import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.revelation.Min
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,8 +16,6 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
     private final MinecraftServer server;
     private final Map<ServerLevel, MinecraftServerLevelRepresentationRuntime>
             levelRuntimes = new IdentityHashMap<>();
-    private final List<MinecraftServerLevelRepresentationRuntime> failedLevelRuntimes =
-            new ArrayList<>();
     private State state = State.ACTIVE;
     private MinecraftStatelessRevelationRuntime revelation;
 
@@ -99,22 +95,6 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         }
         if (revelation != null) revelation.removeLevel(level);
         runtime.close();
-        retainFailedLevel(runtime);
-    }
-
-    /** Defensive cleanup across exact levels for one player object. */
-    public void closeAllForPlayerIncarnation(ServerPlayer player) {
-        requireServerThread();
-        ServerPlayer requiredPlayer = Objects.requireNonNull(player, "player");
-        for (MinecraftServerLevelRepresentationRuntime runtime
-                : levelRuntimes.values()) {
-            runtime.closeAllForPlayerIncarnation(requiredPlayer);
-        }
-    }
-
-    public List<MinecraftServerLevelRepresentationRuntime> failedLevelRuntimes() {
-        requireServerThread();
-        return List.copyOf(failedLevelRuntimes);
     }
 
     public State state() {
@@ -130,7 +110,6 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         if (revelation != null) revelation.close();
         for (MinecraftServerLevelRepresentationRuntime runtime : levelRuntimes.values()) {
             runtime.fail();
-            retainFailedLevel(runtime);
         }
     }
 
@@ -142,28 +121,9 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         }
 
         if (revelation != null) revelation.close();
-        boolean cleanupComplete = failedLevelRuntimes.isEmpty();
-        for (MinecraftServerLevelRepresentationRuntime runtime
-                : levelRuntimes.values()) {
-            runtime.close();
-            retainFailedLevel(runtime);
-            cleanupComplete &= runtime.state()
-                    == MinecraftServerLevelRepresentationRuntime.State.CLOSED;
-        }
+        for (MinecraftServerLevelRepresentationRuntime runtime : levelRuntimes.values()) runtime.close();
         levelRuntimes.clear();
-        state = cleanupComplete ? State.CLOSED : State.FAILED;
-    }
-
-    private void retainFailedLevel(MinecraftServerLevelRepresentationRuntime runtime) {
-        if (runtime.state() != MinecraftServerLevelRepresentationRuntime.State.FAILED) {
-            return;
-        }
-        for (MinecraftServerLevelRepresentationRuntime retained : failedLevelRuntimes) {
-            if (retained == runtime) {
-                return;
-            }
-        }
-        failedLevelRuntimes.add(runtime);
+        if (state != State.FAILED) state = State.CLOSED;
     }
 
     private void requireActive() {

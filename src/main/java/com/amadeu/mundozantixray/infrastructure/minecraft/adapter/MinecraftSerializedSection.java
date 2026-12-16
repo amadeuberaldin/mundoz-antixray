@@ -2,10 +2,10 @@ package com.amadeu.mundozantixray.infrastructure.minecraft.adapter;
 
 import net.minecraft.network.FriendlyByteBuf;
 import java.util.Objects;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.PreparedMinecraftSectionRepresentation.Outcome;
 
 /** Complete immutable section bytes, without discovery or replaced-position metadata. */
 public final class MinecraftSerializedSection {
+    public enum Outcome { AUTHORITATIVE, TRANSFORMED }
     private final byte[] bytes;
     private final Outcome outcome;
 

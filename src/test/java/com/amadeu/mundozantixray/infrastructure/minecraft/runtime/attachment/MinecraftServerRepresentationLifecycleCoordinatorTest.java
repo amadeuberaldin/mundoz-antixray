@@ -129,7 +129,6 @@ class MinecraftServerRepresentationLifecycleCoordinatorTest {
 
         assertEquals(State.ACTIVE, fixture.attachment.snapshot().state());
         assertSame(root, fixture.attachment.snapshot().operationalRoot().orElseThrow());
-        assertTrue(levelRuntime.failedResidencyCleanups().isEmpty());
     }
 
     @Test

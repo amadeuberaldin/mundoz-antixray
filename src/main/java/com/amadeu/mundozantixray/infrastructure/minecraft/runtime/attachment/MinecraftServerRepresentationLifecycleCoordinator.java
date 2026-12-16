@@ -149,9 +149,6 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
         MinecraftServerRepresentationRuntime root = diagnosticRoot(snapshot);
         try {
             root.removeLevel(level);
-            if (!root.failedLevelRuntimes().isEmpty()) {
-                throw new IllegalStateException("ServerLevel cleanup failed");
-            }
         } catch (RuntimeException removalFailure) {
             failOwnership(attachment, root, "Exact ServerLevel removal failed",
                     removalFailure);
@@ -217,12 +214,6 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
             closeFailedRootIfOwnershipRemains(root);
         }
 
-        AttachmentSnapshot terminal = attachment.snapshot();
-        MinecraftServerRepresentationRuntime terminalRoot = diagnosticRoot(terminal);
-        if (terminalRoot.state() == MinecraftServerRepresentationRuntime.State.FAILED) {
-            LOGGER.error("Detaching failed representation ownership with {} failed levels",
-                    terminalRoot.failedLevelRuntimes().size());
-        }
         attachment.stop();
     }
 

@@ -111,52 +111,6 @@ processResources {
 
 // Runs Fabric's actual transformer without starting a server/world. Negative
 // fixtures alter only isolated Minecraft jars under build/, never dependencies.
-tasks.register("trackingMixinAudit", JavaExec) {
-    description = "Audits tracking and V1 Mixins against Minecraft, including required target counts."
-    group = "verification"
-    dependsOn tasks.testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.TrackingMixinTransformationAudit"
-    javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-    workingDir = layout.buildDirectory.dir("tracking-mixin-audit").get().asFile
-    doFirst {
-        workingDir.mkdirs()
-    }
-}
-
-// The removal safety net needs only the installed-target transformation check.
-tasks.register("playerRemovalMixinAudit", JavaExec) {
-    description = "Verifies defensive player removal transformation against installed Minecraft."
-    group = "verification"
-    dependsOn tasks.testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.PlayerRemovalMixinTransformationAudit"
-    javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-    workingDir = layout.buildDirectory.dir("player-removal-mixin-audit").get().asFile
-    doFirst {
-        workingDir.mkdirs()
-    }
-}
-
-// Exact-two availability targets, including zero/one/extra drift fixtures.
-tasks.register("availabilityMixinAudit", JavaExec) {
-    description = "Audits FULL availability integration and all existing Mixins against installed Minecraft."
-    group = "verification"
-    dependsOn tasks.testClasses
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = "com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.AvailabilityMixinTransformationAudit"
-    javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
-    }
-    workingDir = layout.buildDirectory.dir("availability-mixin-audit").get().asFile
-    doFirst {
-        workingDir.mkdirs()
-    }
-}
 
 // Exact-one section-write interception, including missing/extra target fixtures.
 tasks.register("mutationMixinAudit", JavaExec) {
@@ -174,9 +128,9 @@ tasks.register("mutationMixinAudit", JavaExec) {
     }
 }
 
-// Exact-one pre-send baseline interception, including missing/extra target fixtures.
+// Absence of retired baseline interception; native initial transmission remains intact.
 tasks.register("baselineMixinAudit", JavaExec) {
-    description = "Audits pre-send baseline integration and existing Mixins against installed Minecraft."
+    description = "Audits absence of pre-send baseline integration and existing Mixins against installed Minecraft."
     group = "verification"
     dependsOn tasks.testClasses
     classpath = sourceSets.test.runtimeClasspath
@@ -190,9 +144,9 @@ tasks.register("baselineMixinAudit", JavaExec) {
     }
 }
 
-// Common recipient boundary: installed transform plus missing/extra send-call fixtures.
+// Native recipient forwarding without historical ordinary-update accounting.
 tasks.register("ordinaryUpdateMixinAudit", JavaExec) {
-    description = "Audits authoritative ordinary-update accounting and existing Mixins against installed Minecraft."
+    description = "Audits native ordinary updates without historical accounting and existing Mixins against installed Minecraft."
     group = "verification"
     dependsOn tasks.testClasses
     classpath = sourceSets.test.runtimeClasspath

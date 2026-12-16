@@ -43,7 +43,7 @@ public final class ChunkOutputMixinTransformationAudit {
             var probe = Class.forName(MinecraftChunkOutputCoordinatorTest.class.getName(), true, loader)
                     .getDeclaredMethod("verifyTransformedChunkOutput");
             probe.setAccessible(true); probe.invoke(null);
-            var tickProbe = Class.forName(MinecraftCorrectionTickIntegrationTest.class.getName(), true, loader)
+            var tickProbe = Class.forName(MinecraftOperationalTickIntegrationTest.class.getName(), true, loader)
                     .getDeclaredMethod("verifyInstalledTick");
             tickProbe.setAccessible(true); tickProbe.invoke(null);
             System.out.println("CHUNK_OUTPUT_TRANSFORMATION_OK");
@@ -86,7 +86,7 @@ public final class ChunkOutputMixinTransformationAudit {
         String output = Files.readString(log);
         if (failure == null) require(child.exitValue() == 0 && output.contains("CHUNK_OUTPUT_TRANSFORMATION_OK")
                 && output.contains("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK")
-                && output.contains("TICK_LEGACY_DISCONNECTED_AUDIT_OK"), output);
+                && output.contains("TICK_STATELESS_LIFECYCLE_AUDIT_OK"), output);
         else require(child.exitValue() != 0 && output.contains(hook) && output.contains(failure), output);
     }
 

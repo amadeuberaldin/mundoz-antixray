@@ -58,62 +58,6 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.test {
     useJUnitPlatform()
-    exclude "**/AntiXrayEnabledShadowIsolationTest.class"
-    exclude "**/ShadowValidationEnabledRuntimeTest.class"
-    exclude "**/ShadowValidationExplicitlyDisabledTest.class"
-    exclude "**/ShadowValidationOnlyEnabledTest.class"
-}
-
-tasks.register("shadowEnabledTest", Test) {
-    description = "Runs guarded runtime tests with startup shadow mode enabled."
-    group = "verification"
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform()
-    include "**/AntiXrayEnabledShadowIsolationTest.class"
-    systemProperty "mundoz.antixray.v2-shadow", "true"
-    shouldRunAfter tasks.test
-}
-
-tasks.register("shadowValidationEnabledTest", Test) {
-    description = "Runs runtime tests with shadow validation enabled at startup."
-    group = "verification"
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform()
-    include "**/ShadowValidationEnabledRuntimeTest.class"
-    systemProperty "mundoz.antixray.v2-shadow", "true"
-    systemProperty "mundoz.antixray.v2-shadow-validation", "true"
-    shouldRunAfter tasks.shadowEnabledTest
-}
-
-tasks.register("shadowValidationExplicitlyDisabledTest", Test) {
-    description = "Runs validation activation tests with explicit startup false."
-    group = "verification"
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform()
-    include "**/ShadowValidationExplicitlyDisabledTest.class"
-    systemProperty "mundoz.antixray.v2-shadow-validation", "false"
-    shouldRunAfter tasks.shadowValidationEnabledTest
-}
-
-tasks.register("shadowValidationOnlyEnabledTest", Test) {
-    description = "Proves validation activation does not activate shadow execution."
-    group = "verification"
-    testClassesDirs = sourceSets.test.output.classesDirs
-    classpath = sourceSets.test.runtimeClasspath
-    useJUnitPlatform()
-    include "**/ShadowValidationOnlyEnabledTest.class"
-    systemProperty "mundoz.antixray.v2-shadow-validation", "true"
-    shouldRunAfter tasks.shadowValidationExplicitlyDisabledTest
-}
-
-tasks.check {
-    dependsOn tasks.shadowEnabledTest
-    dependsOn tasks.shadowValidationEnabledTest
-    dependsOn tasks.shadowValidationExplicitlyDisabledTest
-    dependsOn tasks.shadowValidationOnlyEnabledTest
 }
 
 version = project.mod_version
@@ -182,7 +126,7 @@ tasks.register("ordinaryUpdateMixinAudit", JavaExec) {
 
 // Real chunk constructor/section loop, composed with Fabric and all existing output hooks.
 tasks.register("chunkOutputMixinAudit", JavaExec) {
-    description = "Audits dormant V2 chunk output against installed Minecraft and missing/duplicate output sites."
+    description = "Audits stateless chunk output against installed Minecraft and missing/duplicate output sites."
     group = "verification"
     dependsOn tasks.testClasses
     classpath = sourceSets.test.runtimeClasspath

@@ -1,3 +1,8 @@
+> **Historical/superseded document:** retained as development or experimental evidence.
+> Statements about current/future runtime, unresolved policy, V1 authority or shadow execution
+> describe earlier checkpoints. Use [current architecture](ANTI_XRAY_ARCHITECTURE.md) and
+> [implementation](ANTI_XRAY_CURRENT_IMPLEMENTATION.md) for the sole stateless runtime.
+
 # MundoZ AntiXray Migration Plan
 
 ## Current migration authority

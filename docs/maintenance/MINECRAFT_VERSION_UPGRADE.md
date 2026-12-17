@@ -54,27 +54,21 @@ Place this setup before static mappings or fixtures that access `Blocks.*`.
 The sequence is an internal Minecraft lifecycle requirement and must be
 revalidated during version upgrades.
 
-## Observation Path APIs
+## Stateless native boundaries
 
-The inactive observation collector depends on these Minecraft 26.2 behaviors:
+Revalidate all six registered Mixins when upgrading Minecraft: exact section write,
+piston movement/finalization call counts, server attachment, scoped chunk construction,
+section extraction and native packet handoff. Installed mutation and chunk-output audits
+include missing/duplicate target rejection; preserve their native argument/result/exception
+assertions. Lifecycle regression tests cover startup, unload, FULL loss and shutdown.
 
-- `ServerPlayer.getCamera()` returns the player when no alternate camera is
-  active and the camera entity otherwise;
-- `Entity.getEyePosition()` returns the current, non-interpolated eye origin;
-- `BlockGetter.traverseBlocks()` visits voxel cells in origin-to-target order
-  and includes endpoint cells;
-- `ServerChunkCache.getChunkNow()` returns an already-loaded chunk or `null`
-  without requesting generation;
-- `LevelHeightAccessor.isOutsideBuildHeight()` identifies invalid vertical
-  positions before state access.
-
-The collector excludes its exact target `BlockPos` instead of depending on
-endpoint bias inside `traverseBlocks`. It uses traversal only for cell order;
-block behavior still comes from `MinecraftObservationPathClassifier`.
-
-Minecraft upgrades must revalidate method availability, traversal ordering,
-endpoint behavior, mutable `BlockPos` callback reuse, camera fallback, and
-non-loading chunk access before enabling observation integration.
+Check `getChunkNow` remains non-loading, FULL availability semantics, tracking-view
+membership for initial sends (including pending transmission), and native tracker exclusion
+of pending initial transmission for revelation. Verify synchronous extraction, section
+ordering, exact serialized size, backing-buffer identity and private copying. Native
+block-entity `getUpdateTag` callbacks remain untouched; arbitrary external terrain mutation
+or task pumping during construction is unsupported. Historical geometric traversal APIs
+are no longer runtime dependencies.
 
 ## Minecraft 26.2 Mojang FreeType resolution
 

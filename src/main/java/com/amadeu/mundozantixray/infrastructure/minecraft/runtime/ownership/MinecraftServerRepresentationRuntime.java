@@ -29,9 +29,8 @@ public final class MinecraftServerRepresentationRuntime implements AutoCloseable
         requireServerThread();
         requireActive();
         if (!(server instanceof MinecraftRepresentationRuntimeAccess access)
-                || !access.mundozAntiXray$isV2RepresentationAuthority()
                 || access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null) != this) {
-            throw new IllegalStateException("Stateless revelation requires exact V2 authority");
+            throw new IllegalStateException("Stateless revelation requires exact runtime ownership");
         }
         if (revelation == null) revelation = new MinecraftStatelessRevelationRuntime(this);
         return revelation;

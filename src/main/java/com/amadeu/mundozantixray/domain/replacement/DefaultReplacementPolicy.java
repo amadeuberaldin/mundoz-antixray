@@ -7,8 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
-public final class DefaultReplacementPolicy
-        implements ReplacementPolicy {
+public final class DefaultReplacementPolicy {
 
     private static final List<ReplacementRepresentation> PRIORITY = List.of(
             ReplacementRepresentation.STONE,
@@ -27,19 +26,7 @@ public final class DefaultReplacementPolicy
             ReplacementRepresentation.ANDESITE
     );
 
-    @Override
-    public ReplacementResult evaluate(
-            ReplacementContext context
-    ) {
-        Objects.requireNonNull(
-                context,
-                "context"
-        );
-
-        return select(context.availableRepresentations()::contains);
-    }
-
-    /** Immutable material-first, concrete-state priority, also used by compatibility enumeration. */
+    /** Immutable material-first, concrete-state priority. */
     public static List<ReplacementRepresentation> priorityOrder() {
         return PRIORITY;
     }

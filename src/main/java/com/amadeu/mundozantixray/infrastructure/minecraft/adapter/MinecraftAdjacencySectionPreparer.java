@@ -14,7 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.util.Objects;
 
-/** Synchronous ADR 0012 preparation for authority-gated initial chunk output. Never loads chunks or retains world evidence. */
+/** Synchronous ADR 0012 preparation for stateless initial chunk output. Never loads chunks or retains world evidence. */
 public final class MinecraftAdjacencySectionPreparer {
     private final ProtectionEvaluationService protection = new ProtectionEvaluationService(
             new DefaultProtectionPolicy(new DefaultBlockProtectionRule()));

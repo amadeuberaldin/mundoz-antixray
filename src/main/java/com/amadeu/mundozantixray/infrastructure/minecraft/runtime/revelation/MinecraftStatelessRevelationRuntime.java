@@ -41,8 +41,7 @@ public final class MinecraftStatelessRevelationRuntime implements AutoCloseable 
             BlockState oldState, BlockState newState, boolean piston) {
         try {
             if (!(source.getLevel() instanceof ServerLevel level)
-                    || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
-                    || !access.mundozAntiXray$isV2RepresentationAuthority()) return MinecraftMutationRevelationAdmission.Result.DISABLED;
+                    || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)) return MinecraftMutationRevelationAdmission.Result.UNAVAILABLE_CONTEXT;
             if (piston) return MinecraftMutationRevelationAdmission.Result.PISTON;
             if (!EXPOSURE.createsExposure(oldState, newState)) return MinecraftMutationRevelationAdmission.Result.IRRELEVANT;
             var root = access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null);
@@ -64,7 +63,6 @@ public final class MinecraftStatelessRevelationRuntime implements AutoCloseable 
     private void requireOwner() {
         if (closed || root.existingRevelation() != this || !root.server().isSameThread()
                 || !(root.server() instanceof MinecraftRepresentationRuntimeAccess access)
-                || !access.mundozAntiXray$isV2RepresentationAuthority()
                 || access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot().orElse(null) != root
                 || root.state() != MinecraftServerRepresentationRuntime.State.ACTIVE) {
             throw new IllegalStateException("Stateless revelation ownership unavailable");

@@ -39,8 +39,7 @@ public final class MinecraftMutationRevelationAdmission {
         MinecraftPendingRevelationWork.Admission[] outcomes = null;
         try {
             if (!(source.getLevel() instanceof ServerLevel level)
-                    || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
-                    || !access.mundozAntiXray$isV2RepresentationAuthority()) return Result.DISABLED;
+                    || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)) return Result.UNAVAILABLE_CONTEXT;
             if (piston) return Result.PISTON;
             if (!EXPOSURE.createsExposure(oldState, newState)) return Result.IRRELEVANT;
             if (level != pending.level()) throw new IllegalArgumentException("Pending work belongs to another exact level");
@@ -114,11 +113,11 @@ public final class MinecraftMutationRevelationAdmission {
         }
     }
 
-    public enum Status { DISABLED, PISTON, IRRELEVANT, UNOBSERVED, STALE_SOURCE, ATTEMPTED, FAILED }
+    public enum Status { UNAVAILABLE_CONTEXT, PISTON, IRRELEVANT, UNOBSERVED, STALE_SOURCE, ATTEMPTED, FAILED }
 
     /** Invocation-local report; no block state, player or chunk reference is retained. */
     public static final class Result {
-        public static final Result DISABLED = new Result(Status.DISABLED, null, null, null);
+        public static final Result UNAVAILABLE_CONTEXT = new Result(Status.UNAVAILABLE_CONTEXT, null, null, null);
         public static final Result PISTON = new Result(Status.PISTON, null, null, null);
         public static final Result IRRELEVANT = new Result(Status.IRRELEVANT, null, null, null);
         public static final Result UNOBSERVED = new Result(Status.UNOBSERVED, null, null, null);

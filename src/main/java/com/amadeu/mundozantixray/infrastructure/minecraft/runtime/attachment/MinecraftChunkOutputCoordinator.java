@@ -41,21 +41,12 @@ public final class MinecraftChunkOutputCoordinator {
         this.writer = Objects.requireNonNull(writer);
     }
 
-    public static boolean isV2(ServerLevel level) {
-        boolean selected = level.getServer() instanceof MinecraftRepresentationRuntimeAccess access
-                && access.mundozAntiXray$isV2RepresentationAuthority();
-        if (!selected && CURRENT.get() != null) throw rejected("Authority changed inside V2 chunk output");
-        return selected;
-    }
-
     public void sendChunk(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk, Runnable original) {
-        if (!isV2(level)) {
-            original.run();
-            return;
-        }
-        if (CURRENT.get() != null) throw rejected("Nested V2 chunk output");
+        if (CURRENT.get() != null) throw rejected("Nested chunk output");
         if (!level.getServer().isSameThread()) throw rejected("Chunk output requires the server thread");
-        var access = (MinecraftRepresentationRuntimeAccess) level.getServer();
+        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)) {
+            throw rejected("Chunk output runtime accessor unavailable");
+        }
         var root = access.mundozAntiXray$representationRuntimeAttachment().snapshot().operationalRoot()
                 .orElseThrow(() -> rejected("Chunk output ownership unavailable"));
         var runtime = root.findLevel(level).orElseThrow(() -> rejected("Chunk output level absent"));
@@ -71,7 +62,7 @@ public final class MinecraftChunkOutputCoordinator {
         }
     }
 
-    /** Called exclusively by the existing section redirect, instead of the V1 writer. */
+    /** Called exclusively by the existing section redirect, with the stateless writer. */
     public static void writeSection(LevelChunk chunk, LevelChunkSection section, FriendlyByteBuf destination) {
         var scope = requireScope();
         scope.ready();
@@ -96,10 +87,6 @@ public final class MinecraftChunkOutputCoordinator {
     /** Preserve vanilla's original handoff, callback and connection-failure behavior. */
     public static void handoff(ServerGamePacketListenerImpl connection, ServerLevel level, LevelChunk chunk,
                                Packet<?> packet, Runnable original) {
-        if (!isV2(level)) {
-            original.run();
-            return;
-        }
         var scope = requireScope();
         scope.ready();
         if (scope.connection != connection || scope.level != level || scope.chunk != chunk || scope.handedOff
@@ -122,7 +109,7 @@ public final class MinecraftChunkOutputCoordinator {
 
     private static Scope requireScope() {
         var scope = CURRENT.get();
-        if (scope == null) throw rejected("V2 chunk output has no recipient scope");
+        if (scope == null) throw rejected("Chunk output has no recipient scope");
         return scope;
     }
 
@@ -165,7 +152,7 @@ public final class MinecraftChunkOutputCoordinator {
 
         void ready() {
             var server = level.getServer();
-            if (!server.isSameThread() || !isV2(level)
+            if (!server.isSameThread()
                     || ((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$representationRuntimeAttachment()
                         .snapshot().operationalRoot().orElse(null) != root
                     || root.server() != server || root.state() != MinecraftServerRepresentationRuntime.State.ACTIVE

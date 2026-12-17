@@ -17,9 +17,6 @@ import static org.mockito.ArgumentMatchers.*;
 class LevelChunkMutationIntegrationTest {
     private final Fixture f=fixture();
     private final MinecraftRepresentationMutationCoordinator coordinator=new MinecraftRepresentationMutationCoordinator();
-    LevelChunkMutationIntegrationTest() {
-        when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
-    }
     @Test void nativeOperationRunsOnceAndAdmissionFailureCannotReplaceItsResult() {
         var count=new AtomicInteger();
         when(f.level().dimension()).thenThrow(new IllegalStateException("admission lookup"));
@@ -56,11 +53,12 @@ class LevelChunkMutationIntegrationTest {
         } finally { context.close(); }
         assertNull(f.root().existingRevelation());
     }
-    @Test void dormantBypassDoesNotCapturePositionOrResolveOwnership() {
-        when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+    @Test void nonServerBypassDoesNotCapturePositionOrResolveOwnership() {
+        var nonServerChunk=mock(LevelChunk.class);
+        when(nonServerChunk.getLevel()).thenReturn(mock(net.minecraft.world.level.Level.class));
         var position=mock(BlockPos.class); var state=Blocks.STONE.defaultBlockState();
         clearInvocations(f.server());
-        assertSame(state,coordinator.observeOperationalSectionWrite(f.chunk(),position,state,()->state));
+        assertSame(state,coordinator.observeOperationalSectionWrite(nonServerChunk,position,state,()->state));
         verifyNoInteractions(position,f.cache());
         verify(f.server(),never()).isSameThread();
         verify((MinecraftRepresentationRuntimeAccess)f.server(),never()).mundozAntiXray$representationRuntimeAttachment();
@@ -77,7 +75,6 @@ class LevelChunkMutationIntegrationTest {
     }
     public static void verifyTransformedWrapper() throws Exception {
         var f=fixture(); var access=(MinecraftRepresentationRuntimeAccess)f.server();
-        when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var wrapper=java.util.Arrays.stream(LevelChunk.class.getDeclaredMethods())
                 .filter(m->m.getName().contains("mundozAntiXray$observeSectionWrite"))
                 .filter(m->java.util.Arrays.equals(m.getParameterTypes(),new Class<?>[]{LevelChunkSection.class,
@@ -94,15 +91,16 @@ class LevelChunkMutationIntegrationTest {
         try { assertSame(old,wrapper.invoke(f.chunk(),section,1,2,3,next,original,FIRST)); }
         finally { context.close(); }
         assertEquals(1,count.get()); assertNull(f.root().existingRevelation());
-        when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+        var nonServerChunk=mock(LevelChunk.class);
+        when(nonServerChunk.getLevel()).thenReturn(mock(net.minecraft.world.level.Level.class));
         var position=mock(BlockPos.class); clearInvocations(f.server(),f.cache());
-        assertSame(old,wrapper.invoke(f.chunk(),section,1,2,3,next,original,position));
+        assertSame(old,wrapper.invoke(nonServerChunk,section,1,2,3,next,original,position));
         for(Throwable failure:List.of(new IllegalStateException("native"),new AssertionError("native"))) {
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<BlockState> throwing=args->{
                 count.incrementAndGet(); if(failure instanceof Error e)throw e; throw (RuntimeException)failure;
             };
             var thrown=assertThrows(java.lang.reflect.InvocationTargetException.class,
-                    ()->wrapper.invoke(f.chunk(),section,1,2,3,next,throwing,position));
+                    ()->wrapper.invoke(nonServerChunk,section,1,2,3,next,throwing,position));
             assertSame(failure,thrown.getCause());
         }
         assertEquals(4,count.get()); verifyNoInteractions(position,f.cache());

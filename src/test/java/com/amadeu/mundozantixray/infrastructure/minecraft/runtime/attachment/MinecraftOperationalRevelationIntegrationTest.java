@@ -43,7 +43,6 @@ class MinecraftOperationalRevelationIntegrationTest {
         when(server.isSameThread()).thenReturn(true);
         when(server.getTickCount()).thenAnswer(c -> tick);
         var access = (MinecraftRepresentationRuntimeAccess) server;
-        when(access.mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         when(access.mundozAntiXray$representationRuntimeAttachment()).thenReturn(attachment);
         doAnswer(c -> { ((Runnable)c.getArgument(0)).run(); return null; }).when(server).executeIfPossible(any());
         attachment.beginStarting(root); attachment.activate();
@@ -119,11 +118,9 @@ class MinecraftOperationalRevelationIntegrationTest {
         void ore(BlockPos pos) { states.put(pos,Blocks.DIAMOND_ORE.defaultBlockState()); }
     }
 
-    @Test void dormantAndIrrelevantWritesAllocateNoOperationalOwner() throws Exception {
+    @Test void irrelevantAndPistonWritesAllocateNoOperationalOwner() throws Exception {
         var w=new World(Level.OVERWORLD);
-        when(((MinecraftRepresentationRuntimeAccess)server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
-        w.mine(new BlockPos(8,8,8)); tick(); assertNull(runtime()); assertEquals(0,w.reads);
-        when(((MinecraftRepresentationRuntimeAccess)server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
+        tick(); assertNull(runtime()); assertEquals(0,w.reads);
         var p=new BlockPos(8,8,8); var chunk=w.chunks.get(0L);
         mutations.observeOperationalSectionWrite(chunk,p,Blocks.STONE.defaultBlockState(),()->Blocks.STONE.defaultBlockState());
         assertNull(runtime());

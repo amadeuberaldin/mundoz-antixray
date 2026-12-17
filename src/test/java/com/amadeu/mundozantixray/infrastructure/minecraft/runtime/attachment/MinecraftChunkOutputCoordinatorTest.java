@@ -1,30 +1,8 @@
 package com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment;
 
-import com.amadeu.mundozantixray.application.observation.ObservationPathEvaluationService;
-import com.amadeu.mundozantixray.application.protection.ProtectionEvaluationService;
-import com.amadeu.mundozantixray.application.replacement.ReplacementEvaluationService;
-import com.amadeu.mundozantixray.application.reveal.RevealCoordinationService;
-import com.amadeu.mundozantixray.domain.model.ObservationContext;
-import com.amadeu.mundozantixray.domain.model.ObservationPathBehavior;
-import com.amadeu.mundozantixray.domain.model.ReplacementRepresentation;
-import com.amadeu.mundozantixray.domain.model.ReplacementResult;
-import com.amadeu.mundozantixray.domain.policy.DefaultObservationPolicy;
-import com.amadeu.mundozantixray.domain.protection.DefaultBlockProtectionRule;
-import com.amadeu.mundozantixray.domain.protection.DefaultProtectionPolicy;
-import com.amadeu.mundozantixray.domain.replacement.DefaultReplacementPolicy;
-import com.amadeu.mundozantixray.domain.reveal.DefaultRevealPolicy;
-import com.amadeu.mundozantixray.domain.service.ObservationEvaluationService;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.BlockPositionMapper;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftAdjacencySectionPreparer;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftBlockRepresentationResolver;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftDesiredBlockStateMapper;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftObservationPathCollector;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionReplacementCandidateSource;
 import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.MinecraftSectionRepresentationWriter;
-import com.amadeu.mundozantixray.infrastructure.minecraft.adapter.ReplacementContextMapper;
 import io.netty.buffer.ByteBufUtil;
-import io.netty.channel.ChannelFuture;
-import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -34,10 +12,8 @@ import net.minecraft.world.level.lighting.LayerLightEventListener;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.nbt.CompoundTag;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
 import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -46,12 +22,10 @@ import net.minecraft.core.IdMapper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.FullChunkStatus;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.Strategy;
@@ -62,7 +36,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Optional;
 
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftOperationalFixture.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -120,7 +93,6 @@ class MinecraftChunkOutputCoordinatorTest {
         connection.player = f.player();
         f.player().connection = connection;
         when(connection.isAcceptingMessages()).thenReturn(true);
-        when(((MinecraftRepresentationRuntimeAccess) f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         when(f.level().getLightEngine()).thenReturn(light);
         var layer = mock(LayerLightEventListener.class);
         when(light.getLightSectionCount()).thenReturn(1);
@@ -205,7 +177,6 @@ class MinecraftChunkOutputCoordinatorTest {
         // A new send recalculates adjacency.
         run(() -> { var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState()); handoff(output); });
 
-
     }
 
     private void assertOre(ClientboundLevelChunkWithLightPacket packet, int x, BlockState expected) {
@@ -214,14 +185,24 @@ class MinecraftChunkOutputCoordinatorTest {
         finally { input.release(); }
     }
 
-    @Test void v1RunsOriginalWithoutComposerOwnershipOrContext() {
-        when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
-        clearInvocations(f.chunk(),adjacency);
-        var original=mock(Runnable.class); run(original);
-        verify(original).run(); verifyNoInteractions(f.chunk(),adjacency);
-        var packet=mock(Packet.class);
-        MinecraftChunkOutputCoordinator.handoff(connection,f.level(),f.chunk(),packet,original);
-        verify(original,times(2)).run(); verifyNoInteractions(connection);
+    @ParameterizedTest @ValueSource(strings={"failed", "closed", "missingLevel", "inactiveAttachment", "missingAccessor"})
+    void unavailableOwnershipNeverForwardsUnprotectedOutput(String failure) {
+        switch (failure) {
+            case "failed" -> f.root().fail();
+            case "closed" -> f.root().close();
+            case "missingLevel" -> f.root().removeLevel(f.level());
+            case "inactiveAttachment" -> when(((MinecraftRepresentationRuntimeAccess) f.server())
+                    .mundozAntiXray$representationRuntimeAttachment()).thenReturn(new MinecraftRepresentationRuntimeAttachment(f.server()));
+            case "missingAccessor" -> {
+                var foreign=mock(net.minecraft.server.MinecraftServer.class);
+                when(foreign.isSameThread()).thenReturn(true);
+                when(f.level().getServer()).thenReturn(foreign);
+            }
+        }
+        var nativeConstruction=mock(Runnable.class);
+        assertThrows(IllegalStateException.class, () -> run(nativeConstruction));
+        verifyNoInteractions(nativeConstruction);
+        verify(connection, never()).send(any(Packet.class));
     }
 
     @Test void missingScopeAndNestedConstructionRejectAndCleanup() {
@@ -325,14 +306,14 @@ class MinecraftChunkOutputCoordinatorTest {
         assertThrows(IllegalStateException.class,()->run(()->fail("off thread")));
     }
 
-    @ParameterizedTest @ValueSource(strings={"section","connection","authority"})
+    @ParameterizedTest @ValueSource(strings={"section","connection","ownership"})
     void admissionChangeAfterCompositionAbortsEntirePacket(String change) {
         assertThrows(IllegalStateException.class,()->run(()->{
             var packet=packet();
             switch(change) {
                 case "section" -> f.sections()[0]=section();
                 case "connection" -> f.player().connection=mock(ServerGamePacketListenerImpl.class);
-                case "authority" -> when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+                case "ownership" -> f.root().fail();
             }
             handoff(packet);
         }));
@@ -406,23 +387,6 @@ class MinecraftChunkOutputCoordinatorTest {
         when(terminal.f.level().debugSynchronizers()).thenReturn(mock(net.minecraft.util.debug.LevelDebugSynchronizers.class));
         send.invoke(null,terminal.connection,terminal.f.level(),terminal.f.chunk());
         verify(terminal.connection,times(1)).send(any(Packet.class));
-        assertNull(com.amadeu.mundozantixray.AntiXrayContext.get());
-        var legacy=new MinecraftChunkOutputCoordinatorTest();
-        when(((MinecraftRepresentationRuntimeAccess)legacy.f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
-        when(legacy.f.level().debugSynchronizers()).thenReturn(mock(net.minecraft.util.debug.LevelDebugSynchronizers.class));
-        when(legacy.f.level().getBlockState(any(BlockPos.class))).thenAnswer(call -> legacy.f.chunk().getBlockState(call.<BlockPos>getArgument(0)));
-        var expectedV1 = new FriendlyByteBuf(Unpooled.buffer());
-        com.amadeu.mundozantixray.AntiXrayContext.set(legacy.f.player(),legacy.f.level(),legacy.f.chunk());
-        try {
-            for(var section:legacy.f.sections()) com.amadeu.mundozantixray.AntiXrayObfuscator.writeSection(section,expectedV1);
-        } finally { com.amadeu.mundozantixray.AntiXrayContext.clear(); }
-        send.invoke(null,legacy.connection,legacy.f.level(),legacy.f.chunk());
-        var sent=org.mockito.ArgumentCaptor.forClass(Packet.class);verify(legacy.connection).send(sent.capture());
-        var actualV1=((ClientboundLevelChunkWithLightPacket)sent.getValue()).getChunkData().getReadBuffer();
-        try { assertEquals(expectedV1,actualV1); } finally { expectedV1.release();actualV1.release(); }
-        verify(legacy.connection,times(1)).send(any(Packet.class));
-        verify(legacy.connection,never()).send(any(),any());
-        assertNull(com.amadeu.mundozantixray.AntiXrayContext.get());
         System.out.println("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK");
     }
 

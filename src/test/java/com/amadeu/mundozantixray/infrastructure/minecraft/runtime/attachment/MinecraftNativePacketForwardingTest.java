@@ -26,7 +26,6 @@ class MinecraftNativePacketForwardingTest {
         assertFalse(Arrays.stream(ServerCommonPacketListenerImpl.class.getDeclaredMethods())
                 .anyMatch(m -> m.getName().contains("accountOrdinaryUpdate")));
         var f=MinecraftOperationalFixture.fixture();
-        when(((MinecraftRepresentationRuntimeAccess)f.server()).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         var listener=mock(ServerGamePacketListenerImpl.class);
         var connection=mock(Connection.class);
         for(var entry:java.util.Map.of("server",(Object)f.server(),"connection",connection).entrySet()) {

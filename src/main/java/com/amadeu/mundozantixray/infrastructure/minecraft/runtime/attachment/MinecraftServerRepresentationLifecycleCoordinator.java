@@ -21,7 +21,7 @@ import java.util.Objects;
 
 import static com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeFailure.failOwnership;
 
-/** Owns Fabric runtime lifecycle and the authority-gated stateless revelation tick callback. */
+/** Owns Fabric runtime lifecycle and the stateless revelation tick callback. */
 public final class MinecraftServerRepresentationLifecycleCoordinator {
     private static final Logger LOGGER = LoggerFactory.getLogger("mundoz_antixray");
 
@@ -51,12 +51,11 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
         if (!(server instanceof MinecraftRepresentationRuntimeAccess access)) {
             throw new IllegalStateException("MinecraftServer runtime accessor is unavailable");
         }
-        if (!access.mundozAntiXray$isV2RepresentationAuthority()) return;
         var snapshot = access.mundozAntiXray$representationRuntimeAttachment().snapshot();
         var root = snapshot.operationalRoot().orElse(null);
         if (root == null) {
             if (snapshot.state() == State.STOPPING || snapshot.state() == State.STOPPED) return;
-            throw new IllegalStateException("Selected V2 runtime ownership is unavailable");
+            throw new IllegalStateException("Runtime ownership is unavailable");
         }
         if (root.server() != server) throw new IllegalStateException("Foreign runtime root");
         var revelation = root.existingRevelation();
@@ -64,8 +63,7 @@ public final class MinecraftServerRepresentationLifecycleCoordinator {
     }
 
     public void onChunkUnavailable(ServerLevel level, LevelChunk chunk) {
-        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
-                || !access.mundozAntiXray$isV2RepresentationAuthority()) return;
+        if (!(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)) return;
         var root = access.mundozAntiXray$representationRuntimeAttachment().snapshot().diagnosticRoot().orElse(null);
         if (root != null && root.existingRevelation() != null) root.existingRevelation().removeChunk(level, chunk);
     }

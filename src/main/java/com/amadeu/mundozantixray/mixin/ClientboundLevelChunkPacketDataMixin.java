@@ -1,6 +1,5 @@
 package com.amadeu.mundozantixray.mixin;
 
-import com.amadeu.mundozantixray.AntiXrayObfuscator;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftChunkOutputCoordinator;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.server.level.ServerLevel;
@@ -26,11 +25,11 @@ public class ClientboundLevelChunkPacketDataMixin {
             LevelChunkSection section,
             FriendlyByteBuf buf, FriendlyByteBuf destination, LevelChunk chunk
     ) {
-        if (chunk.getLevel() instanceof ServerLevel level && MinecraftChunkOutputCoordinator.isV2(level)) {
-            if (buf != destination) throw new IllegalStateException("Foreign section destination");
-            MinecraftChunkOutputCoordinator.writeSection(chunk, section, buf);
-        } else {
-            AntiXrayObfuscator.writeSection(section, buf);
+        if (!(chunk.getLevel() instanceof ServerLevel)) {
+            section.write(buf); // Native non-server serialization has no server representation scope.
+            return;
         }
+        if (buf != destination) throw new IllegalStateException("Foreign section destination");
+        MinecraftChunkOutputCoordinator.writeSection(chunk, section, buf);
     }
 }

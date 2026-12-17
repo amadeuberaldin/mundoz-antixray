@@ -1,3 +1,8 @@
+> A4.5b.2 supersession note: the original migration/activation status below is historical.
+> V1 and version selection are retired in the development artifact. Subsequent approved
+> evidence, limits and lifecycle decisions are consolidated in
+> [current architecture](../ANTI_XRAY_ARCHITECTURE.md). The original decision text is retained.
+
 # ADR 0012 — V1-Derived Stateless AntiXray
 
 ## Status and authority

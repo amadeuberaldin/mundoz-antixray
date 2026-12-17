@@ -12,9 +12,7 @@ import java.util.function.Supplier;
 public final class MinecraftRepresentationMutationCoordinator {
     public BlockState observeOperationalSectionWrite(LevelChunk candidate, BlockPos position,
             BlockState requestedState, Supplier<BlockState> original) {
-        if (!(candidate.getLevel() instanceof ServerLevel level)
-                || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
-                || !access.mundozAntiXray$isV2RepresentationAuthority()) return original.get();
+        if (!(candidate.getLevel() instanceof ServerLevel level)) return original.get();
         // Consume even a matching no-op before callbacks can reuse the marker or mutable position.
         boolean piston = MinecraftPistonMutationContext.consume(level, position);
         BlockPos captured = position.immutable();

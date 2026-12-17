@@ -1,6 +1,5 @@
 package com.amadeu.mundozantixray.mixin;
 
-import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationRuntimeAccess;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftRepresentationMutationCoordinator;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,10 +29,8 @@ public abstract class LevelChunkMutationMixin {
             LevelChunkSection section, int x, int y, int z, BlockState requestedState,
             Operation<BlockState> original, BlockPos position
     ) {
-        // Foundation ownership alone does not authorize operational V2 work.
-        if (!(((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level)
-                || !(level.getServer() instanceof MinecraftRepresentationRuntimeAccess access)
-                || !access.mundozAntiXray$isV2RepresentationAuthority()) {
+        // Non-server storage retains native behavior.
+        if (!(((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level)) {
             return original.call(section, x, y, z, requestedState);
         }
         // The operational entry consumes piston origin before storage without historical bookkeeping.

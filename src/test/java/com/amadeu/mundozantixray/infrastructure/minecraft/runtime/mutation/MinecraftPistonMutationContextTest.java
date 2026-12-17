@@ -34,7 +34,6 @@ class MinecraftPistonMutationContextTest {
     MinecraftPistonMutationContextTest() {
         when(level.getServer()).thenReturn(server);
         when(server.isSameThread()).thenReturn(true);
-        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
     }
     @AfterEach void noLeakedMarker() {
         assertFalse(MinecraftPistonMutationContext.consume(level, position));
@@ -72,10 +71,9 @@ class MinecraftPistonMutationContextTest {
         } finally { outer.close(); }
     }
 
-    @Test void dormantBypassDoesNotReadPositionOrValidateThread() {
-        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
+    @Test void nonServerBypassDoesNotReadPositionOrValidateThread() {
         var unread = mock(BlockPos.class);
-        assertNull(MinecraftPistonMutationContext.begin(level, unread));
+        assertNull(MinecraftPistonMutationContext.begin(mock(Level.class), unread));
         verifyNoInteractions(unread);
         verify(server, never()).isSameThread();
         assertNull(MinecraftPistonMutationContext.begin(mock(Level.class), unread));
@@ -104,8 +102,8 @@ class MinecraftPistonMutationContextTest {
     }
 
     private void verifyWrapper(String name, boolean transformed) throws Exception {
-        for (boolean active : new boolean[]{false, true}) {
-            when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(active);
+        for (boolean serverContext : new boolean[]{false, true}) {
+            Level operationLevel = serverContext ? level : mock(Level.class);
             for (int behavior = 0; behavior < 4; behavior++) {
                 int mode = behavior;
                 Throwable failure = mode == 3 ? new AssertionError("native") : new IllegalStateException("native");
@@ -119,30 +117,30 @@ class MinecraftPistonMutationContextTest {
                 Object receiver = Modifier.isStatic(method.getModifiers()) ? null : transformed ? mock(type) : base
                         ? new PistonBaseMutationMixin() { } : new PistonFinalizationMutationMixin() { };
                 Object[] nativeArgs = name.equals("pistonFinalDestroy")
-                        ? new Object[]{Blocks.STONE.defaultBlockState(), Blocks.AIR.defaultBlockState(), level, position, 3}
-                        : name.equals("pistonHeadRemoval") ? new Object[]{level, position, false}
-                        : new Object[]{level, position, Blocks.AIR.defaultBlockState(), 82};
+                        ? new Object[]{Blocks.STONE.defaultBlockState(), Blocks.AIR.defaultBlockState(), operationLevel, position, 3}
+                        : name.equals("pistonHeadRemoval") ? new Object[]{operationLevel, position, false}
+                        : new Object[]{operationLevel, position, Blocks.AIR.defaultBlockState(), 82};
                 AtomicInteger calls = new AtomicInteger();
                 Operation<Object> original = args -> {
                     calls.incrementAndGet(); assertArrayEquals(nativeArgs, args);
-                    assertEquals(active, MinecraftPistonMutationContext.consume(level, position));
+                    assertEquals(serverContext, MinecraftPistonMutationContext.consume(operationLevel, position));
                     // Includes a no-op return: consumption precedes any state/result comparison.
-                    assertFalse(MinecraftPistonMutationContext.consume(level, position));
+                    assertFalse(MinecraftPistonMutationContext.consume(operationLevel, position));
                     if (mode == 2) throw (RuntimeException) failure;
                     if (mode == 3) throw (Error) failure;
                     return name.equals("pistonFinalDestroy") ? null : mode == 0;
                 };
                 Object[] args = Arrays.copyOf(nativeArgs, nativeArgs.length + 1);
                 args[args.length - 1] = original;
-                var outer = MinecraftPistonMutationContext.begin(level, position.above());
+                var outer = MinecraftPistonMutationContext.begin(operationLevel, position.above());
                 try {
                     if (mode >= 2) {
                         var thrown = assertThrows(InvocationTargetException.class, () -> method.invoke(receiver, args));
                         assertSame(failure, thrown.getCause());
                     } else assertEquals(name.equals("pistonFinalDestroy") ? null : mode == 0, method.invoke(receiver, args));
                     assertEquals(1, calls.get());
-                    assertFalse(MinecraftPistonMutationContext.consume(level, position));
-                    assertEquals(active, MinecraftPistonMutationContext.consume(level, position.above()));
+                    assertFalse(MinecraftPistonMutationContext.consume(operationLevel, position));
+                    assertEquals(serverContext, MinecraftPistonMutationContext.consume(operationLevel, position.above()));
                 } finally { if (outer != null) outer.close(); }
             }
         }

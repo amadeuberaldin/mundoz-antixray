@@ -1,6 +1,5 @@
 package com.amadeu.mundozantixray.mixin;
 
-import com.amadeu.mundozantixray.AntiXrayContext;
 import com.amadeu.mundozantixray.infrastructure.minecraft.runtime.attachment.MinecraftChunkOutputCoordinator;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -8,13 +7,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.network.protocol.Packet;
 import org.spongepowered.asm.mixin.Unique;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(targets = "net.minecraft.server.network.PlayerChunkSender")
 public class PlayerChunkSenderMixin {
@@ -34,27 +30,4 @@ public class PlayerChunkSenderMixin {
         MinecraftChunkOutputCoordinator.handoff(connection, level, chunk, packet, () -> original.call(target, packet));
     }
 
-
-    @Inject(method = "sendChunk", at = @At("HEAD"))
-    private static void mundozAntiXray$setContext(
-            ServerGamePacketListenerImpl connection,
-            ServerLevel level,
-            LevelChunk chunk,
-            CallbackInfo ci
-    ) {
-        if (MinecraftChunkOutputCoordinator.isV2(level)) return;
-        ServerPlayer player = connection.player;
-        AntiXrayContext.set(player, level, chunk);
-    }
-
-    @Inject(method = "sendChunk", at = @At("RETURN"))
-    private static void mundozAntiXray$clearContext(
-            ServerGamePacketListenerImpl connection,
-            ServerLevel level,
-            LevelChunk chunk,
-            CallbackInfo ci
-    ) {
-        if (MinecraftChunkOutputCoordinator.isV2(level)) return;
-        AntiXrayContext.clear();
-    }
 }

@@ -1,6 +1,5 @@
 package com.amadeu.mundozantixray.domain.replacement;
 
-import com.amadeu.mundozantixray.domain.model.BlockIdentity;
 import com.amadeu.mundozantixray.domain.model.ReplacementDecision;
 import com.amadeu.mundozantixray.domain.model.ReplacementRepresentation;
 import com.amadeu.mundozantixray.domain.model.ReplacementResult;
@@ -45,7 +44,7 @@ class DefaultReplacementPolicyTest {
                 });
                 assertEquals(available.getFirst(), result.representation().orElseThrow());
                 assertEquals(EXPECTED_PRIORITY.subList(0, first + 1), examined);
-                assertEquals(result, policy.evaluate(new ReplacementContext(BlockIdentity.DIAMOND_ORE, available)));
+                assertEquals(result, policy.select(available::contains));
             }
         }
     }
@@ -62,17 +61,8 @@ class DefaultReplacementPolicyTest {
     }
 
     @Test
-    void selectsAvailableRepresentationInV1PriorityOrder() {
-        ReplacementContext context = new ReplacementContext(
-                BlockIdentity.DIAMOND_ORE,
-                List.of(
-                        ReplacementRepresentation.TUFF,
-                        ReplacementRepresentation.NETHERRACK,
-                        ReplacementRepresentation.STONE
-                )
-        );
-
-        ReplacementResult result = policy.evaluate(context);
+    void selectsAvailableRepresentationInApprovedPriorityOrder() {
+        ReplacementResult result = policy.select(List.of(TUFF, NETHERRACK, STONE)::contains);
 
         assertEquals(
                 ReplacementRepresentation.STONE,
@@ -84,12 +74,7 @@ class DefaultReplacementPolicyTest {
     void everySupportedTerrainRepresentationCanBeSelected() {
         for (ReplacementRepresentation representation
                 : ReplacementRepresentation.values()) {
-            ReplacementResult result = policy.evaluate(
-                    new ReplacementContext(
-                            BlockIdentity.DIAMOND_ORE,
-                            List.of(representation)
-                    )
-            );
+            ReplacementResult result = policy.select(representation::equals);
 
             assertEquals(
                     ReplacementDecision.REPLACE,
@@ -106,12 +91,7 @@ class DefaultReplacementPolicyTest {
 
     @Test
     void keepsOriginalVisibleWhenNoSafeRepresentationIsAvailable() {
-        ReplacementResult result = policy.evaluate(
-                new ReplacementContext(
-                        BlockIdentity.DIAMOND_ORE,
-                        List.of()
-                )
-        );
+        ReplacementResult result = policy.select(candidate -> false);
 
         assertEquals(
                 ReplacementDecision.KEEP_VISIBLE,
@@ -121,10 +101,10 @@ class DefaultReplacementPolicyTest {
     }
 
     @Test
-    void nullContextIsRejected() {
+    void nullPredicateIsRejected() {
         assertThrows(
                 NullPointerException.class,
-                () -> policy.evaluate(null)
+                () -> policy.select(null)
         );
     }
 }

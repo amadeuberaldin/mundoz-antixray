@@ -1,13 +1,3 @@
-# Domain Layer
+# Stateless domain policy
 
-This package contains AntiXray business rules.
-
-The domain must not depend on:
-
-- Minecraft classes;
-- Fabric API;
-- Mixins;
-- Network packets.
-
-The domain decides visibility.
-Infrastructure performs Minecraft integration.
+Pure Java policy types only. See [current architecture](../../../../../../../docs/architecture/ANTI_XRAY_ARCHITECTURE.md). Historical observation and migration models are retired.

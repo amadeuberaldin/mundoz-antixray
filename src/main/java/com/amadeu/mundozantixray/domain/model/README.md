@@ -1,12 +1,3 @@
-# Domain Model
+# Stateless domain policy
 
-This package contains immutable concepts used by AntiXray rules.
-
-Objects in this package must not depend on Minecraft classes.
-
-Examples:
-
-- BlockIdentity
-- BlockPosition
-- VisibilityDecision
-- ReplacementBlock
+Pure Java policy types only. See [current architecture](../../../../../../../../docs/architecture/ANTI_XRAY_ARCHITECTURE.md). Historical observation and migration models are retired.

@@ -52,7 +52,8 @@ class MinecraftSectionReplacementCandidateSourceTest {
 
     @Test
     void selectionStopsAtFirstMatchAndNeverExceedsFourteenAvailabilityChecks() {
-        var ordered = source.candidatesMatching(state -> true);
+        var ordered = com.amadeu.mundozantixray.domain.replacement.DefaultReplacementPolicy.priorityOrder().stream()
+                .map(ReplacementRepresentationMapper::map).toList();
         assertEquals(14, ordered.size());
         for (int index = 0; index < ordered.size(); index++) {
             var suffix = ordered.subList(index, ordered.size());
@@ -138,14 +139,7 @@ class MinecraftSectionReplacementCandidateSourceTest {
                 Blocks.STONE.defaultBlockState()
         );
 
-        assertEquals(
-                List.of(
-                        Blocks.STONE.defaultBlockState(),
-                        Blocks.NETHERRACK.defaultBlockState(),
-                        Blocks.TUFF.defaultBlockState()
-                ),
-                source.candidatesMatching(sectionStates::contains)
-        );
+        assertSame(Blocks.STONE.defaultBlockState(), source.selectMatching(sectionStates::contains).orElseThrow());
     }
 
     @Test
@@ -160,35 +154,13 @@ class MinecraftSectionReplacementCandidateSourceTest {
                 Blocks.OAK_PLANKS.defaultBlockState()
         );
 
-        assertEquals(
-                List.of(),
-                source.candidatesMatching(sectionStates::contains)
-        );
-    }
-
-    @Test
-    void resultIsImmutable() {
-        List<BlockState> candidates = source.candidatesMatching(
-                Blocks.STONE.defaultBlockState()::equals
-        );
-
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> candidates.add(Blocks.TUFF.defaultBlockState())
-        );
+        assertTrue(source.selectMatching(sectionStates::contains).isEmpty());
     }
 
     @Test
     void nullInputsAreRejected() {
         assertThrows(NullPointerException.class, () -> source.selectFrom(null));
         assertThrows(NullPointerException.class, () -> source.selectMatching(null));
-        assertThrows(
-                NullPointerException.class,
-                () -> source.candidatesFrom(null)
-        );
-        assertThrows(
-                NullPointerException.class,
-                () -> source.candidatesMatching(null)
-        );
+
     }
 }

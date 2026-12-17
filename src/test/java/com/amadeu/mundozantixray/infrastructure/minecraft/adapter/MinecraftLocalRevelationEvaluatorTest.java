@@ -165,30 +165,12 @@ class MinecraftLocalRevelationEvaluatorTest {
         assertEquals(6, evaluate().size());
         verify(section, atMost(42)).getBlockState(anyInt(), anyInt(), anyInt());
     }
-    @Test void v1RepairsUnrelatedExposedOresButLocalEvaluationDoesNot() throws Exception {
+    @Test void localEvaluationDoesNotSelectUnrelatedExposedOres() {
         BlockPos direct = p.north(), incidental = p.offset(3, 0, 0);
         set(p, Blocks.AIR.defaultBlockState());
         set(direct, Blocks.DIAMOND_ORE.defaultBlockState());
         set(incidental, Blocks.GOLD_ORE.defaultBlockState());
         set(incidental.above(), Blocks.AIR.defaultBlockState());
-        when(f.level.getBlockState(any())).thenAnswer(call -> {
-            BlockPos pos = call.getArgument(0);
-            if (pos.equals(p) || pos.equals(incidental.above())) return Blocks.AIR.defaultBlockState();
-            if (pos.equals(direct)) return Blocks.DIAMOND_ORE.defaultBlockState();
-            if (pos.equals(incidental)) return Blocks.GOLD_ORE.defaultBlockState();
-            return Blocks.STONE.defaultBlockState();
-        });
-        var player = mock(net.minecraft.server.level.ServerPlayer.class);
-        player.connection = mock(net.minecraft.server.network.ServerGamePacketListenerImpl.class);
-        var packets = org.mockito.ArgumentCaptor.forClass(net.minecraft.network.protocol.Packet.class);
-        var reveal = com.amadeu.mundozantixray.AntiXrayRevealer.class.getDeclaredMethod(
-                "revealAround", ServerLevel.class, net.minecraft.server.level.ServerPlayer.class, BlockPos.class);
-        reveal.setAccessible(true);
-        reveal.invoke(null, f.level, player, p);
-        verify(player.connection, times(2)).send(packets.capture());
-        var positions = packets.getAllValues().stream().map(packet ->
-                ((net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket) packet).getPos()).toList();
-        assertTrue(positions.containsAll(List.of(direct, incidental)));
         assertEquals(List.of(direct), evaluate());
     }
 

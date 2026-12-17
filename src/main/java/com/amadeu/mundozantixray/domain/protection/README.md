@@ -1,8 +1,3 @@
-# Protection Domain
+# Stateless domain policy
 
-This package contains rules that define which blocks require
-visibility evaluation.
-
-The package must not depend on Minecraft classes.
-
-The domain works with concepts, not Minecraft implementation details.
+Pure Java policy types only. See [current architecture](../../../../../../../../docs/architecture/ANTI_XRAY_ARCHITECTURE.md). Historical observation and migration models are retired.

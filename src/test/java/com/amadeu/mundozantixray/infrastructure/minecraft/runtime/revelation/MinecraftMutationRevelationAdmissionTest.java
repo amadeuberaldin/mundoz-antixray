@@ -35,7 +35,6 @@ class MinecraftMutationRevelationAdmissionTest {
     private final BlockPos origin = new BlockPos(-16, 15, -1);
 
     MinecraftMutationRevelationAdmissionTest() {
-        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(true);
         when(server.isSameThread()).thenReturn(true);
         when(level.getServer()).thenReturn(server);
         when(level.getChunkSource()).thenReturn(cache);
@@ -106,8 +105,9 @@ class MinecraftMutationRevelationAdmissionTest {
         assertEquals(PISTON, admission.admit(source, unread, null, null, true).status());
         assertEquals(IRRELEVANT, admission.admit(source, unread, Blocks.AIR.defaultBlockState(), Blocks.STONE.defaultBlockState(), false).status());
         assertEquals(IRRELEVANT, admission.admit(source, unread, Blocks.STONE.defaultBlockState(), Blocks.STONE.defaultBlockState(), false).status());
-        when(((MinecraftRepresentationRuntimeAccess) server).mundozAntiXray$isV2RepresentationAuthority()).thenReturn(false);
-        assertEquals(DISABLED, admission.admit(source, unread, null, null, false).status());
+        var nonServer=mock(LevelChunk.class);
+        when(nonServer.getLevel()).thenReturn(mock(net.minecraft.world.level.Level.class));
+        assertEquals(UNAVAILABLE_CONTEXT, admission.admit(nonServer, unread, null, null, false).status());
         verifyNoInteractions(unread, cache);
         verify(source, never()).getPos();
         assertEquals(0, pending.pendingSize());

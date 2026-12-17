@@ -13,6 +13,26 @@ base {
 repositories {
     mavenCentral()
     maven { url = "https://maven.fabricmc.net/" }
+    // Match Loom 1.14.10's named LWJGL repository to avoid a competing exclusive rule.
+    def lwjglCentral = maven {
+        name = 'MavenCentralLWJGL'
+        url = uri('https://repo.maven.apache.org/maven2/')
+        content {
+            includeGroup('org.lwjgl')
+            excludeVersion('org.lwjgl', 'lwjgl-freetype', '3.4.1-mojang-2.15.0.3')
+        }
+    }
+    def mojangFreeType = maven {
+        name = 'MojangFreeType'
+        url = uri('https://libraries.minecraft.net/')
+        content {
+            includeVersion('org.lwjgl', 'lwjgl-freetype', '3.4.1-mojang-2.15.0.3')
+        }
+    }
+    exclusiveContent {
+        forRepositories(lwjglCentral, mojangFreeType)
+        filter { includeGroup('org.lwjgl') }
+    }
 }
 
 dependencies {

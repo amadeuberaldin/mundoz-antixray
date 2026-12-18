@@ -324,12 +324,12 @@ class MinecraftChunkOutputCoordinatorTest {
         when(f.player().getX()).thenReturn(100000.0);
         when(f.player().getY()).thenReturn(-100000.0);
         when(f.player().getZ()).thenReturn(100000.0);
-        transition(FIRST.offset(4,0,0),Blocks.COAL_ORE.defaultBlockState());
+        transition(FIRST.offset(4,0,0),Blocks.CALCITE.defaultBlockState());
         run(() -> {
             var output=packet(); assertOre(output,1,Blocks.STONE.defaultBlockState());
             assertOre(output,2,Blocks.GOLD_ORE.defaultBlockState());
             assertOre(output,3,Blocks.WATER.defaultBlockState());
-            assertOre(output,5,Blocks.COAL_ORE.defaultBlockState()); handoff(output);
+            assertOre(output,5,Blocks.CALCITE.defaultBlockState()); handoff(output);
         });
         verify(f.player(),never()).getX(); verify(f.player(),never()).getY(); verify(f.player(),never()).getZ();
 

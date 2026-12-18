@@ -132,7 +132,7 @@ class MinecraftOperationalRevelationIntegrationTest {
     @Test void protectedOnlySixReadsCrossChunkAndSectionNoLoading() throws Exception {
         var w=new World(Level.OVERWORLD); w.chunk(1,0);
         var p=new BlockPos(15,15,8); w.ore(p.east()); w.ore(p.above());
-        w.states.put(p.west(),Blocks.COAL_ORE.defaultBlockState());
+        w.states.put(p.west(),Blocks.CALCITE.defaultBlockState());
         w.mine(p);
         assertEquals(6,w.reads); assertEquals(2,runtime().counters().retained()); assertTrue(sends.isEmpty());
         verify(w.level,never()).getBlockState(any());

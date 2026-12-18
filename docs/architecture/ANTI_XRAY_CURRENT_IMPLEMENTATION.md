@@ -1,6 +1,6 @@
 # Current stateless implementation
 
-The sole development implementation is `2.0.0-SNAPSHOT`. Its policy, bounds, supported
+The sole implementation is `2.0.0`, targeting Minecraft 26.2. Its policy, bounds, supported
 execution contract and accepted limitations are defined in [architecture](ANTI_XRAY_ARCHITECTURE.md).
 
 | Responsibility | Production implementation |

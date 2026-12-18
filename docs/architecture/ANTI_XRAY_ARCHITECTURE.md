@@ -17,10 +17,12 @@ There is no implementation-selection flag or fallback implementation.
 
 ## Policy
 
-Exactly ten targets are protected by default: diamond, iron, gold and emerald ores
-and their deepslate variants, Nether gold ore and ancient debris. Coal, copper,
-lapis, redstone and quartz identities/mappings remain for future configuration,
-but are not default targets. Configuration is not implemented.
+Exactly nineteen targets are protected by default, as approved by
+[ADR 0013](decisions/0013-protect-all-ore-resources.md): coal, copper, iron,
+gold, redstone, lapis, emerald and diamond ores and their deepslate variants,
+Nether gold ore, Nether quartz ore and ancient debris.
+Lava and all other block identities remain unprotected.
+Configuration is not implemented.
 
 Exposure is an OR over six faces: air variants, actual source/flowing water,
 glass, stained glass, glass panes, stained panes and tinted glass. Lava and other
@@ -105,8 +107,8 @@ an attempt, with one retry. Conclusive non-protection/non-exposure completes wor
 insufficient evidence remains pending. Late callbacks cannot settle newer attempts.
 Deadline buckets are independent of status polling: exceptional same-tick expiration
 can process up to the capacity-derived 8192 outstanding candidate attempts. This accepted
-bound and recipient fanout require A5 measurements; position budgets are not CPU or
-network bounds independent of player count.
+bound and worst-case recipient fanout were not measured during A5.
+Position budgets are not CPU or network bounds independent of player count.
 
 ## Accepted limitations
 
@@ -116,4 +118,7 @@ evaluation is not reconstructed. No discovery history, immediate re-hiding, peri
 repair scan, persistent ore inventory or piston genealogy exists. Rejected overload work
 and exhausted delivery retries may remain visually stale until later relevant work or
 fresh chunk output. Section fallback favors valid representation over perfect concealment.
-No measured performance improvement or production readiness is claimed.
+Single-player functional validation and exploratory operational measurements
+are documented in [A5 validation](../validation/v2.0.0/README.md).
+No causal performance improvement, statistical equivalence, multiplayer scalability
+or production readiness is claimed.

@@ -86,14 +86,10 @@ class MinecraftAdjacencySectionPreparerTest {
         return new LevelChunkSection(states, new PalettedContainer<>(biome, Strategy.createForBiomes(ids)));
     }
 
-    @ParameterizedTest @EnumSource(value = BlockIdentity.class, names = {
-            "COAL_ORE", "DEEPSLATE_COAL_ORE",
-            "COPPER_ORE", "DEEPSLATE_COPPER_ORE",
-            "REDSTONE_ORE", "DEEPSLATE_REDSTONE_ORE",
-            "LAPIS_ORE", "DEEPSLATE_LAPIS_ORE",
-            "NETHER_QUARTZ_ORE"})
-    void excludedOresRemainAuthoritative(BlockIdentity identity) {
-        BlockState ore = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + identity.name().toLowerCase(Locale.ROOT))).defaultBlockState();
+    @ParameterizedTest @ValueSource(strings = {
+            "lava", "calcite", "amethyst_block", "tuff_slab"})
+    void nonprotectedBlocksRemainAuthoritative(String name) {
+        BlockState ore = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + name)).defaultBlockState();
         sections[1].setBlockState(8, 8, 8, ore, false);
         var result = prepare();
         assertEquals(writer.prepareAuthoritative(sections[1]).outcome(), result.outcome());
@@ -103,12 +99,17 @@ class MinecraftAdjacencySectionPreparerTest {
     }
 
     @ParameterizedTest @EnumSource(value = BlockIdentity.class, names = {
+            "COAL_ORE", "DEEPSLATE_COAL_ORE",
+            "COPPER_ORE", "DEEPSLATE_COPPER_ORE",
+            "REDSTONE_ORE", "DEEPSLATE_REDSTONE_ORE",
+            "LAPIS_ORE", "DEEPSLATE_LAPIS_ORE",
+            "NETHER_QUARTZ_ORE",
             "DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE",
             "ANCIENT_DEBRIS", "IRON_ORE",
             "DEEPSLATE_IRON_ORE", "GOLD_ORE",
             "DEEPSLATE_GOLD_ORE", "NETHER_GOLD_ORE",
             "EMERALD_ORE", "DEEPSLATE_EMERALD_ORE"})
-    void allTenOresTransformWithoutChangingWorld(BlockIdentity identity) {
+    void allNineteenOresTransformWithoutChangingWorld(BlockIdentity identity) {
         BlockState ore = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + identity.name().toLowerCase(Locale.ROOT))).defaultBlockState();
         sections[1].setBlockState(8, 8, 8, ore, false);
         sections[1].recalcBlockCounts();

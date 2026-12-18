@@ -14,6 +14,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
@@ -44,14 +45,10 @@ class MinecraftLocalRevelationEvaluatorTest {
         assertTrue(evaluator.evaluateMutation(level, pos, Blocks.STONE.defaultBlockState(), Blocks.DIRT.defaultBlockState()).isEmpty());
         verifyNoInteractions(level, pos);
     }
-    @ParameterizedTest @EnumSource(value = BlockIdentity.class, names = {
-            "COAL_ORE", "DEEPSLATE_COAL_ORE",
-            "COPPER_ORE", "DEEPSLATE_COPPER_ORE",
-            "REDSTONE_ORE", "DEEPSLATE_REDSTONE_ORE",
-            "LAPIS_ORE", "DEEPSLATE_LAPIS_ORE",
-            "NETHER_QUARTZ_ORE"})
-    void excludedOresAreNotRevelationTargets(BlockIdentity identity) {
-        var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + identity.name().toLowerCase(Locale.ROOT)));
+    @ParameterizedTest @ValueSource(strings = {
+            "lava", "calcite", "amethyst_block", "tuff_slab"})
+    void nonprotectedBlocksAreNotRevelationTargets(String name) {
+        var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + name));
         set(p, block.defaultBlockState());
         assertEquals(NOT_PROTECTED, evaluator.evaluateTarget(f.level, p));
         set(p.north(), Blocks.AIR.defaultBlockState());
@@ -68,12 +65,17 @@ class MinecraftLocalRevelationEvaluatorTest {
         assertFalse(evaluate().contains(p));
     }
     @ParameterizedTest @EnumSource(value = BlockIdentity.class, names = {
+            "COAL_ORE", "DEEPSLATE_COAL_ORE",
+            "COPPER_ORE", "DEEPSLATE_COPPER_ORE",
+            "REDSTONE_ORE", "DEEPSLATE_REDSTONE_ORE",
+            "LAPIS_ORE", "DEEPSLATE_LAPIS_ORE",
+            "NETHER_QUARTZ_ORE",
             "DIAMOND_ORE", "DEEPSLATE_DIAMOND_ORE",
             "ANCIENT_DEBRIS", "IRON_ORE",
             "DEEPSLATE_IRON_ORE", "GOLD_ORE",
             "DEEPSLATE_GOLD_ORE", "NETHER_GOLD_ORE",
             "EMERALD_ORE", "DEEPSLATE_EMERALD_ORE"})
-    void allTenTargetsUseCurrentEvidence(BlockIdentity identity) {
+    void allNineteenTargetsUseCurrentEvidence(BlockIdentity identity) {
         var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:" + identity.name().toLowerCase(Locale.ROOT)));
         set(p, block.defaultBlockState());
         assertEquals(ENCLOSED, evaluator.evaluateTarget(f.level, p));

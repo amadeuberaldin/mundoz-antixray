@@ -141,8 +141,17 @@ class MinecraftExposureBlockClassifierTest {
         assertThrows(NullPointerException.class, () -> classifier.exposes(null));
     }
 
-    @Test void actualMinecraftTargetsAreExactlyTenOres() {
-        var protectedBlocks = Set.of(Blocks.DIAMOND_ORE,
+    @Test void actualMinecraftTargetsAreExactlyNineteenOres() {
+        var protectedBlocks = Set.of(Blocks.COAL_ORE,
+                Blocks.DEEPSLATE_COAL_ORE,
+                Blocks.COPPER_ORE,
+                Blocks.DEEPSLATE_COPPER_ORE,
+                Blocks.REDSTONE_ORE,
+                Blocks.DEEPSLATE_REDSTONE_ORE,
+                Blocks.LAPIS_ORE,
+                Blocks.DEEPSLATE_LAPIS_ORE,
+                Blocks.NETHER_QUARTZ_ORE,
+                Blocks.DIAMOND_ORE,
                 Blocks.DEEPSLATE_DIAMOND_ORE,
                 Blocks.ANCIENT_DEBRIS,
                 Blocks.IRON_ORE,
@@ -162,6 +171,6 @@ class MinecraftExposureBlockClassifierTest {
             }
             if (protectedBlocks.contains(block)) count++;
         }
-        assertEquals(10, count);
+        assertEquals(19, count);
     }
 }

@@ -1,26 +1,60 @@
-> **Historical/superseded document:** retained as development or experimental evidence.
-> Statements about current/future runtime, unresolved policy, V1 authority or shadow execution
-> describe earlier checkpoints. Use [current architecture](ANTI_XRAY_ARCHITECTURE.md) and
-> [implementation](ANTI_XRAY_CURRENT_IMPLEMENTATION.md) for the sole stateless runtime.
-
 # AntiXray Rules
 
-[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md) is authoritative for the approved future architecture.
-These rules are not yet implemented; V1 remains active.
+[ADR 0012](decisions/0012-v1-derived-stateless-antixray.md)
+defines the stateless architecture.
+[ADR 0013](decisions/0013-protect-all-ore-resources.md)
+defines the complete default protection policy.
 
-- Protect exactly the 19 ore targets listed in ADR 0012, including Ancient Debris.
+## Protection
+
+- Protect exactly the nineteen approved ore identities.
 - Do not protect lava, geode/structure blocks or ordinary building materials.
-- Exposure is an OR across six face-adjacent neighbors: air variants, source/flowing
-  WATER blocks, ordinary/stained glass, ordinary/stained panes and tinted glass.
-- Source/flowing lava does not qualify and never vetoes another qualifying neighbor.
-- Waterlogging qualifies only if the actual block independently belongs to an
-  approved category. Neither nonempty fluid nor generic non-occlusion is sufficient.
-- Recompute every chunk preparation from current world state, including resends.
-- Keep no ore-discovery history or monotonic disclosure commitments.
-- Process dynamic revelation through bounded local mutation work for appropriate
-  tracking recipients. No periodic ore scanning or geometric observation.
-- Never modify the authoritative world. Preserve valid private output and delivery
-  ownership; pending delivery work is not discovery history.
+- Do not maintain persistent ore discovery or placement history.
+- Apply the same domain protection policy to initial concealment,
+  mutation admission and dynamic revelation.
 
-Overload, unavailable-world-data and failed-delivery policies remain unresolved as
-listed in ADR 0012. These rules do not invent fallback behavior.
+## Exposure
+
+- Exposure is an OR across six face-adjacent neighbors.
+- Air variants, source/flowing water, ordinary/stained glass,
+  ordinary/stained panes and tinted glass qualify.
+- Source/flowing lava does not qualify and never vetoes another
+  qualifying neighbor.
+- Waterlogging qualifies only if the actual block independently
+  belongs to an approved exposure category.
+- Generic non-occlusion and nonempty fluid are insufficient.
+- Known exposure takes precedence over unavailable evidence.
+- Known out-of-height boundaries do not expose.
+
+## Representation
+
+- Never modify the authoritative Minecraft world.
+- Recompute initial representation from current world state.
+- Preserve valid private section serialization and native ownership.
+- Use the approved section-local replacement priority.
+- Apply only the accepted section-level authoritative fallback.
+- Keep no discovery history or monotonic disclosure commitments.
+
+## Dynamic revelation
+
+- Admit only current protected face neighbors of relevant mutations.
+- Process revelation through bounded local pending work.
+- Evaluate fresh authoritative evidence before delivery.
+- Respect native tracking, ownership and lifecycle boundaries.
+- Do not introduce periodic ore scanning or geometric observation.
+- Pending delivery work is not ore discovery history.
+
+## Operational constraints
+
+The supported execution contract, capacity limits, retry rules,
+fallback behavior and accepted limitations are defined in the
+[current architecture](ANTI_XRAY_ARCHITECTURE.md).
+
+## Validation
+
+The nineteen-target policy was selected following the
+[experimental validation](../validation/v2.0.0/README.md)
+performed on Minecraft 26.2.
+
+The final artifact passed
+[automated release validation](../validation/v2.0.0/RELEASE_VALIDATION.md).

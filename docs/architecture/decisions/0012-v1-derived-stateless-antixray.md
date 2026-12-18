@@ -1,3 +1,8 @@
+> **Policy amendment:** ADR 0013 supersedes the restriction to ten
+> default protected ore identities. The current policy protects nineteen.
+> All other accepted decisions in this ADR remain applicable.
+> See [ADR 0013](0013-protect-all-ore-resources.md).
+
 > A4.5b.2 supersession note: the original migration/activation status below is historical.
 > V1 and version selection are retired in the development artifact. Subsequent approved
 > evidence, limits and lifecycle decisions are consolidated in

@@ -11,6 +11,15 @@ public final class DefaultBlockProtectionRule
         implements BlockProtectionRule {
 
     private static final Map<BlockIdentity, ProtectionCategory> RULES = Map.ofEntries(
+            Map.entry(BlockIdentity.COAL_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.DEEPSLATE_COAL_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.COPPER_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.DEEPSLATE_COPPER_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.REDSTONE_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.DEEPSLATE_REDSTONE_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.LAPIS_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.DEEPSLATE_LAPIS_ORE, ProtectionCategory.RESOURCE),
+            Map.entry(BlockIdentity.NETHER_QUARTZ_ORE, ProtectionCategory.RESOURCE),
             Map.entry(BlockIdentity.IRON_ORE, ProtectionCategory.RESOURCE),
             Map.entry(BlockIdentity.DEEPSLATE_IRON_ORE, ProtectionCategory.RESOURCE),
             Map.entry(BlockIdentity.GOLD_ORE, ProtectionCategory.RESOURCE),

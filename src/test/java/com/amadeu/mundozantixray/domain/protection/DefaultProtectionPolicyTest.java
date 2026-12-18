@@ -15,6 +15,15 @@ class DefaultProtectionPolicyTest {
     @Test void onlyApprovedOreIdentitiesAreProtected() {
         var policy = new DefaultProtectionPolicy(new DefaultBlockProtectionRule());
         var protectedIdentities = EnumSet.of(
+                BlockIdentity.COAL_ORE,
+                BlockIdentity.DEEPSLATE_COAL_ORE,
+                BlockIdentity.COPPER_ORE,
+                BlockIdentity.DEEPSLATE_COPPER_ORE,
+                BlockIdentity.REDSTONE_ORE,
+                BlockIdentity.DEEPSLATE_REDSTONE_ORE,
+                BlockIdentity.LAPIS_ORE,
+                BlockIdentity.DEEPSLATE_LAPIS_ORE,
+                BlockIdentity.NETHER_QUARTZ_ORE,
                 BlockIdentity.DIAMOND_ORE, BlockIdentity.DEEPSLATE_DIAMOND_ORE,
                 BlockIdentity.ANCIENT_DEBRIS, BlockIdentity.IRON_ORE,
                 BlockIdentity.DEEPSLATE_IRON_ORE, BlockIdentity.GOLD_ORE,

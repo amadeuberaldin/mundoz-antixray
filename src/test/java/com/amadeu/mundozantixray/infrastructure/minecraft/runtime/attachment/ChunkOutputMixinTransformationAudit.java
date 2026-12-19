@@ -70,7 +70,8 @@ public final class ChunkOutputMixinTransformationAudit {
             launch(replaced, patched, run.resolve(name), target.equals(SENDER) ? "mundozAntiXray$handoffChunk" : "mundozAntiXray$writeObfuscatedSection",
                     duplicate ? "2 succeeded of 1 allowed" : "(0/1) succeeded");
         }
-        System.out.println("Chunk output Mixin audit passed: installed 26.2; missing/duplicate section and handoff targets reject.");
+        System.out.println("Chunk output Mixin audit passed: installed " + AuditEnvironment.minecraftVersion()
+                + "; missing/duplicate section and handoff targets reject.");
         System.out.println("Audit artifacts: " + run);
     }
 
@@ -78,12 +79,14 @@ public final class ChunkOutputMixinTransformationAudit {
         Files.createDirectories(directory);
         Path log = directory.resolve("transformation.log");
         var child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java").toString(),
+                AuditEnvironment.jomlArgument(),
                 "-Dfabric.development=true", "-Dfabric.gameJarPath=" + minecraft, "-Dmixin.debug.export=true",
                 "-Dmixin.debug.export.decompile=false", "-Dmixin.debug.countInjections=false", "-cp",
                 String.join(File.pathSeparator, cp), ChunkOutputMixinTransformationAudit.class.getName(), "transform")
                 .directory(directory.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         if (!child.waitFor(60, TimeUnit.SECONDS)) { child.destroyForcibly(); throw new AssertionError("Timed out: " + log); }
         String output = Files.readString(log);
+        if (failure == null) AuditEnvironment.verifyInstalled(output);
         if (failure == null) require(child.exitValue() == 0 && output.contains("CHUNK_OUTPUT_TRANSFORMATION_OK")
                 && output.contains("TRANSFORMED_CHUNK_OUTPUT_EXECUTED_OK")
                 && output.contains("TICK_STATELESS_LIFECYCLE_AUDIT_OK"), output);

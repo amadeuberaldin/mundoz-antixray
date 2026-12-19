@@ -120,7 +120,7 @@ class MinecraftChunkOutputCoordinatorTest {
             // Plain JUnit has no Mixins: exercise the exact redirect calls against
             // the packet's actual fixed backing array. The Fabric audit below
             // exercises the real constructor/loop without this test-only bridge.
-            var destination = packet.getChunkData().getReadBuffer();
+            var destination = packet.chunkData().getReadBuffer();
             try {
                 destination.writerIndex(0);
                 for (var section : f.sections()) MinecraftChunkOutputCoordinator.writeSection(f.chunk(), section, destination);
@@ -140,7 +140,7 @@ class MinecraftChunkOutputCoordinatorTest {
 
         run(() -> {
             var packet = packet();
-            var input = packet.getChunkData().getReadBuffer();
+            var input = packet.chunkData().getReadBuffer();
             try {
                 for (int i = 0; i < f.sections().length; i++) {
                     var section = f.sections()[i].copy(); section.read(input);
@@ -152,11 +152,11 @@ class MinecraftChunkOutputCoordinatorTest {
                 }
                 assertEquals(0, input.readableBytes());
             } finally { input.release(); }
-            assertArrayEquals(new long[]{3L,5L}, packet.getChunkData().getHeightmaps().get(Heightmap.Types.WORLD_SURFACE));
-            assertEquals(1, packet.getLightData().getSkyUpdates().size());
-            assertArrayEquals(new DataLayer(7).getData(), packet.getLightData().getSkyUpdates().getFirst());
+            assertArrayEquals(new long[]{3L,5L}, packet.chunkData().getHeightmaps().get(Heightmap.Types.WORLD_SURFACE));
+            assertEquals(1, packet.lightData().skyUpdates().size());
+            assertArrayEquals(new DataLayer(7).getData(), packet.lightData().skyUpdates().getFirst());
             var tags = new java.util.ArrayList<CompoundTag>();
-            packet.getChunkData().getBlockEntitiesTagsConsumer(CHUNK.x(), CHUNK.z()).accept((pos, type, tag) -> {
+            packet.chunkData().forEachBlockEntityTag(CHUNK.x(), CHUNK.z(), (pos, type, tag) -> {
                 assertEquals(FIRST.offset(4,0,0), pos); assertSame(net.minecraft.world.level.block.entity.BlockEntityTypes.CHEST,type); tags.add(tag);
             });
             assertEquals(1,tags.size()); assertEquals("preserved",tags.getFirst().getString("fixture").orElseThrow());
@@ -180,7 +180,7 @@ class MinecraftChunkOutputCoordinatorTest {
     }
 
     private void assertOre(ClientboundLevelChunkWithLightPacket packet, int x, BlockState expected) {
-        var input=packet.getChunkData().getReadBuffer();
+        var input=packet.chunkData().getReadBuffer();
         try { var decoded=f.sections()[0].copy(); decoded.read(input); assertSame(expected,decoded.getBlockState(x,2,3)); }
         finally { input.release(); }
     }
@@ -289,10 +289,10 @@ class MinecraftChunkOutputCoordinatorTest {
                 ClientboundLevelChunkWithLightPacket.STREAM_CODEC.encode(bytes,packet);
                 var decoded = ClientboundLevelChunkWithLightPacket.STREAM_CODEC.decode(bytes);
                 assertEquals(0,bytes.readableBytes());
-                assertEquals(packet.getX(),decoded.getX()); assertEquals(packet.getZ(),decoded.getZ());
-                assertEquals(packet.getLightData().getSkyYMask(),decoded.getLightData().getSkyYMask());
-                assertArrayEquals(packet.getLightData().getBlockUpdates().getFirst(),decoded.getLightData().getBlockUpdates().getFirst());
-                var a=packet.getChunkData().getReadBuffer();var b=decoded.getChunkData().getReadBuffer();
+                assertEquals(packet.x(),decoded.x()); assertEquals(packet.z(),decoded.z());
+                assertEquals(packet.lightData().skyYMask(),decoded.lightData().skyYMask());
+                assertArrayEquals(packet.lightData().blockUpdates().getFirst(),decoded.lightData().blockUpdates().getFirst());
+                var a=packet.chunkData().getReadBuffer();var b=decoded.chunkData().getReadBuffer();
                 try { assertEquals(a,b); } finally { a.release();b.release(); }
             } finally { bytes.release(); }
             handoff(packet);

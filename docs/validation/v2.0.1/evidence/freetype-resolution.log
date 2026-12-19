@@ -1,0 +1,505 @@
+Initialized native services in: /home/validation/.gradle/native
+Initialized jansi services in: /home/validation/.gradle/native
+The current JVM process isn't compatible with build requirement. The maximum heap size is insufficient.
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Starting process 'Gradle build daemon'. Working directory: /home/validation/.gradle/daemon/9.8.0 Command: /usr/lib/jvm/java-25-openjdk-amd64/bin/java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED -Xmx2G -Dfile.encoding=UTF-8 -Duser.country=PT -Duser.language=pt -Duser.variant -cp /home/validation/.gradle/wrapper/dists/gradle-9.8.0-bin/3m7h6ceboy5k31n8kzwzuxssm/gradle-9.8.0/lib/gradle-daemon-main-9.8.0.jar -javaagent:/home/validation/.gradle/wrapper/dists/gradle-9.8.0-bin/3m7h6ceboy5k31n8kzwzuxssm/gradle-9.8.0/lib/agents/gradle-instrumentation-agent-9.8.0.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.8.0
+Successfully started process 'Gradle build daemon'
+An attempt to start the daemon took 1.045 secs.
+The client will now receive all logging from the daemon (pid: 669393). The daemon log file: /home/validation/.gradle/daemon/9.8.0/daemon-669393.out.log
+Daemon will be stopped at the end of the build 
+Using 28 worker leases.
+Operational build model parameters: {cachingModelBuilding=false, configurationCache=false, configurationCacheDisabledReason=null, configurationCacheParallelLoad=false, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, isolatedProjectsDiagnostics=false, isolatedProjectsDangerouslyIgnoreProblems=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=true, vintage=true}
+Received JVM installation metadata from '/usr/lib/jvm/java-25-openjdk-amd64': {JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64, JAVA_VERSION=25.0.5.1, JAVA_VENDOR=Ubuntu, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=25.0.5.1+2-1-26.04.1-Ubuntu, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=25.0.5.1+2-1-26.04.1-Ubuntu, VM_VENDOR=Ubuntu, OS_ARCH=amd64}
+Watching the file system is configured to be enabled if available
+Now considering [/home/validation/dev/mundoz-antixray] as hierarchies to watch
+File system watching is active
+Caching disabled for Groovy DSL script compilation (cp_init) because:
+  Build cache is disabled
+  Not worth caching.
+Compiling initialization script '/home/validation/experiments/archive/mundoz-antixray/freetype-resolution-20261217-233133/resolve-freetype.gradle' using SubsetScriptTransformer.
+Caching disabled for Groovy DSL script compilation (init) because:
+  Build cache is disabled
+  Not worth caching.
+Compiling initialization script '/home/validation/experiments/archive/mundoz-antixray/freetype-resolution-20261217-233133/resolve-freetype.gradle' using BuildScriptTransformer.
+Starting Build
+Settings evaluated using settings file '/home/validation/dev/mundoz-antixray/settings.gradle'.
+Projects loaded. Root project using build file '/home/validation/dev/mundoz-antixray/build.gradle'.
+Included projects: [root project 'mundoz-antixray']
+
+> Configure project :
+Evaluating root project 'mundoz-antixray' using build file '/home/validation/dev/mundoz-antixray/build.gradle'.
+Resource missing. [HTTP HEAD: https://repo.maven.apache.org/maven2/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/1.19.7/net.fabricmc.fabric-loom.gradle.plugin-1.19.7.pom]
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/1.19.7/net.fabricmc.fabric-loom.gradle.plugin-1.19.7.pom is up-to-date (lastModified: Tue Dec 01 13:02:53 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/1.19.7/net.fabricmc.fabric-loom.gradle.plugin-1.19.7.jar]
+Resolved plugin [id: 'net.fabricmc.fabric-loom', version: '1.19.7']
+Resolved plugin [id: 'maven-publish']
+Resource missing. [HTTP HEAD: https://repo.maven.apache.org/maven2/net/fabricmc/fabric-loom/1.19.7/fabric-loom-1.19.7.pom]
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loom/1.19.7/fabric-loom-1.19.7.pom is up-to-date (lastModified: Tue Dec 01 13:04:15 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loom/1.19.7/fabric-loom-1.19.7.module is up-to-date (lastModified: Tue Dec 01 13:04:22 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.pom is up-to-date (lastModified: Sat May 23 10:17:33 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.pom is up-to-date (lastModified: Sat May 23 10:17:36 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.pom is up-to-date (lastModified: Sat May 23 10:17:27 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm/9.10.1/asm-9.10.1.pom is up-to-date (lastModified: Sat May 23 10:17:21 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.pom is up-to-date (lastModified: Sat May 23 10:17:24 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://repo.maven.apache.org/maven2/net/fabricmc/tiny-remapper/0.15.0/tiny-remapper-0.15.0.pom]
+Cached resource https://plugins.gradle.org/m2/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom is up-to-date (lastModified: Thu Apr 23 16:01:47 GMT-03:00 2026).
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/lorenz-tiny/4.0.2/lorenz-tiny-4.0.2.pom]
+Cached resource https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.pom is up-to-date (lastModified: Tue Jul 14 05:23:29 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom is up-to-date (lastModified: Fri Apr 09 07:28:51 GMT-03:00 2021).
+Cached resource https://plugins.gradle.org/m2/com/google/code/gson/gson-parent/2.14.0/gson-parent-2.14.0.pom is up-to-date (lastModified: Thu Apr 23 16:01:47 GMT-03:00 2026).
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/mercurymixin/0.2.2/mercurymixin-0.2.2.pom]
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/unpick/unpick/3.0.0-beta.13/unpick-3.0.0-beta.13.pom]
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/stitch/0.6.2/stitch-0.6.2.pom]
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/mercury/0.4.3/mercury-0.4.3.pom]
+Resource missing. [HTTP HEAD: https://repo.maven.apache.org/maven2/net/fabricmc/class-tweaker/0.3.0/class-tweaker-0.3.0.pom]
+Cached resource https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.15.0/tiny-remapper-0.15.0.pom is up-to-date (lastModified: Sat Oct 10 12:41:50 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.15.0/tiny-remapper-0.15.0.module is up-to-date (lastModified: Sat Oct 10 12:41:53 GMT-03:00 2026).
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/unpick/unpick-format-utils/3.0.0-beta.13/unpick-format-utils-3.0.0-beta.13.pom]
+Downloading https://maven.fabricmc.net/net/fabricmc/lorenz-tiny/4.0.2/lorenz-tiny-4.0.2.pom to /home/validation/.gradle/.tmp/gradle_download990852987631385558bin
+Downloading https://maven.fabricmc.net/net/fabricmc/lorenz-tiny/4.0.2/lorenz-tiny-4.0.2.module to /home/validation/.gradle/.tmp/gradle_download4285177074291422648bin
+Cached resource https://plugins.gradle.org/m2/net/fabricmc/mapping-io/0.8.0/mapping-io-0.8.0.pom is up-to-date (lastModified: Sun Nov 02 11:03:00 GMT-03:00 2025).
+Downloading https://maven.fabricmc.net/net/fabricmc/mercurymixin/0.2.2/mercurymixin-0.2.2.pom to /home/validation/.gradle/.tmp/gradle_download3558950952300133003bin
+Downloading https://maven.fabricmc.net/net/fabricmc/stitch/0.6.2/stitch-0.6.2.pom to /home/validation/.gradle/.tmp/gradle_download7107399827332204105bin
+Downloading https://maven.fabricmc.net/net/fabricmc/mercury/0.4.3/mercury-0.4.3.pom to /home/validation/.gradle/.tmp/gradle_download284036450985602071bin
+Downloading https://maven.fabricmc.net/net/fabricmc/unpick/unpick/3.0.0-beta.13/unpick-3.0.0-beta.13.pom to /home/validation/.gradle/.tmp/gradle_download16362287239857124161bin
+Downloading https://maven.fabricmc.net/net/fabricmc/mercurymixin/0.2.2/mercurymixin-0.2.2.module to /home/validation/.gradle/.tmp/gradle_download11233065354356969060bin
+Cached resource https://maven.fabricmc.net/net/fabricmc/class-tweaker/0.3.0/class-tweaker-0.3.0.pom is up-to-date (lastModified: Mon Jul 06 08:58:06 GMT-03:00 2026).
+Downloading https://maven.fabricmc.net/net/fabricmc/stitch/0.6.2/stitch-0.6.2.module to /home/validation/.gradle/.tmp/gradle_download6153500433757088716bin
+Downloading https://maven.fabricmc.net/net/fabricmc/unpick/unpick/3.0.0-beta.13/unpick-3.0.0-beta.13.module to /home/validation/.gradle/.tmp/gradle_download1999231380510359853bin
+Downloading https://maven.fabricmc.net/net/fabricmc/unpick/unpick-format-utils/3.0.0-beta.13/unpick-format-utils-3.0.0-beta.13.pom to /home/validation/.gradle/.tmp/gradle_download1872837276486353677bin
+Cached resource https://maven.fabricmc.net/net/fabricmc/class-tweaker/0.3.0/class-tweaker-0.3.0.module is up-to-date (lastModified: Mon Jul 06 08:58:12 GMT-03:00 2026).
+Downloading https://maven.fabricmc.net/net/fabricmc/unpick/unpick-format-utils/3.0.0-beta.13/unpick-format-utils-3.0.0-beta.13.module to /home/validation/.gradle/.tmp/gradle_download6250467354019808669bin
+Cached resource https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.48.0/error_prone_annotations-2.48.0.pom is up-to-date (lastModified: Fri Feb 27 10:25:40 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/com/google/errorprone/error_prone_parent/2.48.0/error_prone_parent-2.48.0.pom is up-to-date (lastModified: Fri Feb 27 10:25:40 GMT-03:00 2026).
+Resource missing. [HTTP GET: https://repo.maven.apache.org/maven2/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.pom]
+Downloading https://maven.fabricmc.net/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.pom to /home/validation/.gradle/.tmp/gradle_download2961761332667049800bin
+Downloading https://maven.fabricmc.net/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.module to /home/validation/.gradle/.tmp/gradle_download4195380365149980132bin
+Downloading https://plugins.gradle.org/m2/org/cadixdev/lorenz/0.5.7/lorenz-0.5.7.pom to /home/validation/.gradle/.tmp/gradle_download278763107750390913bin
+Downloading https://plugins.gradle.org/m2/org/cadixdev/at/0.1.0-rc1/at-0.1.0-rc1.pom to /home/validation/.gradle/.tmp/gradle_download2327856074487792291bin
+Downloading https://plugins.gradle.org/m2/org/cadixdev/lorenz/0.5.7/lorenz-0.5.7.module to /home/validation/.gradle/.tmp/gradle_download962598421742501821bin
+Downloading https://plugins.gradle.org/m2/org/cadixdev/bombe/0.3.4/bombe-0.3.4.pom to /home/validation/.gradle/.tmp/gradle_download15940570233666965117bin
+Cached resource https://maven.fabricmc.net/net/fabricmc/unpick/unpick-format-utils/3.0.0-beta.13/unpick-format-utils-3.0.0-beta.13.jar is up-to-date (lastModified: Sun Oct 26 12:40:37 GMT-03:00 2025).
+Cached resource https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.15.0/tiny-remapper-0.15.0.jar is up-to-date (lastModified: Sat Oct 10 12:41:47 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loom/1.19.7/fabric-loom-1.19.7.jar is up-to-date (lastModified: Tue Dec 01 13:04:11 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/stitch/0.6.2/stitch-0.6.2.jar is up-to-date (lastModified: Sat Jul 23 17:00:41 GMT-03:00 2022).
+Cached resource https://maven.fabricmc.net/net/fabricmc/mercurymixin/0.2.2/mercurymixin-0.2.2.jar is up-to-date (lastModified: Mon Nov 03 06:39:18 GMT-03:00 2025).
+Cached resource https://maven.fabricmc.net/net/fabricmc/unpick/unpick/3.0.0-beta.13/unpick-3.0.0-beta.13.jar is up-to-date (lastModified: Sun Oct 26 12:40:21 GMT-03:00 2025).
+Cached resource https://maven.fabricmc.net/net/fabricmc/lorenz-tiny/4.0.2/lorenz-tiny-4.0.2.jar is up-to-date (lastModified: Thu Sep 30 15:24:49 GMT-03:00 2021).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar is up-to-date (lastModified: Sat May 23 10:17:23 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar is up-to-date (lastModified: Sat May 23 10:17:20 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/cadixdev/bombe/0.3.4/bombe-0.3.4.jar is up-to-date (lastModified: Wed Aug 19 07:06:52 GMT-03:00 2020).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar is up-to-date (lastModified: Sat May 23 10:17:36 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/cadixdev/lorenz/0.5.7/lorenz-0.5.7.jar is up-to-date (lastModified: Mon Feb 01 11:57:05 GMT-03:00 2021).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar is up-to-date (lastModified: Sat May 23 10:17:32 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/com/google/errorprone/error_prone_annotations/2.48.0/error_prone_annotations-2.48.0.jar is up-to-date (lastModified: Fri Feb 27 10:25:40 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar is up-to-date (lastModified: Thu Apr 23 16:01:47 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.10/kotlin-metadata-jvm-2.4.10.jar is up-to-date (lastModified: Tue Jul 14 05:23:32 GMT-03:00 2026).
+Cached resource https://plugins.gradle.org/m2/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar is up-to-date (lastModified: Sat May 23 10:17:27 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/mercury/0.4.3/mercury-0.4.3.jar is up-to-date (lastModified: Fri Oct 31 19:32:37 GMT-03:00 2025).
+Cached resource https://maven.fabricmc.net/net/fabricmc/class-tweaker/0.3.0/class-tweaker-0.3.0.jar is up-to-date (lastModified: Mon Jul 06 08:58:03 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/tiny-mappings-parser/0.3.0+build.17/tiny-mappings-parser-0.3.0+build.17.jar is up-to-date (lastModified: Mon Jun 01 14:27:26 GMT-03:00 2020).
+Cached resource https://plugins.gradle.org/m2/org/cadixdev/at/0.1.0-rc1/at-0.1.0-rc1.jar is up-to-date (lastModified: Sat Nov 14 20:56:43 GMT-03:00 2020).
+Cached resource https://plugins.gradle.org/m2/net/fabricmc/mapping-io/0.8.0/mapping-io-0.8.0.jar is up-to-date (lastModified: Sun Nov 02 11:03:00 GMT-03:00 2025).
+Fabric Loom: 1.19.7
+(kotlin.metadata.jvm.KotlinClassMetadata) with version (2.4.10-release-377) was loaded from (/home/validation/.gradle/wrapper/dists/gradle-9.8.0-bin/3m7h6ceboy5k31n8kzwzuxssm/gradle-9.8.0/lib/kotlin-build-tools-impl-2.4.10.jar)
+(org.objectweb.asm.ClassVisitor) with version (9.10.1) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar)
+(org.objectweb.asm.tree.analysis.Analyzer) with version (9.10.1) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar)
+(org.objectweb.asm.commons.ClassRemapper) with version (9.10.1) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar)
+(org.objectweb.asm.tree.ClassNode) with version (9.10.1) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar)
+(org.objectweb.asm.util.ASMifier) with version (9.10.1) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar)
+(com.google.gson.Gson) with version (null) was loaded from (/home/validation/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.14.0/efc0e34ede4e3204eaefb84a00e55e8c86634382/gson-2.14.0.jar)
+Refresh dependencies is in use, loom will be significantly slower.
+Downloaded new Minecraft jars
+:Extracting server jar from bootstrap
+Skipping Minecraft jar verification!
+:merging jars
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.pom is up-to-date (lastModified: Fri Dec 04 12:46:15 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.pom is up-to-date (lastModified: Mon Oct 19 16:02:02 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-base/2.1.1+83db0abb5d/fabric-api-base-2.1.1+83db0abb5d.pom is up-to-date (lastModified: Fri Dec 04 12:45:52 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-advancement-api-v1/1.0.4+12f409e25d/fabric-advancement-api-v1-1.0.4+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:45:51 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-biome-api-v1/20.2.3+423307765d/fabric-biome-api-v1-20.2.3+423307765d.pom is up-to-date (lastModified: Fri Dec 04 12:46:29 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-client-gametest-api-v1/6.0.15+131f8d475d/fabric-client-gametest-api-v1-6.0.15+131f8d475d.pom is up-to-date (lastModified: Fri Dec 04 12:46:46 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-entity-events-v1/6.0.7+12f409e25d/fabric-entity-events-v1-6.0.7+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:47:35 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-debug-api-v1/1.0.8+5af7744b5d/fabric-debug-api-v1-1.0.8+5af7744b5d.pom is up-to-date (lastModified: Fri Dec 04 12:47:27 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-block-getter-api-v2/2.0.12+ac417a8a5d/fabric-block-getter-api-v2-2.0.12+ac417a8a5d.pom is up-to-date (lastModified: Fri Dec 04 12:46:38 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-crash-report-info-v1/1.0.9+fcdff87f5d/fabric-crash-report-info-v1-1.0.9+fcdff87f5d.pom is up-to-date (lastModified: Fri Dec 04 12:47:07 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-block-api-v1/3.1.3+12f409e25d/fabric-block-api-v1-3.1.3+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:46:34 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-convention-tags-v2/4.10.8+187b64905d/fabric-convention-tags-v2-4.10.8+187b64905d.pom is up-to-date (lastModified: Fri Dec 04 12:46:59 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-command-api-v2/3.1.5+12f409e25d/fabric-command-api-v2-3.1.5+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:46:49 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-lookup-api-v1/2.0.27+3434d6d95d/fabric-api-lookup-api-v1-2.0.27+3434d6d95d.pom is up-to-date (lastModified: Fri Dec 04 12:46:17 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-data-attachment-api-v1/2.2.38+af2d4d095d/fabric-data-attachment-api-v1-2.2.38+af2d4d095d.pom is up-to-date (lastModified: Fri Dec 04 12:47:15 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-dimensions-v1/5.1.23+12f409e25d/fabric-dimensions-v1-5.1.23+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:47:29 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-message-api-v1/7.1.3+12f409e25d/fabric-message-api-v1-7.1.3+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:21 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-key-mapping-api-v1/2.1.2+eef706a05d/fabric-key-mapping-api-v1-2.1.2+eef706a05d.pom is up-to-date (lastModified: Fri Dec 04 12:48:01 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-content-registries-v0/15.0.10+74ed1ea55d/fabric-content-registries-v0-15.0.10+74ed1ea55d.pom is up-to-date (lastModified: Fri Dec 04 12:46:54 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-gametest-api-v1/4.0.39+3434d6d95d/fabric-gametest-api-v1-4.0.39+3434d6d95d.pom is up-to-date (lastModified: Fri Dec 04 12:47:49 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-events-interaction-v0/5.3.13+12f409e25d/fabric-events-interaction-v0-5.3.13+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:47:41 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-menu-api-v1/2.0.34+ed66f0a35d/fabric-menu-api-v1-2.0.34+ed66f0a35d.pom is up-to-date (lastModified: Fri Dec 04 12:48:16 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-data-generation-api-v1/27.4.6+187b64905d/fabric-data-generation-api-v1-27.4.6+187b64905d.pom is up-to-date (lastModified: Fri Dec 04 12:47:20 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-networking-api-v1/6.4.4+12f409e25d/fabric-networking-api-v1-6.4.4+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:37 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-lifecycle-events-v1/4.1.12+12f409e25d/fabric-lifecycle-events-v1-4.1.12+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:07 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-game-rule-api-v1/4.0.13+3434d6d95d/fabric-game-rule-api-v1-4.0.13+3434d6d95d.pom is up-to-date (lastModified: Fri Dec 04 12:47:47 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-deprecated/0.169.0+26.3/fabric-api-deprecated-0.169.0+26.3.pom is up-to-date (lastModified: Fri Dec 04 12:45:45 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-serialization-api-v1/2.0.10+bb0d41e65d/fabric-serialization-api-v1-2.0.10+bb0d41e65d.pom is up-to-date (lastModified: Fri Dec 04 12:49:44 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-transitive-access-wideners-v1/8.1.19+e2f63d3e5d/fabric-transitive-access-wideners-v1-8.1.19+e2f63d3e5d.pom is up-to-date (lastModified: Fri Dec 04 12:50:04 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-transfer-api-v1/8.0.30+c8357e785d/fabric-transfer-api-v1-8.0.30+c8357e785d.pom is up-to-date (lastModified: Fri Dec 04 12:49:59 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-fluids-v1/6.0.9+3434d6d95d/fabric-rendering-fluids-v1-6.0.9+3434d6d95d.pom is up-to-date (lastModified: Fri Dec 04 12:49:17 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-conditions-api-v1/6.2.3+fd3b1d565d/fabric-resource-conditions-api-v1-6.2.3+fd3b1d565d.pom is up-to-date (lastModified: Fri Dec 04 12:49:29 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-loader-v1/3.1.3+67333dbc5d/fabric-resource-loader-v1-3.1.3+67333dbc5d.pom is up-to-date (lastModified: Fri Dec 04 12:49:32 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-v1/27.3.4+12f409e25d/fabric-rendering-v1-27.3.4+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:49:24 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-sound-api-v1/2.0.9+3434d6d95d/fabric-sound-api-v1-2.0.9+3434d6d95d.pom is up-to-date (lastModified: Fri Dec 04 12:49:49 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-renderer-indigo/9.1.30+b9d63e335d/fabric-renderer-indigo-9.1.30+b9d63e335d.pom is up-to-date (lastModified: Fri Dec 04 12:49:11 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-permission-api-v1/1.0.11+fcdff87f5d/fabric-permission-api-v1-1.0.11+fcdff87f5d.pom is up-to-date (lastModified: Fri Dec 04 12:48:50 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-object-builder-api-v1/24.1.16+12f409e25d/fabric-object-builder-api-v1-24.1.16+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:42 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-tag-api-v1/2.1.14+fcdff87f5d/fabric-tag-api-v1-2.1.14+fcdff87f5d.pom is up-to-date (lastModified: Fri Dec 04 12:49:52 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-creative-tab-api-v1/5.0.25+12f409e25d/fabric-creative-tab-api-v1-5.0.25+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:47:10 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-particles-v1/5.0.31+12f409e25d/fabric-particles-v1-5.0.31+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:47 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-screen-api-v1/5.2.7+12f409e25d/fabric-screen-api-v1-5.2.7+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:49:38 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-item-api-v1/14.8.4+12f409e25d/fabric-item-api-v1-14.8.4+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:47:56 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-loot-api-v3/4.0.12+12f409e25d/fabric-loot-api-v3-4.0.12+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:09 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-mod-protocol-api-v1/1.0.2+35b73b605d/fabric-mod-protocol-api-v1-1.0.2+35b73b605d.pom is up-to-date (lastModified: Fri Dec 04 12:48:27 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-recipe-api-v1/10.0.15+12f409e25d/fabric-recipe-api-v1-10.0.15+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:48:58 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-registry-sync-v0/8.0.8+12f409e25d/fabric-registry-sync-v0-8.0.8+12f409e25d.pom is up-to-date (lastModified: Fri Dec 04 12:49:03 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-model-loading-api-v1/8.1.4+54bb04825d/fabric-model-loading-api-v1-8.1.4+54bb04825d.pom is up-to-date (lastModified: Fri Dec 04 12:48:30 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-renderer-api-v1/17.0.22+79385d0b5d/fabric-renderer-api-v1-17.0.22+79385d0b5d.pom is up-to-date (lastModified: Fri Dec 04 12:49:08 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-loader-v0/3.3.30+4fc5413f5d/fabric-resource-loader-v0-3.3.30+4fc5413f5d.pom is up-to-date (lastModified: Fri Dec 04 12:50:08 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar is up-to-date (lastModified: Mon Oct 19 16:02:12 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-deprecated/0.169.0+26.3/fabric-api-deprecated-0.169.0+26.3.jar]
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar is up-to-date (lastModified: Fri Dec 04 12:46:10 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-v1/27.3.4+12f409e25d/fabric-rendering-v1-27.3.4+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:49:20 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-game-rule-api-v1/4.0.13+3434d6d95d/fabric-game-rule-api-v1-4.0.13+3434d6d95d.jar is up-to-date (lastModified: Fri Dec 04 12:47:43 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-content-registries-v0/15.0.10+74ed1ea55d/fabric-content-registries-v0-15.0.10+74ed1ea55d.jar is up-to-date (lastModified: Fri Dec 04 12:46:51 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-convention-tags-v2/4.10.8+187b64905d/fabric-convention-tags-v2-4.10.8+187b64905d.jar is up-to-date (lastModified: Fri Dec 04 12:46:56 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-data-attachment-api-v1/2.2.38+af2d4d095d/fabric-data-attachment-api-v1-2.2.38+af2d4d095d.jar is up-to-date (lastModified: Fri Dec 04 12:47:11 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-creative-tab-api-v1/5.0.25+12f409e25d/fabric-creative-tab-api-v1-5.0.25+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:47:06 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-renderer-indigo/9.1.30+b9d63e335d/fabric-renderer-indigo-9.1.30+b9d63e335d.jar is up-to-date (lastModified: Fri Dec 04 12:49:07 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-transfer-api-v1/8.0.30+c8357e785d/fabric-transfer-api-v1-8.0.30+c8357e785d.jar is up-to-date (lastModified: Fri Dec 04 12:49:55 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-block-api-v1/3.1.3+12f409e25d/fabric-block-api-v1-3.1.3+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:46:31 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-lifecycle-events-v1/4.1.12+12f409e25d/fabric-lifecycle-events-v1-4.1.12+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:04 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-advancement-api-v1/1.0.4+12f409e25d/fabric-advancement-api-v1-1.0.4+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:45:47 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-entity-events-v1/6.0.7+12f409e25d/fabric-entity-events-v1-6.0.7+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:47:32 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-events-interaction-v0/5.3.13+12f409e25d/fabric-events-interaction-v0-5.3.13+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:47:38 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-model-loading-api-v1/8.1.4+54bb04825d/fabric-model-loading-api-v1-8.1.4+54bb04825d.jar is up-to-date (lastModified: Fri Dec 04 12:48:27 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-menu-api-v1/2.0.34+ed66f0a35d/fabric-menu-api-v1-2.0.34+ed66f0a35d.jar is up-to-date (lastModified: Fri Dec 04 12:48:13 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-gametest-api-v1/4.0.39+3434d6d95d/fabric-gametest-api-v1-4.0.39+3434d6d95d.jar is up-to-date (lastModified: Fri Dec 04 12:47:46 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-key-mapping-api-v1/2.1.2+eef706a05d/fabric-key-mapping-api-v1-2.1.2+eef706a05d.jar is up-to-date (lastModified: Fri Dec 04 12:47:58 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-lookup-api-v1/2.0.27+3434d6d95d/fabric-api-lookup-api-v1-2.0.27+3434d6d95d.jar is up-to-date (lastModified: Fri Dec 04 12:46:14 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-recipe-api-v1/10.0.15+12f409e25d/fabric-recipe-api-v1-10.0.15+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:54 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-renderer-api-v1/17.0.22+79385d0b5d/fabric-renderer-api-v1-17.0.22+79385d0b5d.jar is up-to-date (lastModified: Fri Dec 04 12:49:05 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-client-gametest-api-v1/6.0.15+131f8d475d/fabric-client-gametest-api-v1-6.0.15+131f8d475d.jar is up-to-date (lastModified: Fri Dec 04 12:46:43 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-message-api-v1/7.1.3+12f409e25d/fabric-message-api-v1-7.1.3+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:18 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-item-api-v1/14.8.4+12f409e25d/fabric-item-api-v1-14.8.4+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:47:52 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-particles-v1/5.0.31+12f409e25d/fabric-particles-v1-5.0.31+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:44 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-object-builder-api-v1/24.1.16+12f409e25d/fabric-object-builder-api-v1-24.1.16+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:38 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-debug-api-v1/1.0.8+5af7744b5d/fabric-debug-api-v1-1.0.8+5af7744b5d.jar is up-to-date (lastModified: Fri Dec 04 12:47:23 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-command-api-v2/3.1.5+12f409e25d/fabric-command-api-v2-3.1.5+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:46:46 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-registry-sync-v0/8.0.8+12f409e25d/fabric-registry-sync-v0-8.0.8+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:59 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-data-generation-api-v1/27.4.6+187b64905d/fabric-data-generation-api-v1-27.4.6+187b64905d.jar is up-to-date (lastModified: Fri Dec 04 12:47:17 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-mod-protocol-api-v1/1.0.2+35b73b605d/fabric-mod-protocol-api-v1-1.0.2+35b73b605d.jar is up-to-date (lastModified: Fri Dec 04 12:48:24 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-dimensions-v1/5.1.23+12f409e25d/fabric-dimensions-v1-5.1.23+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:47:26 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-loot-api-v3/4.0.12+12f409e25d/fabric-loot-api-v3-4.0.12+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:06 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-screen-api-v1/5.2.7+12f409e25d/fabric-screen-api-v1-5.2.7+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:49:34 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-permission-api-v1/1.0.11+fcdff87f5d/fabric-permission-api-v1-1.0.11+fcdff87f5d.jar is up-to-date (lastModified: Fri Dec 04 12:48:47 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-fluids-v1/6.0.9+3434d6d95d/fabric-rendering-fluids-v1-6.0.9+3434d6d95d.jar is up-to-date (lastModified: Fri Dec 04 12:49:14 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-biome-api-v1/20.2.3+423307765d/fabric-biome-api-v1-20.2.3+423307765d.jar is up-to-date (lastModified: Fri Dec 04 12:46:26 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-loader-v0/3.3.30+4fc5413f5d/fabric-resource-loader-v0-3.3.30+4fc5413f5d.jar is up-to-date (lastModified: Fri Dec 04 12:50:05 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-loader-v1/3.1.3+67333dbc5d/fabric-resource-loader-v1-3.1.3+67333dbc5d.jar is up-to-date (lastModified: Fri Dec 04 12:49:28 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api-base/2.1.1+83db0abb5d/fabric-api-base-2.1.1+83db0abb5d.jar is up-to-date (lastModified: Fri Dec 04 12:45:49 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-tag-api-v1/2.1.14+fcdff87f5d/fabric-tag-api-v1-2.1.14+fcdff87f5d.jar is up-to-date (lastModified: Fri Dec 04 12:49:48 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-block-getter-api-v2/2.0.12+ac417a8a5d/fabric-block-getter-api-v2-2.0.12+ac417a8a5d.jar is up-to-date (lastModified: Fri Dec 04 12:46:34 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-networking-api-v1/6.4.4+12f409e25d/fabric-networking-api-v1-6.4.4+12f409e25d.jar is up-to-date (lastModified: Fri Dec 04 12:48:33 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-crash-report-info-v1/1.0.9+fcdff87f5d/fabric-crash-report-info-v1-1.0.9+fcdff87f5d.jar is up-to-date (lastModified: Fri Dec 04 12:47:04 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-serialization-api-v1/2.0.10+bb0d41e65d/fabric-serialization-api-v1-2.0.10+bb0d41e65d.jar is up-to-date (lastModified: Fri Dec 04 12:49:41 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-resource-conditions-api-v1/6.2.3+fd3b1d565d/fabric-resource-conditions-api-v1-6.2.3+fd3b1d565d.jar is up-to-date (lastModified: Fri Dec 04 12:49:25 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-sound-api-v1/2.0.9+3434d6d95d/fabric-sound-api-v1-2.0.9+3434d6d95d.jar is up-to-date (lastModified: Fri Dec 04 12:49:45 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-transitive-access-wideners-v1/8.1.19+e2f63d3e5d/fabric-transitive-access-wideners-v1-8.1.19+e2f63d3e5d.jar is up-to-date (lastModified: Fri Dec 04 12:50:00 GMT-03:00 2026).
+Resource missing. [HTTP GET: https://maven.fabricmc.net/org/jetbrains/annotations/26.0.2/annotations-26.0.2.pom]
+Resource missing. [HTTP GET: https://libraries.minecraft.net/org/jetbrains/annotations/26.0.2/annotations-26.0.2.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar]
+Downloading https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.pom to /home/validation/.gradle/.tmp/gradle_download8871071405412616211bin
+Downloading https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.module to /home/validation/.gradle/.tmp/gradle_download6077272810722482069bin
+Cached resource https://repo.maven.apache.org/maven2/org/jetbrains/annotations/26.0.2/annotations-26.0.2.jar is up-to-date (lastModified: Wed Jan 22 11:20:53 GMT-03:00 2025).
+Mod-provided javadoc from mod fabric-content-registries-v0 should have the markdown metadata entry
+Refreshing outputs for mapped jar, as refresh outputs was requested
+Refreshing outputs for mapped jar, as refresh outputs was requested
+
+Found installer in mod fabricloader version 0.20.1
+
+> Configure project :
+Applying installer data from configuration 'mainCompileDependencyResolve'
+All projects evaluated.
+Task name matched 'verifyFreeTypeResolution'
+Selected primary task 'verifyFreeTypeResolution' from project :
+Tasks to be executed: [task ':verifyFreeTypeResolution']
+Tasks that were excluded: []
+Resolve mutations for :verifyFreeTypeResolution (Thread[#73979,Execution worker Thread 2,5,main]) started.
+:verifyFreeTypeResolution (Thread[#73979,Execution worker Thread 2,5,main]) started.
+
+> Task :verifyFreeTypeResolution
+Caching disabled for task ':verifyFreeTypeResolution' because:
+  Build cache is disabled
+Task ':verifyFreeTypeResolution' is not up-to-date because:
+  Task has not declared any outputs despite executing actions.
+Cached resource https://maven.fabricmc.net/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.pom is up-to-date (lastModified: Thu May 28 11:57:36 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.pom is up-to-date (lastModified: Thu May 28 11:57:31 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/azure/azure-json/1.4.0/azure-json-1.4.0.pom]
+Downloading https://maven.fabricmc.net/net/fabricmc/fabric-log4j-util/1.0.2/fabric-log4j-util-1.0.2.pom to /home/validation/.gradle/.tmp/gradle_download14059593478942809155bin
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/logging/1.7.12/logging-1.7.12.pom]
+Downloading https://maven.fabricmc.net/net/fabricmc/dev-launch-injector/0.2.1+build.8/dev-launch-injector-0.2.1+build.8.pom to /home/validation/.gradle/.tmp/gradle_download6179859872071948006bin
+Cached resource https://maven.fabricmc.net/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.pom is up-to-date (lastModified: Thu May 28 11:57:35 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/commons-codec/commons-codec/1.22.0/commons-codec-1.22.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/ibm/icu/icu4j/78.3/icu4j-78.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/commons-io/commons-io/2.20.0/commons-io-2.20.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/jtracy/1.14.38/jtracy-1.14.38.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.pom]
+Cached resource https://maven.fabricmc.net/org/ow2/asm/asm/9.10.1/asm-9.10.1.pom is up-to-date (lastModified: Thu May 28 11:57:29 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/ow2/ow2/1.5.1/ow2-1.5.1.pom]
+Downloading https://maven.fabricmc.net/net/fabricmc/fabric-log4j-util/1.0.2/fabric-log4j-util-1.0.2.module to /home/validation/.gradle/.tmp/gradle_download4504198354096174307bin
+Cached resource https://libraries.minecraft.net/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.pom is up-to-date (lastModified: Fri Oct 17 10:18:37 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/com/google/code/gson/gson/2.14.0/gson-2.14.0.pom is up-to-date (lastModified: Wed May 13 05:50:13 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:28 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/net/java/dev/jna/jna/5.17.0/jna-5.17.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.pom]
+Cached resource https://libraries.minecraft.net/com/mojang/logging/1.7.12/logging-1.7.12.pom is up-to-date (lastModified: Wed May 13 04:38:14 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/microsoft/azure/msal4j/1.24.1/msal4j-1.24.1.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/text2speech/1.19.12/text2speech-1.19.12.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3.pom]
+Cached resource https://maven.fabricmc.net/io/github/llamalad7/mixinextras-fabric/0.5.5/mixinextras-fabric-0.5.5.pom is up-to-date (lastModified: Fri Aug 28 07:47:49 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/joml/joml/1.10.9/joml-1.10.9.pom]
+Cached resource https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/sponge-mixin-0.17.5+mixin.0.8.7.pom is up-to-date (lastModified: Mon Oct 12 19:24:40 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final.pom]
+Cached resource https://libraries.minecraft.net/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:38 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/patchy/2.2.10/patchy-2.2.10.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.pom]
+Cached resource https://libraries.minecraft.net/io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:27 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/commons-codec/commons-codec/1.22.0/commons-codec-1.22.0.pom is up-to-date (lastModified: Wed May 13 05:50:10 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:25 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-vulkan/3.4.3/lwjgl-vulkan-3.4.3.pom]
+Cached resource https://libraries.minecraft.net/io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:22 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/azure/azure-json/1.4.0/azure-json-1.4.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:35 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/commons-io/commons-io/2.20.0/commons-io-2.20.0.pom is up-to-date (lastModified: Fri Oct 17 10:19:00 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/com/ibm/icu/icu4j/78.3/icu4j-78.3.pom is up-to-date (lastModified: Wed May 13 05:50:11 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:24 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.pom]
+Cached resource https://libraries.minecraft.net/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.pom is up-to-date (lastModified: Fri Oct 17 10:18:40 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/ow2/ow2/1.5.1/ow2-1.5.1.pom]
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:25 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.pom is up-to-date (lastModified: Wed May 13 05:50:08 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/net/java/dev/jna/jna/5.17.0/jna-5.17.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:29 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/org/joml/joml/1.10.9/joml-1.10.9.pom is up-to-date (lastModified: Mon Jul 20 06:23:26 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:23 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/mojang/patchy/2.2.10/patchy-2.2.10.pom is up-to-date (lastModified: Thu Oct 27 04:23:56 GMT-03:00 2022).
+Cached resource https://libraries.minecraft.net/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:28 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.pom is up-to-date (lastModified: Mon Dec 08 05:55:26 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.pom is up-to-date (lastModified: Fri Oct 17 10:18:45 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/com/microsoft/azure/msal4j/1.24.1/msal4j-1.24.1.pom is up-to-date (lastModified: Wed May 13 05:50:11 GMT-03:00 2026).
+Cached resource https://maven.fabricmc.net/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.pom is up-to-date (lastModified: Thu May 28 11:57:51 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/mojang/text2speech/1.19.12/text2speech-1.19.12.pom is up-to-date (lastModified: Fri Apr 10 06:36:37 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.pom]
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:14 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/guava/guava-parent/33.4.0-android/guava-parent-33.4.0-android.pom]
+Cached resource https://libraries.minecraft.net/net/sf/jopt-simple/jopt-simple/5.0.4/jopt-simple-5.0.4.pom is up-to-date (lastModified: Thu Oct 27 04:24:10 GMT-03:00 2022).
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-vulkan/3.4.3/lwjgl-vulkan-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:16 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/code/gson/gson-parent/2.14.0/gson-parent-2.14.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom]
+Cached resource https://libraries.minecraft.net/org/jcraft/jorbis/0.0.17/jorbis-0.0.17.pom is up-to-date (lastModified: Fri Mar 01 13:54:20 GMT-03:00 2024).
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:20 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-parent/4.2.16.Final/netty-parent-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3.pom]
+Resource missing. [HTTP GET: https://maven.fabricmc.net/org/lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/lwjgl-freetype-3.4.3-mojang-2.15.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/authlib/10.0.77/authlib-10.0.77.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.pom]
+Cached resource https://libraries.minecraft.net/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:26 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/ow2/ow2/1.5.1/ow2-1.5.1.jar]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/sonatype/oss/oss-parent/7/oss-parent-7.pom]
+Downloading https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/lwjgl-freetype-3.4.3-mojang-2.15.0.pom to /home/validation/.gradle/.tmp/gradle_download13259817100587311772bin
+Cached resource https://libraries.minecraft.net/com/mojang/jtracy/1.14.38/jtracy-1.14.38.pom is up-to-date (lastModified: Wed Aug 12 11:19:32 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.pom]
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:14 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/apache/logging/log4j/log4j-api/2.26.0/log4j-api-2.26.0.pom is up-to-date (lastModified: Wed May 13 05:50:09 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:26 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom is up-to-date (lastModified: Fri Apr 09 07:28:51 GMT-03:00 2021).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/guava/guava-parent/33.4.0-android/guava-parent-33.4.0-android.pom]
+Cached resource https://libraries.minecraft.net/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:59 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/code/gson/gson-parent/2.14.0/gson-parent-2.14.0.pom]
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:22 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.pom is up-to-date (lastModified: Wed May 13 05:50:13 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/io/netty/netty-parent/4.2.16.Final/netty-parent-4.2.16.Final.pom]
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:23 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:25 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/mojang/authlib/10.0.77/authlib-10.0.77.pom is up-to-date (lastModified: Wed Aug 12 08:30:00 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/apache/logging/log4j/log4j-core/2.26.0/log4j-core-2.26.0.pom is up-to-date (lastModified: Wed May 13 05:50:10 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:19 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:28 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:26 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/sonatype/oss/oss-parent/7/oss-parent-7.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/github/oshi/oshi-parent/6.9.0/oshi-parent-6.9.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/mojang/blocklist/1.0.10/blocklist-1.0.10.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/commons/commons-parent/98/commons-parent-98.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/azure/azure-client-sdk-parent/1.7.0/azure-client-sdk-parent-1.7.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/commons/commons-parent/85/commons-parent-85.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/commons/commons-parent/92/commons-parent-92.pom]
+Cached resource https://libraries.minecraft.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.pom is up-to-date (lastModified: Fri Jul 17 08:12:46 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/guava/guava-parent/33.4.0-android/guava-parent-33.4.0-android.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/io/netty/netty-parent/4.2.16.Final/netty-parent-4.2.16.Final.jar]
+Cached resource https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.4.0-android/guava-parent-33.4.0-android.pom is up-to-date (lastModified: Mon Dec 16 18:46:00 GMT-03:00 2024).
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:22 GMT-03:00 2026).
+Cached resource https://libraries.minecraft.net/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.pom is up-to-date (lastModified: Tue May 05 06:29:48 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/code/gson/gson-parent/2.14.0/gson-parent-2.14.0.jar]
+Cached resource https://libraries.minecraft.net/org/apache/commons/commons-compress/1.28.0/commons-compress-1.28.0.pom is up-to-date (lastModified: Fri Oct 17 10:18:45 GMT-03:00 2025).
+Cached resource https://libraries.minecraft.net/org/apache/logging/log4j/log4j-slf4j2-impl/2.26.0/log4j-slf4j2-impl-2.26.0.pom is up-to-date (lastModified: Wed May 13 05:50:09 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/sonatype/oss/oss-parent/7/oss-parent-7.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom]
+Cached resource https://libraries.minecraft.net/com/mojang/blocklist/1.0.10/blocklist-1.0.10.pom is up-to-date (lastModified: Thu Oct 27 04:23:34 GMT-03:00 2022).
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:23 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/logging/log4j/log4j/2.26.0/log4j-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/98/commons-parent-98.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/85/commons-parent-85.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/github/oshi/oshi-parent/6.9.0/oshi-parent-6.9.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/google/guava/guava-parent/33.6.0-jre/guava-parent-33.6.0-jre.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/92/commons-parent-92.pom]
+Cached resource https://repo.maven.apache.org/maven2/com/google/code/gson/gson-parent/2.14.0/gson-parent-2.14.0.pom is up-to-date (lastModified: Thu Apr 23 16:01:47 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/azure/azure-client-sdk-parent/1.7.0/azure-client-sdk-parent-1.7.0.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3.pom]
+Cached resource https://repo.maven.apache.org/maven2/io/netty/netty-parent/4.2.16.Final/netty-parent-4.2.16.Final.pom is up-to-date (lastModified: Mon Jul 06 21:21:21 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/org/sonatype/oss/oss-parent/7/oss-parent-7.pom is up-to-date (lastModified: Mon Mar 07 09:42:48 GMT-03:00 2011).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/sonatype/oss/oss-parent/9/oss-parent-9.pom]
+Cached resource https://libraries.minecraft.net/io/netty/netty-transport-native-kqueue/4.2.16.Final/netty-transport-native-kqueue-4.2.16.Final.pom is up-to-date (lastModified: Fri Jul 24 05:54:23 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/logging/log4j/log4j/2.26.0/log4j-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/github/oshi/oshi-parent/6.9.0/oshi-parent-6.9.0.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/85/commons-parent-85.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/98/commons-parent-98.jar]
+Cached resource https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3.pom is up-to-date (lastModified: Mon Aug 24 10:34:26 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/guava/guava-parent/33.6.0-jre/guava-parent-33.6.0-jre.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/commons/commons-parent/92/commons-parent-92.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/azure/azure-client-sdk-parent/1.7.0/azure-client-sdk-parent-1.7.0.jar]
+Cached resource https://repo.maven.apache.org/maven2/com/github/oshi/oshi-parent/6.9.0/oshi-parent-6.9.0.pom is up-to-date (lastModified: Thu Sep 18 21:46:51 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/85/commons-parent-85.pom is up-to-date (lastModified: Sun Jun 15 11:37:02 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/98/commons-parent-98.pom is up-to-date (lastModified: Fri Apr 03 18:33:30 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/org/apache/commons/commons-parent/92/commons-parent-92.pom is up-to-date (lastModified: Fri Nov 07 17:32:36 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/org/slf4j/slf4j-parent/2.0.17/slf4j-parent-2.0.17.pom is up-to-date (lastModified: Tue Feb 25 13:43:03 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/com/azure/azure-client-sdk-parent/1.7.0/azure-client-sdk-parent-1.7.0.pom is up-to-date (lastModified: Wed Nov 27 20:57:27 GMT-03:00 2019).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/logging/log4j/log4j/2.26.0/log4j-2.26.0.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/google/guava/guava-parent/33.6.0-jre/guava-parent-33.6.0-jre.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j/2.26.0/log4j-2.26.0.pom is up-to-date (lastModified: Sat May 02 17:01:52 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/com/google/guava/guava-parent/33.6.0-jre/guava-parent-33.6.0-jre.pom is up-to-date (lastModified: Tue Apr 14 15:13:38 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/apache/35/apache-35.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/apache/37/apache-37.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/sonatype/oss/oss-parent/9/oss-parent-9.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/azure/azure-sdk-parent/1.6.0/azure-sdk-parent-1.6.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/apache/37/apache-37.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/logging/log4j/log4j-bom/2.26.0/log4j-bom-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/apache/35/apache-35.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/sonatype/oss/oss-parent/9/oss-parent-9.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/azure/azure-sdk-parent/1.6.0/azure-sdk-parent-1.6.0.pom]
+Cached resource https://repo.maven.apache.org/maven2/org/sonatype/oss/oss-parent/9/oss-parent-9.pom is up-to-date (lastModified: Mon Jan 27 17:15:21 GMT-02:00 2014).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/apache/37/apache-37.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/logging/log4j/log4j-bom/2.26.0/log4j-bom-2.26.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/apache/35/apache-35.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/apache/apache/37/apache-37.pom is up-to-date (lastModified: Fri Jan 09 16:00:39 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/org/apache/apache/35/apache-35.pom is up-to-date (lastModified: Mon Jun 09 17:48:44 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/azure/azure-sdk-parent/1.6.0/azure-sdk-parent-1.6.0.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/slf4j/slf4j-bom/2.0.17/slf4j-bom-2.0.17.pom is up-to-date (lastModified: Tue Feb 25 13:42:58 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/com/azure/azure-sdk-parent/1.6.0/azure-sdk-parent-1.6.0.pom is up-to-date (lastModified: Wed Nov 27 20:57:27 GMT-03:00 2019).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/logging/log4j/log4j-bom/2.26.0/log4j-bom-2.26.0.jar]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/bouncycastle/bc-jdk18on-bom/1.84/bc-jdk18on-bom-1.84.pom]
+Cached resource https://repo.maven.apache.org/maven2/org/apache/logging/log4j/log4j-bom/2.26.0/log4j-bom-2.26.0.pom is up-to-date (lastModified: Sat May 02 17:02:45 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/junit/junit-bom/5.14.2/junit-bom-5.14.2.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/bouncycastle/bc-jdk18on-bom/1.84/bc-jdk18on-bom-1.84.pom]
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/apache/groovy/groovy-bom/4.0.27/groovy-bom-4.0.27.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.14.2/junit-bom-5.14.2.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/bouncycastle/bc-jdk18on-bom/1.84/bc-jdk18on-bom-1.84.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/bouncycastle/bc-jdk18on-bom/1.84/bc-jdk18on-bom-1.84.pom is up-to-date (lastModified: Thu Apr 16 01:46:07 GMT-03:00 2026).
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/groovy/groovy-bom/4.0.27/groovy-bom-4.0.27.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.14.2/junit-bom-5.14.2.jar]
+Downloading https://repo.maven.apache.org/maven2/org/bouncycastle/bc-jdk18on-bom/1.84/bc-jdk18on-bom-1.84.module to /home/validation/.gradle/.tmp/gradle_download15753134672762810038bin
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.jar]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.14.2/junit-bom-5.14.2.pom is up-to-date (lastModified: Tue Jan 06 12:02:31 GMT-03:00 2026).
+Cached resource https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.pom is up-to-date (lastModified: Mon Jul 21 03:59:18 GMT-03:00 2025).
+Cached resource https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.pom is up-to-date (lastModified: Sat Jun 07 04:50:13 GMT-03:00 2025).
+Downloading https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.13.1/junit-bom-5.13.1.module to /home/validation/.gradle/.tmp/gradle_download9850928417611840051bin
+Downloading https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.13.4/junit-bom-5.13.4.module to /home/validation/.gradle/.tmp/gradle_download7423226859735099133bin
+Downloading https://repo.maven.apache.org/maven2/org/junit/junit-bom/5.14.2/junit-bom-5.14.2.module to /home/validation/.gradle/.tmp/gradle_download15836672945124801574bin
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/apache/groovy/groovy-bom/4.0.27/groovy-bom-4.0.27.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-bom/4.0.27/groovy-bom-4.0.27.pom is up-to-date (lastModified: Fri May 23 23:18:07 GMT-03:00 2025).
+Downloading https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-bom/4.0.27/groovy-bom-4.0.27.module to /home/validation/.gradle/.tmp/gradle_download12432895528768001468bin
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.jar]
+Cached resource https://repo.maven.apache.org/maven2/com/fasterxml/jackson/jackson-bom/2.19.2/jackson-bom-2.19.2.pom is up-to-date (lastModified: Fri Jul 18 14:31:41 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.jar]
+Cached resource https://repo.maven.apache.org/maven2/com/fasterxml/jackson/jackson-parent/2.19.3/jackson-parent-2.19.3.pom is up-to-date (lastModified: Fri Jul 18 14:25:37 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/com/fasterxml/oss-parent/69/oss-parent-69.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/oss-parent/69/oss-parent-69.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/com/fasterxml/oss-parent/69/oss-parent-69.jar]
+Cached resource https://repo.maven.apache.org/maven2/com/fasterxml/oss-parent/69/oss-parent-69.pom is up-to-date (lastModified: Mon Jul 07 22:10:53 GMT-03:00 2025).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/jakarta/platform/jakarta.jakartaee-bom/9.1.0/jakarta.jakartaee-bom-9.1.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/jakarta/platform/jakarta.jakartaee-bom/9.1.0/jakarta.jakartaee-bom-9.1.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/jakarta/platform/jakarta.jakartaee-bom/9.1.0/jakarta.jakartaee-bom-9.1.0.jar]
+Cached resource https://repo.maven.apache.org/maven2/jakarta/platform/jakarta.jakartaee-bom/9.1.0/jakarta.jakartaee-bom-9.1.0.pom is up-to-date (lastModified: Tue Apr 27 19:16:38 GMT-03:00 2021).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/jakarta/platform/jakartaee-api-parent/9.1.0/jakartaee-api-parent-9.1.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/jakarta/platform/jakartaee-api-parent/9.1.0/jakartaee-api-parent-9.1.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/jakarta/platform/jakartaee-api-parent/9.1.0/jakartaee-api-parent-9.1.0.jar]
+Cached resource https://repo.maven.apache.org/maven2/jakarta/platform/jakartaee-api-parent/9.1.0/jakartaee-api-parent-9.1.0.pom is up-to-date (lastModified: Tue Apr 27 19:16:51 GMT-03:00 2021).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/eclipse/ee4j/project/1.0.7/project-1.0.7.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/eclipse/ee4j/project/1.0.7/project-1.0.7.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/eclipse/ee4j/project/1.0.7/project-1.0.7.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/eclipse/ee4j/project/1.0.7/project-1.0.7.pom is up-to-date (lastModified: Tue Feb 23 15:00:23 GMT-03:00 2021).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/mockito/mockito-bom/4.11.0/mockito-bom-4.11.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/mockito/mockito-bom/4.11.0/mockito-bom-4.11.0.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/mockito/mockito-bom/4.11.0/mockito-bom-4.11.0.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/mockito/mockito-bom/4.11.0/mockito-bom-4.11.0.pom is up-to-date (lastModified: Wed Dec 28 10:06:31 GMT-03:00 2022).
+Resource missing. [HTTP HEAD: https://maven.fabricmc.net/org/springframework/spring-framework-bom/5.3.39/spring-framework-bom-5.3.39.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/springframework/spring-framework-bom/5.3.39/spring-framework-bom-5.3.39.pom]
+Resource missing. [HTTP HEAD: https://libraries.minecraft.net/org/springframework/spring-framework-bom/5.3.39/spring-framework-bom-5.3.39.jar]
+Cached resource https://repo.maven.apache.org/maven2/org/springframework/spring-framework-bom/5.3.39/spring-framework-bom-5.3.39.pom is up-to-date (lastModified: Wed Aug 14 06:04:19 GMT-03:00 2024).
+Downloading https://repo.maven.apache.org/maven2/org/springframework/spring-framework-bom/5.3.39/spring-framework-bom-5.3.39.module to /home/validation/.gradle/.tmp/gradle_download7707820944612198416bin
+Downloading https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/lwjgl-freetype-3.4.3-mojang-2.15.0.jar to /home/validation/.gradle/.tmp/gradle_download17716611737074578839bin
+Resolved FreeType: /home/validation/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/134bc57b83e78a7f954a0f078093e319739d42ea/lwjgl-freetype-3.4.3-mojang-2.15.0.jar
+Downloading https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/lwjgl-freetype-3.4.3-mojang-2.15.0-natives-linux.jar to /home/validation/.gradle/.tmp/gradle_download16976000936468642129bin
+Resolved FreeType: /home/validation/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.4.3-mojang-2.15.0/f20ae220999240d484896d839694b02c2a655608/lwjgl-freetype-3.4.3-mojang-2.15.0-natives-linux.jar
+
+BUILD SUCCESSFUL in 1m 2s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.0/userguide/configuration_cache_enabling.html

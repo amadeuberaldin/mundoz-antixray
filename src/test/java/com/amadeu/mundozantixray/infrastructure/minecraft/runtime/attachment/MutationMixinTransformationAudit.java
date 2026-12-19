@@ -36,7 +36,7 @@ public final class MutationMixinTransformationAudit {
             new PistonTarget(BASE, "moveBlocks", "setBlock", "pistonMoveWrite", 5),
             new PistonTarget(BASE, "triggerEvent", "removeBlock", "pistonHeadRemoval", 2),
             new PistonTarget(MOVING, "tick", "setBlock", "pistonTickWrite", 2),
-            new PistonTarget(MOVING, "finalTick", "setBlock", "pistonFinalWrite", 1),
+            new PistonTarget(MOVING, "finalTick", "setBlockAndUpdate", "pistonFinalWrite", 1),
             new PistonTarget(MOVING, "tick", "updateOrDestroy", "pistonFinalDestroy", 1));
 
     public static void main(String[] arguments) throws Exception {
@@ -81,7 +81,8 @@ public final class MutationMixinTransformationAudit {
             }
         }
         System.out.println("Piston audit passed: all six wrappers, fourteen call sites, missing/extra target rejection.");
-        System.out.println("Mutation Mixin audit passed: installed 26.2 transforms; missing and duplicate targets fail.");
+        System.out.println("Mutation Mixin audit passed: installed " + AuditEnvironment.minecraftVersion()
+                + " transforms; missing and duplicate targets fail.");
         System.out.println("Transformation logs, exported classes, and isolated fixtures: " + run);
     }
 
@@ -91,6 +92,7 @@ public final class MutationMixinTransformationAudit {
         Path log = directory.resolve("transformation.log");
         Process child = new ProcessBuilder(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                AuditEnvironment.jomlArgument(),
                 "-Dfabric.development=true", "-Dfabric.gameJarPath=" + minecraft,
                 "-Dmixin.debug.export=true", "-Dmixin.debug.export.decompile=false",
                 "-Dmixin.debug.countInjections=false", "-cp", String.join(File.pathSeparator, classpath),
@@ -102,10 +104,7 @@ public final class MutationMixinTransformationAudit {
         }
         String output = Files.readString(log);
         if (expectedFailure == null) {
-            for (String version : List.of("Loading Minecraft 26.2 with Fabric Loader 0.19.3",
-                    "fabric-api 0.149.2+26.2", "mixinextras 0.5.4", "0.17.3+mixin.0.8.7")) {
-                require(output.contains(version), "Installed environment changed: " + version);
-            }
+            AuditEnvironment.verifyInstalled(output);
             require(child.exitValue() == 0 && output.contains("TRANSFORMED_MUTATION_AND_EXISTING_MIXINS_OK"), output);
         } else {
             require(child.exitValue() != 0 && output.contains("Critical injection failure")

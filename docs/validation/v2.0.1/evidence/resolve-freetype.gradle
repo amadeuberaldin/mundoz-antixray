@@ -1,0 +1,26 @@
+gradle.projectsEvaluated {
+    def project = gradle.rootProject
+
+    project.tasks.register("verifyFreeTypeResolution") {
+        doLast {
+            def artifacts = project.configurations
+                    .runtimeClasspath
+                    .resolvedConfiguration
+                    .resolvedArtifacts
+                    .findAll {
+                        it.moduleVersion.id.group == "org.lwjgl" &&
+                        it.name == "lwjgl-freetype"
+                    }
+
+            if (artifacts.isEmpty()) {
+                throw new GradleException(
+                    "No FreeType artifacts resolved"
+                )
+            }
+
+            artifacts.each {
+                println("Resolved FreeType: " + it.file)
+            }
+        }
+    }
+}

@@ -119,6 +119,8 @@ class MinecraftPistonMutationContextTest {
                 Object[] nativeArgs = name.equals("pistonFinalDestroy")
                         ? new Object[]{Blocks.STONE.defaultBlockState(), Blocks.AIR.defaultBlockState(), operationLevel, position, 3}
                         : name.equals("pistonHeadRemoval") ? new Object[]{operationLevel, position, false}
+                        : name.equals("pistonFinalWrite")
+                        ? new Object[]{operationLevel, position, Blocks.AIR.defaultBlockState()}
                         : new Object[]{operationLevel, position, Blocks.AIR.defaultBlockState(), 82};
                 AtomicInteger calls = new AtomicInteger();
                 Operation<Object> original = args -> {

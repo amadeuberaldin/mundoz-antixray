@@ -221,7 +221,9 @@ class MinecraftOperationalRevelationIntegrationTest {
 
     @Test void recipientsDisappearingBeforeHandoffDoNotConsumeRetryAllowance() throws Exception {
         var w=new World(Level.OVERWORLD); var p=new BlockPos(8,8,8); w.ore(p.east()); var player=w.player(8,8,8); w.mine(p);
-        when(w.tracking.getPlayers(any(),eq(false))).thenReturn(List.of(player),List.of());
+        when(w.tracking.getPlayers(any(),eq(false)))
+            .thenReturn(List.of(player))
+            .thenReturn(List.of());
         tick(); assertTrue(sends.isEmpty()); assertEquals(1,runtime().counters().retained());
         assertEquals(0,runtime().counters().failedAttempts());
         when(w.tracking.getPlayers(any(),eq(false))).thenReturn(List.of(player));

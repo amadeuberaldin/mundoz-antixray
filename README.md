@@ -1,6 +1,6 @@
 # MundoZ AntiXray
 
-Server-side Fabric AntiXray for Minecraft 26.2. The `2.0.0`
+Server-side Fabric AntiXray for Minecraft 26.3. The `2.0.1`
 artifact has one stateless implementation; it modifies outgoing representations,
 never authoritative world storage. No client installation is required.
 
@@ -18,23 +18,50 @@ legacy 729-position break scan, discovery history or version-selection setting.
 
 ## Build and release validation
 
-Requires Java 25. Run `./gradlew clean build`; repository-contained FreeType routing
-requires no external initialization script. Minecraft 26.2, Fabric Loader 0.19.3,
-Fabric API 0.149.2+26.2, Loom 1.14.10 and Gradle 9.2.1 are unchanged.
+Requires Java 25.
 
-Version 2.0.0 passed 563 automated tests across 33 test suites,
-with no failures, errors or skipped tests. Both installed Mixin audits passed.
+Current development environment:
 
-The nineteen-target policy was selected after single-player functional
-validation and exploratory operational measurements.
+- Minecraft 26.3
+- Fabric Loader 0.20.1
+- Fabric API 0.169.0+26.3
+- Fabric Loom 1.19.7
+- Gradle 9.8.0
+
+Build and validate:
+
+    ./gradlew clean build mutationMixinAudit chunkOutputMixinAudit
+
+Version 2.0.1 passed 563 automated tests across 33 test suites,
+with no failures, errors or skipped tests. Both installed
+Mixin audits passed.
+
+The final artifact underwent isolated real-client functional
+validation on Minecraft 26.3.
+
+The migration preserved the domain and application layers.
+Only two production Java files required native API adaptations.
+
+The validated server used `-Djoml.nounsafe=true` to select
+the JOML NIO memory implementation.
+
+The previous FreeType repository workaround is no longer
+required in the validated Minecraft 26.3 build environment.
+
+The nineteen-target policy remains unchanged from version 2.0.0.
 
 Production deployment has not yet been approved. Stable V1 remains
 available independently at tag `v1.0.0` (`f6fafb4d32f77b6df56c82c87502c8b2e469129e`).
 
-No causal performance improvement, statistical equivalence or multiplayer
-scalability is claimed.
+No new comparative performance benchmark was performed.
+No causal performance improvement, statistical equivalence or
+multiplayer scalability is claimed.
 
 ## Documentation
+
+- [Minecraft 26.3 release validation](docs/validation/v2.0.1/RELEASE_VALIDATION.md)
+- [Minecraft 26.3 validation evidence](docs/validation/v2.0.1/evidence/README.md)
+- [Minecraft 26.2 release validation](docs/validation/v2.0.0/RELEASE_VALIDATION.md)
 
 - [Protected block catalog](docs/architecture/ANTI_XRAY_PROTECTED_BLOCKS.md)
 - [Current protection rules](docs/architecture/ANTI_XRAY_RULES.md)

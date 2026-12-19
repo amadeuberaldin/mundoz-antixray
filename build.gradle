@@ -13,26 +13,6 @@ base {
 repositories {
     mavenCentral()
     maven { url = "https://maven.fabricmc.net/" }
-    // Match Loom 1.14.10's named LWJGL repository to avoid a competing exclusive rule.
-    def lwjglCentral = maven {
-        name = 'MavenCentralLWJGL'
-        url = uri('https://repo.maven.apache.org/maven2/')
-        content {
-            includeGroup('org.lwjgl')
-            excludeVersion('org.lwjgl', 'lwjgl-freetype', '3.4.1-mojang-2.15.0.3')
-        }
-    }
-    def mojangFreeType = maven {
-        name = 'MojangFreeType'
-        url = uri('https://libraries.minecraft.net/')
-        content {
-            includeVersion('org.lwjgl', 'lwjgl-freetype', '3.4.1-mojang-2.15.0.3')
-        }
-    }
-    exclusiveContent {
-        forRepositories(lwjglCentral, mojangFreeType)
-        filter { includeGroup('org.lwjgl') }
-    }
 }
 
 dependencies {
@@ -54,10 +34,29 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
+
+    options.compilerArgs.addAll([
+        "-Xlint:unchecked",
+        "-Xlint:deprecation"
+    ])
 }
 
 tasks.test {
     useJUnitPlatform()
+
+    // Use JOML's supported NIO implementation instead of Unsafe.
+    systemProperty "joml.nounsafe", "true"
+}
+
+// Keep verification processes on the same JOML memory implementation.
+tasks.withType(JavaExec).configureEach {
+    systemProperty "joml.nounsafe", "true"
+
+    systemProperty "audit.minecraft.version", project.minecraft_version
+    systemProperty "audit.loader.version", project.loader_version
+    systemProperty "audit.fabric.version", project.fabric_version
+    systemProperty "audit.mixin.version", project.audit_mixin_version
+    systemProperty "audit.mixinextras.version", project.audit_mixinextras_version
 }
 
 version = project.mod_version
@@ -66,10 +65,16 @@ group = project.maven_group
 def modVersion = version.toString()
 
 processResources {
-    inputs.property "version", modVersion
+    def metadataProperties = [
+        version: modVersion,
+        minecraft_version: project.minecraft_version,
+        loader_version: project.loader_version
+    ]
+
+    inputs.properties metadataProperties
 
     filesMatching("fabric.mod.json") {
-        expand "version": modVersion
+        expand metadataProperties
     }
 }
 

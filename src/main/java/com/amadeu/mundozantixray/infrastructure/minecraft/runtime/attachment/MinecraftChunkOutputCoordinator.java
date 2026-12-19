@@ -92,11 +92,11 @@ public final class MinecraftChunkOutputCoordinator {
         if (scope.connection != connection || scope.level != level || scope.chunk != chunk || scope.handedOff
                 || scope.next != scope.sections.length || scope.destination == null || scope.written != scope.totalSize
                 || !(packet instanceof ClientboundLevelChunkWithLightPacket selected)
-                || selected.getX() != chunk.getPos().x() || selected.getZ() != chunk.getPos().z()) {
+                || selected.x() != chunk.getPos().x() || selected.z() != chunk.getPos().z()) {
             throw rejected("Incomplete or foreign chunk handoff");
         }
         // Prove this packet owns the exact buffer populated by the section loop.
-        var data = selected.getChunkData().getReadBuffer();
+        var data = selected.chunkData().getReadBuffer();
         try {
             if (!data.hasArray() || !scope.destination.hasArray() || data.array() != scope.destination.array()
                     || data.arrayOffset() != scope.destination.arrayOffset() || data.readableBytes() != scope.totalSize) {

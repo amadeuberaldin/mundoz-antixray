@@ -25,11 +25,11 @@ public abstract class PistonFinalizationMutationMixin {
     }
 
     @WrapOperation(method = "finalTick",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Z"), require = 1, allow = 1)
-    private boolean mundozAntiXray$pistonFinalWrite(Level level, BlockPos position, BlockState state, int flags, Operation<Boolean> original) {
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z"), require = 1, allow = 1)
+    private boolean mundozAntiXray$pistonFinalWrite(Level level, BlockPos position, BlockState state, Operation<Boolean> original) {
         var context = MinecraftPistonMutationContext.begin(level, position);
-        if (context == null) { return original.call(level, position, state, flags); }
-        try { return original.call(level, position, state, flags); }
+        if (context == null) { return original.call(level, position, state); }
+        try { return original.call(level, position, state); }
         finally { context.close(); }
     }
 

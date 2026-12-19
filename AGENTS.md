@@ -1,471 +1,304 @@
-# MundoZ AntiXray Agent Instructions
+# MundoZ AntiXray Development Instructions
 
-## Project Goal
+## 1. Project Status
 
-Refactor MundoZ AntiXray v1 into the v2 domain-driven architecture
-defined by this repository.
+MundoZ AntiXray is a server-side Fabric mod that protects
+ore resources by modifying client-visible representations.
 
-The stable v1 implementation is preserved by tag `v1.0.0`.
+The V1-to-V2 architectural migration is complete.
 
-The integration branch for v2 development is
-`v2-domain-architecture`.
+The current implementation is stateless.
+Legacy implementation selection and historical shadow
+experiments are no longer part of the runtime.
 
-Autonomous agent work occurs only on dedicated `codex/*` branches
-created from the current integration branch.
+Use gradle.properties as the authoritative source of
+current Minecraft, mod and dependency versions.
 
-## Required Reading
+This document governs development regardless of whether
+changes are performed manually or with AI assistance.
 
-Before modifying code, read:
+## 2. Documentation Authority
 
-- README.md
-- all files under docs/architecture/
-- all files under docs/maintenance/
-- the current Java source tree
-- the Git history from v1.0.0 to HEAD
+Consult the documents relevant to the current task.
 
-Architecture documents are living guides.
+Primary architectural references:
 
-They are authoritative for system boundaries, responsibilities,
-accepted decisions, and migration direction.
+- docs/architecture/ANTI_XRAY_ARCHITECTURE.md
+- docs/architecture/ANTI_XRAY_RULES.md
+- docs/architecture/ANTI_XRAY_CURRENT_IMPLEMENTATION.md
+- docs/architecture/ANTI_XRAY_RUNTIME_FLOW.md
+- docs/architecture/ANTI_XRAY_PROTECTED_BLOCKS.md
 
-## Core Invariant
+For architectural decisions, consult the applicable ADRs
+under docs/architecture/decisions.
 
-The real Minecraft world must never be modified by AntiXray.
+For Minecraft version upgrades, consult:
 
-Only the player-specific representation may be transformed.
+- docs/maintenance/MINECRAFT_VERSION_UPGRADE.md
 
-## Dependency Direction
+For deployment readiness, consult:
 
-Allowed:
+- docs/architecture/ANTI_XRAY_RUNTIME_INTEGRATION_READINESS.md
 
-- infrastructure -> application -> domain
-- bootstrap -> application
-- bootstrap -> infrastructure
+For release results and evidence, consult the applicable
+version directory under docs/validation.
 
-Forbidden:
+Historical documents and Git history provide context
+when investigating previous decisions or regressions.
 
-- domain -> Minecraft
-- domain -> Fabric API
-- domain -> Mixins
-- domain -> packets
-- application -> Mixins
-- application -> Minecraft packet serialization
+Do not require complete historical documentation or
+repository history inspection for every task.
 
-## Domain Purity
+Approved architectural contracts and decisions take
+precedence over implementation convenience.
 
-The domain must use pure Java concepts.
+If current code, documentation and approved decisions
+conflict, report the conflict before changing behavior.
 
-Minecraft types are infrastructure-only, including:
+## 3. Architectural Invariants
 
-- BlockState
-- BlockPos
-- ServerLevel
-- ServerPlayer
-- LevelChunk
-- LevelChunkSection
-- FriendlyByteBuf
-- Minecraft packet classes
+AntiXray must never modify authoritative world storage
+to implement concealment.
 
-## Migration Rules
+Concealment applies exclusively to outgoing client-visible
+representations.
 
-- Preserve production knowledge learned from v1.
-- Do not blindly preserve every v1 implementation detail.
-- Follow accepted ADRs.
-- Do not change unrelated behavior.
-- Do not mix refactoring and new features in one commit.
-- Prefer valid visible information over invalid client representation.
-- Never generate inconsistent chunk, palette, or packet data.
-- Do not modify the authoritative world state.
-- Do not remove legacy code until its replacement is tested and integrated.
+Preserve:
 
-## Scope
+- valid Minecraft packet representations;
+- authoritative terrain and block states;
+- synchronous chunk construction and native handoff;
+- exact server, level, chunk and connection ownership;
+- non-loading authoritative terrain acquisition;
+- bounded mutation admission and revelation processing;
+- native lifecycle and exception semantics;
+- approved section fallback behavior.
 
-Complete the AntiXray policy and its safe integration first.
+The stateless implementation must not introduce discovery
+history, per-player concealment history, periodic terrain
+scans or legacy implementation selection without explicit
+architectural approval.
 
-The broader observation model is architectural direction.
+Preserve the approved protection and exposure rules.
 
-Do not expand this migration into a complete general-purpose
-Observation Engine, rendering engine, or distant-horizon system
-unless explicitly requested.
+Direct piston mutation exclusion remains an intentional
+architectural decision.
 
-## Git Discipline
+Do not treat documented and accepted limitations as
+implementation defects without supporting evidence.
 
-Follow this rule:
+## 4. Dependency Direction
 
-One concept -> one commit -> one responsibility.
+Preserve the following dependency direction:
 
-Every commit must:
+    infrastructure -> application -> domain
+    bootstrap -> application / infrastructure
 
-- make one coherent change;
-- compile;
-- pass relevant tests;
-- avoid unrelated formatting;
-- use a precise English commit message.
+The domain must remain independent of:
 
-Do not create large catch-all refactoring commits.
+- Minecraft;
+- Fabric;
+- Mixins;
+- packet serialization;
+- native runtime lifecycle;
+- external infrastructure.
 
-Do not commit or push unless:
+The application layer coordinates domain behavior
+without depending on native Minecraft implementation
+details.
 
-- explicitly instructed; or
-- working under an accepted autonomous mission on a dedicated `codex/*` branch.
+Infrastructure translates native Minecraft state into
+domain-compatible evidence and applies domain decisions
+through the approved runtime boundaries.
 
-## Working Process
+Mixins belong to native integration, not domain policy.
 
-For each implementation task:
+Minecraft version-specific adaptations should remain
+isolated within infrastructure and native integration.
 
-1. Inspect the relevant v1 implementation.
-2. Read the applicable architecture documents and ADRs.
-3. Identify the smallest safe change.
-4. For supervised tasks, explain the proposed change before editing.
-   For accepted autonomous missions, follow the approved mission plan
-   without requesting approval for routine implementation details.
-5. Modify only the required files.
-6. Run `git diff --check`.
-7. Run relevant focused tests.
-8. Run `./gradlew test`.
-9. Run `./gradlew clean build`.
-10. Explain behavior impact and architectural impact.
-11. Stop for review before committing unless:
-    - explicitly instructed to commit; or
-    - executing an accepted autonomous mission on a dedicated
-      `codex/*` branch.
+Do not modify domain rules merely to accommodate
+Minecraft API changes.
 
-## Compatibility
+## 5. Behavior Priorities
 
-Current target:
+When implementation concerns conflict, preserve the
+following priorities:
 
-- Minecraft 26.2
-- Fabric Loader 0.19.3
-- Fabric API 0.149.2+26.2
-- Fabric Loom 1.14.10
-- Gradle 9.2.1
-- Java 25
-
-## Behavior Priorities
-
-Priority order:
-
-1. Valid and consistent client representation.
-2. Unmodified authoritative world state.
-3. Normal gameplay correctness.
-4. AntiXray protection.
+1. Valid client-visible representations.
+2. Authoritative world integrity.
+3. Legitimate gameplay correctness.
+4. Approved AntiXray protection behavior.
 5. Performance optimization.
 
-False-positive hiding is worse than safely revealing information.
+False-positive concealment of legitimate visible blocks
+is less acceptable than disclosure under an approved
+fallback or insufficient-evidence condition.
 
-## Existing Architectural Direction
+Do not strengthen concealment by violating native
+Minecraft behavior or approved architectural contracts.
 
-The system distinguishes:
+Performance claims require appropriate measurements.
 
-- world state;
-- observation;
-- policy evaluation;
-- player representation;
-- Minecraft packet encoding.
+## 6. Development Workflow
 
-AntiXray is a policy built on top of the observation architecture.
+Development is owner-supervised.
 
-Observation describes perception.
+For each task:
 
-Observation is not a permission system.
+1. Establish the objective and relevant constraints.
+2. Inspect the relevant implementation and documentation.
+3. Identify the smallest coherent change.
+4. Implement the approved change.
+5. Validate affected behavior.
+6. Review the resulting changes.
+7. Update relevant documentation.
 
-Representation determines how information is encoded for a client.
+Use existing evidence whenever it remains applicable.
 
-## Current Development Discipline
+Do not repeat completed investigations without a new
+technical reason.
 
-Do not introduce abstractions only because they may be useful later.
+Do not introduce additional planning phases, checkpoints
+or diagnostic tasks that do not materially reduce risk
+or advance the current objective.
 
-Prefer completing small vertical slices that connect:
+Group related work when it can be reviewed safely.
 
-- Minecraft infrastructure;
-- application use cases;
-- domain decisions;
-- tests.
+Report unexpected behavior, uncertainty and blockers
+instead of silently expanding the task.
 
-Review existing incomplete concepts before adding new ones.
+Do not invent test results, execution results or
+observations.
 
-## Architecture Authority
+## 7. Scope and Abstractions
 
-Architecture documents and accepted ADRs define the intended
-responsibilities, boundaries, and direction of the project.
+Keep changes within the approved task scope.
 
-If documentation and implementation disagree:
+Prefer existing components and architectural boundaries
+over unnecessary new abstractions.
 
-- do not silently change either one;
-- identify the exact conflict;
-- show the relevant documentation and implementation;
-- explain the possible interpretations;
-- wait for human review before changing behavior or architecture.
+Introduce an abstraction only when it has a concrete
+responsibility and improves the current design.
 
-Accepted ADRs have priority over older descriptive documents.
+Do not create speculative interfaces, adapters,
+frameworks or extension points for hypothetical needs.
 
-Do not automatically rewrite an ADR to match the current code.
+Avoid unrelated refactoring, formatting changes,
+dependency upgrades and documentation rewrites.
 
-Do not automatically rewrite production code to match an ADR
-when the behavioral consequences have not been reviewed.
+Architectural changes require explicit approval and
+appropriate documentation.
 
-## Abstraction Discipline
+Do not retain obsolete implementations or temporary
+diagnostics without an identified purpose.
 
-Do not introduce a new abstraction when an existing concept
-can be completed, corrected, or connected safely.
+## 8. Validation Discipline
 
-Before creating a new:
+Select validation according to the actual change and risk.
 
-- model;
-- interface;
-- policy;
-- service;
-- context;
-- decision;
-- result;
-- adapter;
+Use focused tests during investigation and implementation.
 
-search the current source tree and architecture documents
-for an existing concept with the same or overlapping responsibility.
+Run broader regression validation when changes affect
+shared behavior or integration boundaries.
 
-Prefer completing small vertical slices over adding disconnected scaffolding.
+For a completed Minecraft version migration, the
+standard final validation command is:
 
-A vertical slice should connect, when applicable:
+    ./gradlew clean build mutationMixinAudit chunkOutputMixinAudit
 
-- Minecraft infrastructure;
-- application coordination;
-- domain decisions;
-- executable tests.
+Preserve installed transformation audits and their
+missing/duplicate target rejection fixtures.
 
-Unused future-oriented concepts must not be integrated into production
-only because they already exist.
+Verify native invocation semantics, not only compilation.
 
-Observation Engine concepts are architectural direction until they
-support a concrete and tested AntiXray use case.
+Do not repeat an equivalent complete build or test suite
+when existing results already cover the unchanged code.
 
-## Human Approval Boundaries
+Documentation-only changes do not require recompilation
+or execution of unchanged automated tests.
 
-The agent may independently perform:
+Functional validation must use an isolated environment
+and the exact candidate artifact.
 
-- repository inspection;
-- compilation;
-- test execution;
-- small implementations explicitly requested by the user;
-- test creation for behavior already defined by accepted documentation.
+Agree on gameplay scenarios and required diagnostics
+before functional testing.
 
-An accepted autonomous mission authorizes routine edits, tests,
-commits, and pushes only:
+Record observations separately from measured results
+and unverified scenarios.
 
-- within the approved mission scope;
-- on the dedicated `codex/*` branch assigned to that mission.
+Preserve evidence before cleaning build outputs or
+removing experimental environments.
 
-The agent must stop for human review before:
+Successful validation does not automatically establish
+production readiness.
 
-- changing gameplay behavior;
-- changing accepted protection targets;
-- defining visibility or observation semantics;
-- changing packet or palette serialization behavior;
-- replacing the active v1 runtime path;
-- removing legacy production code;
-- expanding the AntiXray migration into a general-purpose Observation Engine;
-- committing or pushing outside an accepted autonomous mission;
-- committing or pushing to any branch other than the assigned `codex/*` branch.
+## 9. Git and Release Discipline
 
-When uncertain, report the uncertainty instead of choosing silently.
+Inspect the current branch and working tree before
+making changes.
 
-## Autonomous Agent Branches
+Preserve unrelated existing work.
 
-The agent may work autonomously only on a dedicated branch whose name
-starts with:
+Use explicit staging paths and review staged changes.
 
-- codex/
+Do not use indiscriminate staging when unrelated or
+unreviewed files are present.
 
-Examples:
+Keep commits coherent and describe their actual purpose.
 
-- codex/replacement-slice
-- codex/reveal-migration
-- codex/chunk-integration
+Do not commit credentials, private logs, local caches,
+temporary experimental data or unintended artifacts.
 
-The agent must never perform autonomous work directly on:
+Sanitize public evidence while preserving original
+evidence privately.
 
-- main
-- v2-domain-architecture
-- release branches
-- production branches
+Preserve existing release tags and historical reports.
 
-On a dedicated `codex/*` branch, the agent may:
+Do not rewrite published history or move existing
+release tags.
 
-- inspect the repository;
-- modify files within the approved mission scope;
-- create and update tests;
-- run validation commands;
-- create multiple small commits;
-- push commits to the corresponding remote `codex/*` branch.
+Release preparation must establish:
 
-Each commit must still follow:
+- the intended version and dependency environment;
+- completed validation results;
+- the validated artifact checksum;
+- documented limitations;
+- reviewed source and documentation changes;
+- preserved validation evidence.
 
-One concept -> one commit -> one responsibility.
+Commit creation, release tagging, pushing and production
+deployment require the applicable owner approval.
 
-Before every commit, the agent must:
+Approval of one operation does not imply approval of
+subsequent operations.
 
-1. run `git diff --check`;
-2. run relevant focused tests;
-3. run `./gradlew test`;
-4. run `./gradlew clean build`;
-5. confirm that all changed files belong to the approved mission.
+If autonomous agents are used in the future, their
+branch, scope and integration procedure must be
+explicitly approved.
 
-The agent must not:
+## 10. Human Approval
 
-- merge into another branch;
-- rebase the target branch;
-- force-push;
-- delete remote branches;
-- modify Git history;
-- create releases or tags;
-- change the approved mission scope silently.
+The project owner retains authority over:
 
-## Autonomous Mission Completion
+- protection policy and gameplay behavior;
+- architectural changes and new dependencies;
+- changes to accepted limitations;
+- expansion of approved task scope;
+- integration and release decisions;
+- production deployment;
+- destructive operations and cleanup.
 
-When assigned an autonomous mission, the agent should continue working
-without requesting approval for every small implementation detail.
+AI assistance must respect the approved workflow.
 
-It must stop when:
+Do not silently reinterpret requirements or replace
+approved decisions with implementation preferences.
 
-- the approved mission is complete;
-- tests or build cannot be fixed within the approved scope;
-- documentation and implementation conflict;
-- a gameplay or architecture decision is required;
-- packet, palette, or runtime behavior would change;
-- continuing would require expanding the approved scope.
+When a decision is required, explain the relevant
+technical alternatives and consequences.
 
-At completion, the agent must provide:
+When the existing approved decision is sufficient,
+continue without requesting redundant approval.
 
-- the branch name;
-- the commits created;
-- the exact files changed;
-- tests and builds executed;
-- known limitations;
-- unresolved questions;
-- recommended review order.
-
-The agent must push only to its dedicated `codex/*` branch and must not
-merge the branch.
-
-## Mission Planning
-
-Before editing code, the agent must:
-
-- inspect the current implementation;
-- identify the smallest vertical slices;
-- produce an implementation plan;
-- estimate the number of commits;
-- explain why the slices are ordered that way;
-- identify known risks and likely human decision points;
-- identify the expected files or packages involved;
-- define the mission completion criteria.
-
-The agent must wait for the plan to be accepted before editing.
-
-After the plan is accepted, execute it autonomously.
-
-During execution, the agent may refine implementation details
-and split a planned commit into smaller commits when needed.
-
-The agent must stop for human review if a refinement would:
-
-- expand the approved mission;
-- change architecture or gameplay semantics;
-- modify the active runtime path;
-- affect packet, palette, or serialization behavior;
-- contradict accepted documentation or ADRs.
-
-Before considering the mission complete,
-review the produced work as if you were
-the repository maintainer.
-
-Look for:
-
-- duplicated logic;
-- unnecessary abstractions;
-- architectural inconsistencies;
-- incomplete tests;
-- simplification opportunities.
-
-## Mission Definition
-
-A mission defines an outcome, not a sequence of commands.
-
-The agent is responsible for planning the implementation,
-provided it remains within the approved scope and architecture.
-
-### Mission Name
-
-A short, specific name.
-
-### Mission Objective
-
-The outcome the mission must produce and why it matters.
-
-### Mission Scope
-
-The responsibilities, packages, behaviors, or vertical slices included.
-
-### Out of Scope
-
-Explicitly excluded behavior, architecture, runtime paths, and integrations.
-
-### Completion Criteria
-
-Objective conditions that define when the mission is done.
-
-Completion criteria must be verifiable through code, tests, build results,
-documentation, or repository state.
-
-### Target Branch
-
-The dedicated `codex/*` branch assigned to the mission.
-
-### Expected Deliverables
-
-Examples:
-
-- implementation commits;
-- automated tests;
-- documentation updates;
-- final self-review;
-- pushed autonomous branch;
-- completion report.
-
-### Completion Report
-
-At mission completion, provide:
-
-- summary of the work performed;
-- commits created;
-- files changed;
-- validations executed;
-- deviations from the original plan;
-- remaining limitations;
-- suggested next mission.
-
-## Autonomous Execution
-
-After an implementation plan has been approved,
-the agent should execute the mission without reporting
-every intermediate action.
-
-Routine operations such as:
-
-- reading files;
-- editing code;
-- running tests;
-- running builds;
-- creating approved commits;
-- pushing to the approved codex/* branch;
-
-should be performed silently.
-
-Only interrupt execution when:
-
-- human approval is required by this document;
-- the approved mission cannot be completed;
-- architecture conflicts are found;
-- documentation conflicts are found;
-- runtime behavior would change.
-
-Otherwise, report only the final mission summary.
+The objective is reliable, maintainable software
+developed through proportionate engineering effort,
+not procedural activity for its own sake.
